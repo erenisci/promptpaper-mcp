@@ -1,0 +1,43 @@
+{
+  "manifest_version": "0.2",
+  "name": "promptpaper-mcp",
+  "display_name": "Promptpaper",
+  "version": "0.1.0",
+  "description": "Let Claude build Wallpaper Engine wallpapers from your ideas and files, preview them and set them on your desktop.",
+  "author": {
+    "name": "Eren İşci"
+  },
+  "license": "MIT",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/promptpaper.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/promptpaper.exe",
+      "args": [],
+      "env": {
+        "WE_INSTALL_PATH": "${user_config.we_path}"
+      }
+    }
+  },
+  "user_config": {
+    "we_path": {
+      "type": "directory",
+      "title": "Wallpaper Engine folder (optional)",
+      "description": "Only needed if the server cannot find Wallpaper Engine by itself. Example: C:\\Program Files (x86)\\Steam\\steamapps\\common\\wallpaper_engine",
+      "required": false
+    }
+  },
+  "tools": [
+    { "name": "we_status", "description": "Check the Wallpaper Engine installation" },
+    { "name": "wallpaper_guide", "description": "Authoring guide for web wallpapers" },
+    { "name": "create_web_wallpaper", "description": "Create a web wallpaper project" },
+    { "name": "write_wallpaper_file", "description": "Write a file inside a project" },
+    { "name": "import_asset", "description": "Copy a user file into a project" },
+    { "name": "list_wallpapers", "description": "List wallpaper projects" },
+    { "name": "apply_wallpaper", "description": "Preview or set a wallpaper" },
+    { "name": "capture_wallpaper", "description": "Screenshot a wallpaper so Claude can check it" }
+  ],
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}
