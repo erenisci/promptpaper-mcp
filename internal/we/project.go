@@ -1,6 +1,7 @@
 package we
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -83,19 +84,8 @@ func CreateWeb(myProjects, title, description, html string) (string, error) {
 	if strings.TrimSpace(html) == "" {
 		return "", errors.New("html is required")
 	}
-	if err := os.MkdirAll(myProjects, 0o755); err != nil {
-		return "", err
-	}
-
-	base := projectPrefix + strings.TrimPrefix(Slugify(title), projectPrefix)
-	if base == projectPrefix {
-		base += "wallpaper"
-	}
-	dir := filepath.Join(myProjects, base)
-	for i := 2; dirExists(dir); i++ {
-		dir = filepath.Join(myProjects, fmt.Sprintf("%s-%d", base, i))
-	}
-	if err := os.Mkdir(dir, 0o755); err != nil {
+	dir, err := newProjectDir(myProjects, title)
+	if err != nil {
 		return "", err
 	}
 
@@ -108,12 +98,85 @@ func CreateWeb(myProjects, title, description, html string) (string, error) {
 		General:     json.RawMessage(defaultGeneral),
 	}
 	if err := writeJSON(filepath.Join(dir, "project.json"), proj); err != nil {
+		os.RemoveAll(dir)
 		return "", err
 	}
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(html), 0o644); err != nil {
+		os.RemoveAll(dir)
 		return "", err
 	}
 	return dir, nil
+}
+
+// VideoExts are the video containers Wallpaper Engine plays as video wallpapers.
+var VideoExts = []string{".mp4", ".webm", ".m4v", ".mov", ".avi", ".wmv"}
+
+// CreateVideo makes a video wallpaper project from a video file on disk.
+// name is the file name to use inside the project (for example the name a
+// download URL suggested); empty means the source file's own name.
+func CreateVideo(myProjects, title, description, src, name string) (string, error) {
+	if strings.TrimSpace(title) == "" {
+		return "", errors.New("title is required")
+	}
+	if name == "" {
+		name = filepath.Base(src)
+	}
+	name = filepath.Base(filepath.Clean(name))
+	if !hasExt(name, VideoExts) {
+		return "", fmt.Errorf("%q is not a video Wallpaper Engine can play; use one of %s, or build a web wallpaper with a <video> tag",
+			name, strings.Join(VideoExts, " "))
+	}
+	if st, err := os.Stat(src); err != nil || st.IsDir() {
+		return "", fmt.Errorf("source video not readable: %s", src)
+	}
+
+	dir, err := newProjectDir(myProjects, title)
+	if err != nil {
+		return "", err
+	}
+	if err := copyFile(src, filepath.Join(dir, name)); err != nil {
+		os.RemoveAll(dir)
+		return "", err
+	}
+	proj := Project{
+		Title:       title,
+		Description: description,
+		Type:        "video",
+		File:        name,
+		Tags:        []string{"Abstract"},
+		General:     json.RawMessage(defaultGeneral),
+	}
+	if err := writeJSON(filepath.Join(dir, "project.json"), proj); err != nil {
+		os.RemoveAll(dir)
+		return "", err
+	}
+	return dir, nil
+}
+
+// newProjectDir creates an empty, never-used folder for a new project.
+func newProjectDir(myProjects, title string) (string, error) {
+	if err := os.MkdirAll(myProjects, 0o755); err != nil {
+		return "", err
+	}
+	base := projectPrefix + strings.TrimPrefix(Slugify(title), projectPrefix)
+	if base == projectPrefix {
+		base += "wallpaper"
+	}
+	dir := filepath.Join(myProjects, base)
+	for i := 2; dirExists(dir); i++ {
+		dir = filepath.Join(myProjects, fmt.Sprintf("%s-%d", base, i))
+	}
+	return dir, os.Mkdir(dir, 0o755)
+}
+
+func hasExt(name string, exts []string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	for _, e := range exts {
+		if ext == e {
+			return true
+		}
+	}
+	return false
 }
 
 // Resolve maps a project name (folder name) to its folder inside myprojects.
@@ -159,10 +222,26 @@ func WriteFile(projectDir, rel, content string) (string, error) {
 			return "", fmt.Errorf("project.json is not valid JSON: %w", err)
 		}
 	}
+	return writeBytes(full, []byte(content))
+}
+
+// WriteBytes writes (or replaces) one binary file inside a project.
+func WriteBytes(projectDir, rel string, data []byte) (string, error) {
+	if len(data) > maxFileBytes {
+		return "", fmt.Errorf("file too large: %d bytes (limit %d)", len(data), maxFileBytes)
+	}
+	full, err := SafeJoin(projectDir, rel)
+	if err != nil {
+		return "", err
+	}
+	return writeBytes(full, data)
+}
+
+func writeBytes(full string, data []byte) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return "", err
 	}
-	return full, os.WriteFile(full, []byte(content), 0o644)
+	return full, os.WriteFile(full, data, 0o644)
 }
 
 // ImportAsset copies a file from anywhere on disk into the project.
@@ -184,20 +263,52 @@ func ImportAsset(projectDir, src, destRel string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return "", err
 	}
+	return full, copyFile(src, full)
+}
+
+// copyFile copies src to dst, replacing dst.
+func copyFile(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer in.Close()
-	out, err := os.Create(full)
+	out, err := os.Create(dst)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
 		out.Close()
-		return "", err
+		return err
 	}
-	return full, out.Close()
+	return out.Close()
+}
+
+// SetPreview points project.json's "preview" at a file inside the project.
+// The file is read as a generic map so fields this package does not know
+// about (scene settings, workshop ids) survive the rewrite.
+func SetPreview(projectDir, file string) error {
+	if _, err := SafeJoin(projectDir, file); err != nil {
+		return err
+	}
+	path := filepath.Join(projectDir, "project.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	data = stripBOM(data)
+	// RawMessage values are written back untouched, so large integers such
+	// as workshop ids keep their exact digits.
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("project.json: %w", err)
+	}
+	preview, err := json.Marshal(filepath.ToSlash(file))
+	if err != nil {
+		return err
+	}
+	raw["preview"] = preview
+	return writeJSON(path, raw)
 }
 
 // List returns every project in myprojects, sorted by name.
@@ -231,12 +342,17 @@ func ReadProject(dir string) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	data = []byte(strings.TrimPrefix(string(data), "\xef\xbb\xbf"))
+	data = stripBOM(data)
 	var p Project
 	if err := json.Unmarshal(data, &p); err != nil {
 		return nil, err
 	}
 	return &p, nil
+}
+
+// stripBOM drops a UTF-8 byte order mark; the Wallpaper Engine editor writes one.
+func stripBOM(data []byte) []byte {
+	return bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 }
 
 func writeJSON(path string, v any) error {

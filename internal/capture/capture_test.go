@@ -2,6 +2,7 @@ package capture
 
 import (
 	"bytes"
+	"image"
 	"image/png"
 	"testing"
 )
@@ -23,13 +24,36 @@ func TestFromBGRA(t *testing.T) {
 }
 
 func TestIsBlank(t *testing.T) {
-	flat, _ := fromBGRA([]byte{1, 2, 3, 0, 1, 2, 3, 99}, 2, 1)
+	const w, h = 64, 64
+	flat := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i := 0; i < len(flat.Pix); i += 4 {
+		flat.Pix[i], flat.Pix[i+1], flat.Pix[i+2], flat.Pix[i+3] = 17, 19, 24, 255
+	}
 	if !IsBlank(flat) {
 		t.Fatal("uniform image should be blank")
 	}
-	varied, _ := fromBGRA([]byte{1, 2, 3, 0, 1, 2, 4, 0}, 2, 1)
-	if IsBlank(varied) {
-		t.Fatal("varied image should not be blank")
+
+	// faint texture on a flat background still counts as blank
+	textured := image.NewRGBA(flat.Rect)
+	copy(textured.Pix, flat.Pix)
+	for i := 0; i < len(textured.Pix); i += 4 * 7 {
+		textured.Pix[i] += 3
+	}
+	if !IsBlank(textured) {
+		t.Fatalf("faint texture should be blank, contrast %.2f", Contrast(textured))
+	}
+
+	// a dark gradient is a real (if quiet) picture
+	gradient := image.NewRGBA(flat.Rect)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			o := gradient.PixOffset(x, y)
+			v := uint8(10 + x/2)
+			gradient.Pix[o], gradient.Pix[o+1], gradient.Pix[o+2], gradient.Pix[o+3] = v, v, v+5, 255
+		}
+	}
+	if IsBlank(gradient) {
+		t.Fatalf("gradient should not be blank, contrast %.2f", Contrast(gradient))
 	}
 }
 

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Photo</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  /* the user's photo, cover-fit, with a very slow Ken Burns drift */
+  #photo {
+    position: fixed; inset: -4%;
+    background: url("assets/photo.jpg") center / cover no-repeat;
+    animation: drift 60s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: scale(1.0) translate(0, 0); }
+    to   { transform: scale(1.08) translate(-1.5%, -1%); }
+  }
+  /* soft vignette keeps desktop icons readable */
+  #shade {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 60% 50%, transparent 40%, rgba(0,0,0,0.55) 100%);
+  }
+  canvas { position: fixed; inset: 0; }
+</style>
+<script src="lib/p5/p5.min.js"></script>
+</head>
+<body>
+<div id="photo"></div>
+<div id="shade"></div>
+<script>
+  // floating motes of light drawn with p5 over the photo
+  let motes = [];
+  function setup() {
+    createCanvas(windowWidth, windowHeight);
+    noStroke();
+    for (let i = 0; i < 70; i++) {
+      motes.push({ x: random(width), y: random(height), r: random(1.5, 4), s: random(0.1, 0.35), p: random(TWO_PI) });
+    }
+  }
+  function draw() {
+    clear();
+    for (const m of motes) {
+      m.y -= m.s;
+      m.x += sin(frameCount * 0.01 + m.p) * 0.2;
+      if (m.y < -10) { m.y = height + 10; m.x = random(width); }
+      const a = 120 + 80 * sin(frameCount * 0.02 + m.p);
+      fill(255, 236, 200, a);
+      circle(m.x, m.y, m.r * 2);
+    }
+  }
+  function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+</script>
+</body>
+</html>

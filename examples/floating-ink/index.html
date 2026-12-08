@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Floating Ink</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111318; }
+  canvas { display: block; }
+</style>
+<script src="lib/p5/p5.min.js"></script>
+</head>
+<body>
+<script>
+// Floating Ink: suminagashi marbling as a living wallpaper.
+// Each drop pushes existing ink outward with the area-preserving map
+//   p' = c + (p - c) * sqrt(1 + dR2 / |p - c|^2)
+// and a divergence-free current (curl of a noise stream function) folds it.
+
+const P = {
+  seed: 7,        // composition seed
+  speed: 1,       // time scale for current and growth
+  interval: 6,    // seconds between drops
+  maxDrops: 22,
+};
+
+const GROUND = '#111318';
+const CLEAR = '#14171d';                  // "clear water" rings
+// weighted: deep indigo and slate most of the time, mist as highlight
+const INKS = ['#1b2433', '#202b3d', '#253246', '#2c3b51', '#33445b', '#3d5068', '#0c0e12', '#56677c'];
+const OCHRE = '#a88f66';                  // rare warm drop
+
+const CELL = 40;           // flow grid cell size in pixels
+const MAX_SEG = 14;        // resample: split longer segments
+const MIN_SEG = 4;         // resample: merge shorter segments
+const MAX_PTS = 500;       // cap per ring
+
+let drops = [];            // oldest first; drawn in this order
+let nextDropIn = 0;
+let t = 0;                 // simulation time in seconds
+let flowX, flowY, cols, rows;
+let grain, veil;
+let frameInterval = 1000 / 30, lastFrame = 0;
+
+// ---------- Wallpaper Engine properties ----------
+window.wallpaperPropertyListener = {
+  applyUserProperties(p) {
+    let reseed = false;
+    if (p.speed) P.speed = p.speed.value;
+    if (p.interval) P.interval = p.interval.value;
+    if (p.seed && p.seed.value !== P.seed) { P.seed = p.seed.value; reseed = true; }
+    if (reseed && grain) reset();
+  },
+  applyGeneralProperties(p) {
+    if (p.fps) frameInterval = 1000 / Math.max(10, Math.min(60, p.fps));
+  },
+};
+
+// ---------- setup ----------
+function setup() {
+  pixelDensity(1);
+  createCanvas(windowWidth, windowHeight);
+  noStroke();
+  noiseDetail(3, 0.45);
+  reset();
+}
+
+function reset() {
+  randomSeed(P.seed);
+  noiseSeed(P.seed);
+  drops = [];
+  t = 0;
+  buildGrain();
+  buildVeil();
+  buildFlowGrid();
+  // Pre-compose so the first frame already has history.
+  for (let i = 0; i < 18; i++) {
+    addDrop(true);
+    for (let k = 0; k < 16; k++) { t += 0.3; updateFlow(); advect(0.3); }
+    if (i % 4 === 3) resampleAll();
+  }
+  resampleAll();
+  nextDropIn = 1.5;
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  reset();
+}
+
+// ---------- drops ----------
+function addDrop(instant) {
+  const s = min(width, height);
+  // Drops land in the right two thirds; the icon margin stays quiet.
+  // gaussian around the right-centre, clamped away from the icon margin
+  const cx = width * constrain(randomGaussian(0.68, 0.14), 0.34, 0.98);
+  const cy = height * constrain(randomGaussian(0.5, 0.22), 0.02, 0.98);
+  const R = s * random(0.1, 0.24);
+  // thin rings of uneven width, alternating ink and clear water
+  const n = 2 * floor(random(4, 8));
+  const widths = [];
+  let total = 0;
+  for (let k = 0; k < n; k++) {
+    const w = k % 2 === 0 ? random(0.5, 1.6) : random(0.35, 1.1);
+    widths.push(w);
+    total += w;
+  }
+  const ink = random() < 0.07 ? OCHRE : random(INKS);
+  const ink2 = random() < 0.35 ? random(INKS) : ink;
+  const rings = [];
+  let acc = total;
+  for (let k = 0; k < n; k++) {
+    // outermost first; drawing order paints inner rings over outer ones
+    const col = k % 2 === 0 ? (k % 4 === 0 ? ink : ink2) : CLEAR;
+    rings.push({ frac: acc / total, col, pts: null });
+    acc -= widths[k];
+  }
+  const d = { cx, cy, R, r: 0, rings, grow: instant ? 1 : 0, fade: 1 };
+  drops.push(d);
+  if (instant) growTo(d, 1);
+  while (drops.length > P.maxDrops) drops.shift();
+}
+
+// Grow drop d to progress g (0..1), displacing all older ink.
+function growTo(d, g) {
+  const eased = 1 - pow(1 - g, 3);
+  const rNew = d.R * eased;
+  const dR2 = rNew * rNew - d.r * d.r;
+  if (dR2 > 0) {
+    for (const o of drops) {
+      if (o === d) break;
+      for (const ring of o.rings) {
+        const pts = ring.pts;
+        if (!pts) continue;
+        for (let i = 0; i < pts.length; i += 2) {
+          const dx = pts[i] - d.cx, dy = pts[i + 1] - d.cy;
+          const d2 = dx * dx + dy * dy + 1e-6;
+          const f = Math.sqrt(1 + dR2 / d2);
+          pts[i] = d.cx + dx * f;
+          pts[i + 1] = d.cy + dy * f;
+        }
+      }
+    }
+  }
+  d.r = rNew;
+  d.grow = g;
+  if (g >= 1) freeze(d);
+}
+
+// A grown drop becomes polylines that the current can deform.
+function freeze(d) {
+  for (const ring of d.rings) {
+    const rr = d.R * ring.frac;
+    const n = max(24, floor(TWO_PI * rr / 9));
+    const pts = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TWO_PI;
+      pts[i * 2] = d.cx + cos(a) * rr;
+      pts[i * 2 + 1] = d.cy + sin(a) * rr;
+    }
+    ring.pts = pts;
+  }
+}
+
+// ---------- current ----------
+function buildFlowGrid() {
+  cols = ceil(width / CELL) + 3;
+  rows = ceil(height / CELL) + 3;
+  flowX = new Float32Array(cols * rows);
+  flowY = new Float32Array(cols * rows);
+}
+
+// Velocity = curl of a slowly evolving stream function psi, so the
+// current swirls without compressing ink. Weaker toward the left edge.
+function updateFlow() {
+  const s = 0.0011, z = t * 0.012;
+  const psi = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = (i - 1) * CELL, y = (j - 1) * CELL;
+      psi[j * cols + i] = noise(x * s, y * s, z) + 0.35 * noise(x * s * 2.7 + 40, y * s * 2.7, z * 1.6);
+    }
+  }
+  const K = 2600;
+  for (let j = 1; j < rows - 1; j++) {
+    for (let i = 1; i < cols - 1; i++) {
+      const x = (i - 1) * CELL;
+      const calm = smoothstep(width * 0.18, width * 0.55, x) * 0.85 + 0.15;
+      const dpdx = (psi[j * cols + i + 1] - psi[j * cols + i - 1]) / (2 * CELL);
+      const dpdy = (psi[(j + 1) * cols + i] - psi[(j - 1) * cols + i]) / (2 * CELL);
+      flowX[j * cols + i] = dpdy * K * calm;
+      flowY[j * cols + i] = -dpdx * K * calm;
+    }
+  }
+}
+
+function smoothstep(e0, e1, x) {
+  const u = constrain((x - e0) / (e1 - e0), 0, 1);
+  return u * u * (3 - 2 * u);
+}
+
+function advect(dt) {
+  for (const d of drops) {
+    for (const ring of d.rings) {
+      const pts = ring.pts;
+      if (!pts) continue;
+      for (let i = 0; i < pts.length; i += 2) {
+        const gx = pts[i] / CELL + 1, gy = pts[i + 1] / CELL + 1;
+        const i0 = constrain(floor(gx), 1, cols - 3), j0 = constrain(floor(gy), 1, rows - 3);
+        const fx = constrain(gx - i0, 0, 1), fy = constrain(gy - j0, 0, 1);
+        const a = j0 * cols + i0, b = a + 1, c = a + cols, e = c + 1;
+        const vx = (flowX[a] * (1 - fx) + flowX[b] * fx) * (1 - fy) + (flowX[c] * (1 - fx) + flowX[e] * fx) * fy;
+        const vy = (flowY[a] * (1 - fx) + flowY[b] * fx) * (1 - fy) + (flowY[c] * (1 - fx) + flowY[e] * fx) * fy;
+        pts[i] += vx * dt;
+        pts[i + 1] += vy * dt;
+      }
+    }
+    // a drop still growing drifts with the water too
+    if (d.grow < 1) {
+      const gx = constrain(floor(d.cx / CELL) + 1, 1, cols - 2), gy = constrain(floor(d.cy / CELL) + 1, 1, rows - 2);
+      d.cx += flowX[gy * cols + gx] * dt;
+      d.cy += flowY[gy * cols + gx] * dt;
+    }
+  }
+}
+
+// Keep rings smooth as the current stretches them.
+function resample(pts) {
+  const out = [];
+  const n = pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const x0 = pts[i * 2], y0 = pts[i * 2 + 1];
+    const j = (i + 1) % n;
+    const x1 = pts[j * 2], y1 = pts[j * 2 + 1];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < MIN_SEG && out.length > 2 && n > 24) continue;
+    out.push(x0, y0);
+    if (len > MAX_SEG && out.length < MAX_PTS * 2) {
+      const k = Math.min(4, Math.ceil(len / MAX_SEG));
+      for (let s = 1; s < k; s++) out.push(x0 + (x1 - x0) * s / k, y0 + (y1 - y0) * s / k);
+    }
+  }
+  return new Float32Array(out);
+}
+
+// Resample one drop and refresh its rings' bounding boxes. Rings pushed far
+// off screen are dropped; drops with no rings left are removed later.
+function resampleDrop(d) {
+  const m = 0.6 * max(width, height);
+  d.rings = d.rings.filter((ring) => {
+    if (!ring.pts) return true;
+    ring.pts = resample(ring.pts);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < ring.pts.length; i += 2) {
+      const x = ring.pts[i], y = ring.pts[i + 1];
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    ring.box = [x0, y0, x1, y1];
+    return x1 > -m && x0 < width + m && y1 > -m && y0 < height + m;
+  });
+}
+
+function resampleAll() {
+  drops.forEach(resampleDrop);
+  drops = drops.filter((d) => d.rings.length > 0);
+}
+
+// Spread resampling over frames: a few drops per frame instead of all at
+// once, which avoids periodic spikes and garbage collection pauses.
+let resampleCursor = 0;
+function resampleSome(count) {
+  for (let k = 0; k < count && drops.length; k++) {
+    resampleCursor = (resampleCursor + 1) % drops.length;
+    resampleDrop(drops[resampleCursor]);
+  }
+  drops = drops.filter((d) => d.rings.length > 0);
+}
+
+// ---------- textures ----------
+function buildGrain() {
+  // faint paper fibres: short strokes at a shared angle, drawn once
+  grain = createGraphics(width, height);
+  grain.pixelDensity(1);
+  grain.clear();
+  grain.strokeWeight(1);
+  const n = floor(width * height / 900);
+  for (let i = 0; i < n; i++) {
+    const x = random(width), y = random(height);
+    const a = random(-0.5, 0.5) + 0.3, l = random(3, 14);
+    grain.stroke(random() < 0.5 ? color(255, 255, 255, 7) : color(0, 0, 0, 12));
+    grain.line(x, y, x + cos(a) * l, y + sin(a) * l);
+  }
+}
+
+function buildVeil() {
+  // the left margin fades back toward the ground so icons stay readable
+  veil = createGraphics(width, height);
+  veil.pixelDensity(1);
+  const g = veil.drawingContext.createLinearGradient(0, 0, width * 0.55, 0);
+  g.addColorStop(0, 'rgba(17,19,24,0.92)');
+  g.addColorStop(0.3, 'rgba(17,19,24,0.75)');
+  g.addColorStop(0.65, 'rgba(17,19,24,0.3)');
+  g.addColorStop(1, 'rgba(17,19,24,0)');
+  veil.drawingContext.fillStyle = g;
+  veil.drawingContext.fillRect(0, 0, width * 0.55, height);
+}
+
+// ---------- frame ----------
+function draw() {
+  const now = millis();
+  if (now - lastFrame < frameInterval - 1) return;
+  const dt = min(0.1, (now - lastFrame) / 1000) * P.speed;
+  lastFrame = now;
+  t += dt;
+
+  nextDropIn -= dt;
+  if (nextDropIn <= 0) {
+    addDrop(false);
+    nextDropIn = P.interval * random(0.75, 1.3);
+  }
+  for (const d of drops) {
+    if (d.grow < 1) growTo(d, min(1, d.grow + dt / 2.4));
+  }
+
+  updateFlow();
+  advect(dt);
+  resampleSome(2);
+
+  // Plain Canvas 2D paths: far cheaper than p5 vertex() for thousands of points.
+  const ctx = drawingContext;
+  background(GROUND);
+  for (const d of drops) {
+    for (const ring of d.rings) {
+      // skip rings whose (slightly stale) bounding box is off screen
+      const b = ring.box;
+      if (b && (b[2] < -20 || b[0] > width + 20 || b[3] < -20 || b[1] > height + 20)) continue;
+      ctx.fillStyle = ring.col;
+      ctx.beginPath();
+      if (ring.pts) {
+        const pts = ring.pts;
+        ctx.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      } else {
+        ctx.arc(d.cx, d.cy, max(0.1, d.r * ring.frac), 0, TWO_PI);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  image(veil, 0, 0);
+  image(grain, 0, 0);
+}
+</script>
+</body>
+</html>

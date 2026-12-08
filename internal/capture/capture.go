@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"errors"
 	"image"
+	"image/jpeg"
 	"image/png"
+	"math"
 	"time"
 )
 
@@ -46,19 +48,46 @@ func fromBGRA(buf []byte, w, h int) (*image.RGBA, error) {
 	return img, nil
 }
 
-// IsBlank reports whether every pixel has the same color. A blank frame
-// usually means the page had not rendered yet or the capture failed.
-func IsBlank(img *image.RGBA) bool {
-	p := img.Pix
-	if len(p) < 4 {
-		return true
-	}
-	for i := 4; i < len(p); i += 4 {
-		if p[i] != p[0] || p[i+1] != p[1] || p[i+2] != p[2] {
-			return false
+// BlankThreshold is the luminance standard deviation below which a frame
+// counts as blank. Calibrated on real captures: a page that failed to draw
+// (background plus faint texture) measured 0.5, the sparsest real wallpaper 7.9.
+const BlankThreshold = 2.0
+
+// Contrast returns the standard deviation of luminance (0-255) over the
+// image, sampled on every second pixel in both directions.
+func Contrast(img *image.RGBA) float64 {
+	var sum, sq, n float64
+	b := img.Rect
+	for y := b.Min.Y; y < b.Max.Y; y += 2 {
+		row := img.Pix[(y-b.Min.Y)*img.Stride:]
+		for x := 0; x < b.Dx(); x += 2 {
+			p := row[x*4 : x*4+3]
+			l := 0.2126*float64(p[0]) + 0.7152*float64(p[1]) + 0.0722*float64(p[2])
+			sum += l
+			sq += l * l
+			n++
 		}
 	}
-	return true
+	if n == 0 {
+		return 0
+	}
+	mean := sum / n
+	return math.Sqrt(math.Max(0, sq/n-mean*mean))
+}
+
+// IsBlank reports whether the frame is (nearly) a single flat color, which
+// usually means the page had not rendered yet or a script failed.
+func IsBlank(img *image.RGBA) bool {
+	return Contrast(img) < BlankThreshold
+}
+
+// EncodeJPEG encodes an image as JPEG, used for Wallpaper Engine preview images.
+func EncodeJPEG(img image.Image, quality int) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // EncodePNG encodes an image as PNG with default compression.

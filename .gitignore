@@ -1,5 +1,6 @@
-dist/
-server/
-out/
+/dist/
+/server/
+/out/
 *.exe
 *.mcpb
+.claude/settings.local.json

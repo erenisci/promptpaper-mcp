@@ -1,16 +1,75 @@
 # Promptpaper authoring guide
 
-Read this before creating a wallpaper. It describes how Wallpaper Engine web wallpapers work and what makes a good one.
+Read this before creating a wallpaper. It covers the workflow, how to design one that people keep on their screen, how to work with the user's own images and videos, and the technical rules of Wallpaper Engine web wallpapers.
 
 ## Workflow
 
-1. Ask the user only what you truly need (mood, colors, motion, assets). If they said "do it however you want", decide yourself.
-2. If the user gave files (images, videos, music), call `import_asset` for each one after the project exists and reference them with relative paths such as `assets/photo.jpg`.
-3. Call `create_web_wallpaper` with a complete, self-contained `index.html`.
-4. Add extra files (JS, CSS, shaders) with `write_wallpaper_file` if the page grows large.
-5. Call `capture_wallpaper` and look at the screenshot. Fix what looks wrong (layout, contrast, empty areas, errors) and capture again. Do this before showing the user. If the frame is blank, raise `wait_ms` or check the page for errors.
-6. Tell the user it is ready; `apply_wallpaper` with `preview: true` opens the same pop-out window for them to watch the motion.
-7. When the user is happy, call `apply_wallpaper` without `preview` to set it on the desktop.
+1. Understand the request. Ask only what you truly need (mood, colors, motion, which files to use). If the user says "do it however you want", decide yourself.
+2. If the user brings material (a photo, a video, a logo, music), locate it and look at it first. See "Working with the user's material".
+3. Plan the design before writing code. See "Design process".
+4. Create the project:
+   - `create_web_wallpaper` with a complete `index.html`, plus `assets` (paths or URLs of the user's files) and `libraries` (for example `p5` or `three`) in the same call. Reference them as `assets/<file name>` and `lib/<name>/...`.
+   - `create_video_wallpaper` when the user simply wants a video to play as the wallpaper.
+5. Use `write_wallpaper_file` for extra files (JS, CSS, shaders) and for `project.json` when adding user properties.
+6. Call `capture_wallpaper` and look at the screenshot critically. Fix what is wrong (composition, contrast, empty or cluttered areas, errors, a blank frame) and capture again. Do at least one round of critique before you show the user. If the frame is blank, raise `wait_ms` or look for a script error. A second capture with a longer `wait_ms` shows whether the motion behaves over time.
+   - `contrast` in the result is the spread of brightness: under 2 means nothing rendered, about 8 to 30 suits a calm wallpaper, above 40 is usually too busy to live with all day.
+   - On the final version pass `save_as_preview: true` so the wallpaper gets a thumbnail in Wallpaper Engine's library.
+7. Tell the user it is ready. `apply_wallpaper` with `preview: true` opens a window where they can watch the motion.
+8. When the user is happy, call `apply_wallpaper` without `preview` to set it on the desktop.
+
+## Design process
+
+A wallpaper is looked at for hours, half-noticed, behind other windows. It should be calm, intentional and unmistakably about its subject.
+
+1. **Concept first.** Write one sentence that says what the wallpaper is about and what it should feel like ("cold northern sky, slow and quiet"). Every choice below must serve that sentence.
+2. **Palette.** Pick 3 to 6 named colors with hex values, including a dark and a light anchor. Stay within them.
+3. **One focal element.** Decide the single memorable thing (a light, a shape, the user's photo, a motion) and keep everything else quiet. Spend boldness in one place.
+4. **Motion principle.** Name how things move: drift, breathe, flow, orbit, flicker. Keep periods long (10 to 60 seconds for big movements). Nothing should snap, flash or loop visibly.
+5. **Check for generic defaults.** If the plan would fit any other prompt, change it. Common tells of generated art: purple-to-pink gradients with floating bokeh circles, neon on pure black with one acid accent, random particles with no structure, centered composition with nothing at the edges, text added for decoration.
+6. **Build, capture, critique.** Compare the screenshot with the concept sentence. Ask: is the focal element clear, is the left third calm enough for desktop icons, does it still look good if the motion stopped?
+
+Text in a wallpaper is rare. Add it only if the user asks (a quote, a clock, a name); then choose one typeface deliberately, bundle it as an asset, and keep it small and well placed.
+
+## Generative techniques
+
+Algorithmic work looks crafted when it follows a rule, not when it is random. Useful building blocks:
+
+- **Noise fields.** Layered value or Perlin noise (`noise()` in p5) drives position, color or flow direction. Several octaves at different scales give natural detail.
+- **Flow fields.** Particles follow a vector field derived from noise; drawing with a very low alpha background leaves soft trails.
+- **Particles with behavior.** Give particles a life cycle (birth, drift, fade) and a reason to move (attraction, wind, separation). Keep counts modest: a few hundred, not tens of thousands.
+- **Recursion and subdivision.** Branching, L-systems and recursive splitting make organic structure.
+- **Packing and relaxation.** Circle packing, Voronoi cells, points that push each other apart until they settle.
+- **Wave interference.** Sums of sines over space and time for water, light and aurora effects.
+- **Seeded randomness.** Use a fixed seed (`randomSeed`, `noiseSeed`) so the composition is stable across restarts; expose the seed as a user property if variety is wanted.
+
+Libraries bundled with the server (`wallpaper_guide` lists them with versions and the exact script tag):
+
+- `p5`: 2D generative art. Use `createCanvas(windowWidth, windowHeight)`, `pixelDensity(1)` and `windowResized()`. In p5's global mode your global names must not clash with p5 functions: a function called `smooth`, `filter`, `color`, `fill`, `noise`, `random` or `map` is silently replaced by p5's and breaks the sketch. Prefix helpers (`inkSmooth`) or use instance mode. For thousands of points, draw paths with `drawingContext` (Canvas 2D) instead of `vertex()`.
+- `three`: 3D and shaders with WebGL. It is an ES module: `import * as THREE from './lib/three/three.module.js'` inside `<script type="module">`. Cap `renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))`.
+
+Plain Canvas 2D or CSS is often enough; only add a library when it clearly helps. Never load anything from a CDN.
+
+## Working with the user's material
+
+People often bring their own image or video and say "make this my wallpaper" or "adapt this photo". Respect the material: it is theirs, and the result should still clearly be their picture.
+
+**Finding the file**
+- You cannot read files attached to the chat from disk. Ask for the file's location, or call `find_media` (it lists the newest images, videos and audio in Desktop, Downloads, Pictures, Videos and Music; `query` filters by name).
+- A URL works too if it points directly at the file (not at a web page). Only use material the user owns or has the right to use.
+
+**Images**
+- Always call `inspect_media` first. It returns the size in pixels and a preview so you can see the picture.
+- Fit with `background-size: cover` (or `object-fit: cover`) and choose `background-position` so the subject stays visible after cropping to 16:9. Never stretch or distort.
+- If the image is smaller than the screen (for example under 1920 pixels wide), tell the user it may look soft; hide it with a gentle blur, grain or a framed composition instead of upscaling hard.
+- Add motion that suits the picture and stays subtle: a slow Ken Burns drift (scale 1.0 to 1.08 over a minute), mouse parallax of a few pixels, drifting light motes, rain or snow on top, a slow color grade, a light sweep. Keep the photo the focal element.
+- A soft vignette or a darker left side keeps desktop icons readable.
+
+**Videos**
+- To play a video as it is, use `create_video_wallpaper` (mp4, webm, m4v, mov, avi or wmv).
+- To combine a video with effects, overlays or a clock, build a web wallpaper with `<video src="assets/clip.mp4" autoplay muted loop playsinline>` and `object-fit: cover`.
+
+**Audio, fonts, logos**
+- Import them with `assets` or `import_asset` and reference them by relative path. Use audio only when the user asks; sound reactivity uses the audio listener below and needs no file.
 
 ## Hard rules
 
@@ -18,7 +77,7 @@ Read this before creating a wallpaper. It describes how Wallpaper Engine web wal
 - No external network resources (CDNs, web fonts, remote images). Everything must live in the project folder. Users may be offline and Workshop review rejects remote loading.
 - Keyboard input does not reach wallpapers. Mouse movement and clicks do. Never build anything that needs typing.
 - Render with `requestAnimationFrame`. Never use tight `setInterval` loops.
-- Keep GPU and CPU cost low. A wallpaper runs all day behind every other app. Prefer one canvas or one WebGL context, avoid huge particle counts, and cap internal resolution on 4K screens if the effect is heavy.
+- Keep GPU and CPU cost low. A wallpaper runs all day behind every other app. Prefer one canvas or one WebGL context, avoid huge particle counts, and cap internal resolution on 4K screens if the effect is heavy. Aim for a few milliseconds of work per frame at 30 fps; spread periodic heavy work (resampling, rebuilding buffers) over several frames instead of doing it all at once.
 - Use relative paths only.
 
 ## Wallpaper Engine JavaScript hooks
@@ -55,11 +114,11 @@ To expose a property, edit `project.json` with `write_wallpaper_file` and add en
 "accent": { "order": 2, "text": "Accent", "type": "color",  "value": "0.2 0.6 1" }
 ```
 
-Other types: `bool`, `combo` (with `options`), `textinput`. Keep the existing `schemecolor` entry.
+Other types: `bool`, `combo` (with `options`), `textinput`. Keep the existing `schemecolor` entry. Good candidates for properties: speed, the accent color, density, and a toggle for the most expensive effect.
 
-## What makes it look good
+## Wallpaper-specific checks
 
-- Motion should be slow and calm unless the user asks otherwise. A wallpaper is looked at for hours.
-- Leave visual breathing room where desktop icons usually sit (left side).
-- Prefer a limited palette and soft gradients over many saturated colors.
-- Test both dark and bright parts of an animation cycle so text and icons stay readable.
+- Motion is slow and calm unless the user asks otherwise.
+- The left third, where desktop icons usually sit, stays calm and readable.
+- A limited palette and soft gradients beat many saturated colors.
+- Check both the darkest and brightest moments of an animation cycle; icons and their labels must stay readable in both.

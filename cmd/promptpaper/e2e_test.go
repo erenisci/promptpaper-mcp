@@ -3,7 +3,7 @@
 // End-to-end test: builds the server, drives it over stdio with the SDK's
 // MCP client and talks to the real Wallpaper Engine on this machine.
 //
-//	go test -tags e2e -v ./cmd/promptpaper
+//	go test -tags e2e -count=1 -v ./cmd/promptpaper
 //
 // Screenshots and a report go to out/e2e. Projects it creates are removed at
 // the end. Set PROMPTPAPER_E2E_DESKTOP=1 to also set a wallpaper on the
@@ -11,13 +11,11 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,16 +26,25 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/erenisci/promptpaper-mcp/internal/capture"
+	"github.com/erenisci/promptpaper-mcp/internal/media"
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
 const outDir = "../../out/e2e"
 
+// expectedTools must match manifest.json.
+var expectedTools = []string{
+	"add_library", "apply_wallpaper", "capture_wallpaper", "create_video_wallpaper",
+	"create_web_wallpaper", "find_media", "import_asset", "inspect_media",
+	"list_wallpapers", "wallpaper_guide", "we_status", "write_wallpaper_file",
+}
+
 type e2e struct {
-	t       *testing.T
-	ctx     context.Context
-	session *mcp.ClientSession
-	report  *os.File
+	t        *testing.T
+	ctx      context.Context
+	session  *mcp.ClientSession
+	report   *os.File
+	projects []string // folders this run created, removed at the end
 }
 
 func (e *e2e) logf(format string, args ...any) {
@@ -58,7 +65,7 @@ func (e *e2e) call(name string, args any) *mcp.CallToolResult {
 	}
 	status := "ok"
 	if res.IsError {
-		status = "tool error: " + text(res)
+		status = "expected error? " + text(res)
 	}
 	e.logf("%-22s %6dms  %s", name, time.Since(start).Milliseconds(), status)
 	return res
@@ -80,6 +87,48 @@ func (e *e2e) mustCall(name string, args, out any) *mcp.CallToolResult {
 	return res
 }
 
+// mustFail asserts a tool error whose message contains want.
+func (e *e2e) mustFail(name string, args any, want string) {
+	e.t.Helper()
+	res := e.call(name, args)
+	if !res.IsError {
+		e.t.Fatalf("%s should have failed", name)
+	}
+	if !strings.Contains(text(res), want) {
+		e.t.Errorf("%s error %q does not mention %q", name, text(res), want)
+	}
+}
+
+// create runs a create_* tool and registers the project for cleanup.
+func (e *e2e) create(tool string, args any) projectOut {
+	e.t.Helper()
+	var p projectOut
+	e.mustCall(tool, args, &p)
+	e.projects = append(e.projects, p.Path)
+	e.logf("  project: %s", p.Project)
+	return p
+}
+
+// capture runs capture_wallpaper, saves the PNG under out/e2e and checks it.
+func (e *e2e) capture(in captureIn, file string) captureOut {
+	e.t.Helper()
+	var co captureOut
+	res := e.mustCall("capture_wallpaper", in, &co)
+	data := imageOf(e.t, res, "image/png")
+	if err := os.WriteFile(filepath.Join(outDir, file), data, 0o644); err != nil {
+		e.t.Fatal(err)
+	}
+	e.logf("  %s: %dx%d blank=%v %d KB", file, co.Width, co.Height, co.Blank, len(data)/1024)
+	if co.Blank {
+		e.t.Errorf("%s is blank", file)
+	}
+	if capture.IsOpen(we.PreviewTitle) {
+		e.t.Errorf("preview window still open after %s", file)
+		capture.Close(we.PreviewTitle)
+	}
+	return co
+}
+
 func text(res *mcp.CallToolResult) string {
 	var parts []string
 	for _, c := range res.Content {
@@ -90,18 +139,27 @@ func text(res *mcp.CallToolResult) string {
 	return strings.Join(parts, " ")
 }
 
-func imageOf(t *testing.T, res *mcp.CallToolResult) []byte {
+func imageOf(t *testing.T, res *mcp.CallToolResult, mime string) []byte {
 	t.Helper()
 	for _, c := range res.Content {
 		if ic, ok := c.(*mcp.ImageContent); ok {
-			if ic.MIMEType != "image/png" {
-				t.Fatalf("image MIME type = %q", ic.MIMEType)
+			if ic.MIMEType != mime {
+				t.Fatalf("image MIME type = %q, want %q", ic.MIMEType, mime)
 			}
 			return ic.Data
 		}
 	}
 	t.Fatal("no image content in result")
 	return nil
+}
+
+func abs(t *testing.T, rel string) string {
+	t.Helper()
+	p, err := filepath.Abs(rel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 func TestEndToEnd(t *testing.T) {
@@ -120,7 +178,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	client := mcp.NewClient(&mcp.Implementation{Name: "promptpaper-e2e", Version: "0"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.Command(exe)}, nil)
@@ -129,19 +187,53 @@ func TestEndToEnd(t *testing.T) {
 	}
 	defer session.Close()
 	e := &e2e{t: t, ctx: ctx, session: session, report: report}
+	defer func() {
+		for _, p := range e.projects {
+			// only ever remove what this run created
+			if strings.HasPrefix(filepath.Base(p), "promptpaper-e2e-") {
+				os.RemoveAll(p)
+			}
+		}
+	}()
 
-	// Tool list matches what the manifest advertises.
-	tools, err := session.ListTools(ctx, nil)
+	t.Run("setup", e.testSetup)
+	t.Run("web", e.testWeb)
+	t.Run("photo", e.testPhoto)
+	t.Run("video", e.testVideo)
+	t.Run("media", e.testMedia)
+	t.Run("errors", e.testErrors)
+	t.Run("examples", e.testExamples)
+	if os.Getenv("PROMPTPAPER_E2E_DESKTOP") == "1" {
+		t.Run("desktop", e.testDesktop)
+	} else {
+		e.logf("desktop apply skipped (set PROMPTPAPER_E2E_DESKTOP=1)")
+	}
+}
+
+func (e *e2e) testSetup(t *testing.T) {
+	e.t = t
+	tools, err := e.session.ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var names []string
 	for _, tool := range tools.Tools {
 		names = append(names, tool.Name)
+		if tool.Annotations == nil || tool.Annotations.Title == "" {
+			t.Errorf("%s has no annotations", tool.Name)
+		}
+		// only tools that never write may claim to be read-only
+		if tool.Annotations != nil && tool.Annotations.ReadOnlyHint {
+			switch tool.Name {
+			case "we_status", "wallpaper_guide", "list_wallpapers", "find_media", "inspect_media":
+			default:
+				t.Errorf("%s is marked read-only but writes", tool.Name)
+			}
+		}
 	}
 	e.logf("tools: %s", strings.Join(names, ", "))
-	if len(names) != 8 {
-		t.Fatalf("expected 8 tools, got %d", len(names))
+	if strings.Join(names, ",") != strings.Join(expectedTools, ",") {
+		t.Fatalf("tools = %v, want %v", names, expectedTools)
 	}
 
 	var status statusOut
@@ -153,26 +245,20 @@ func TestEndToEnd(t *testing.T) {
 
 	var g guideOut
 	e.mustCall("wallpaper_guide", nil, &g)
-	if !strings.Contains(g.Guide, "capture_wallpaper") {
-		t.Fatal("guide does not mention capture_wallpaper")
+	if !strings.Contains(g.Guide, "capture_wallpaper") || len(g.Libraries) < 2 {
+		t.Fatalf("guide incomplete: %d libraries", len(g.Libraries))
 	}
+}
 
-	// Create from the fixture.
+// testWeb: the classic flow, a page written from scratch with user properties.
+func (e *e2e) testWeb(t *testing.T) {
+	e.t = t
 	html, err := os.ReadFile("testdata/aurora.html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var proj projectOut
-	e.mustCall("create_web_wallpaper", createIn{Title: "E2E Aurora", Description: "e2e fixture", HTML: string(html)}, &proj)
-	e.logf("  project: %s", proj.Project)
-	t.Cleanup(func() {
-		// only ever remove what this test created
-		if strings.HasPrefix(filepath.Base(proj.Path), "promptpaper-e2e-aurora") {
-			os.RemoveAll(proj.Path)
-		}
-	})
+	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Aurora", Description: "e2e fixture", HTML: string(html)})
 
-	// User properties in project.json.
 	pj, err := os.ReadFile(filepath.Join(proj.Path, "project.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -186,34 +272,6 @@ func TestEndToEnd(t *testing.T) {
 	props["accent"] = map[string]any{"order": 2, "text": "Accent", "type": "color", "value": "0.25 0.9 0.7"}
 	pj, _ = json.MarshalIndent(pjm, "", "\t")
 	e.mustCall("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: string(pj)}, nil)
-	e.mustCall("write_wallpaper_file", writeIn{Project: proj.Project, Path: "js/extra.js", Content: "// extra"}, nil)
-
-	// Guard rails must hold through the protocol too.
-	if res := e.call("write_wallpaper_file", writeIn{Project: proj.Project, Path: "../escape.txt", Content: "x"}); !res.IsError {
-		t.Fatal("path traversal was accepted")
-	}
-	if res := e.call("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: "{broken"}); !res.IsError {
-		t.Fatal("invalid project.json was accepted")
-	}
-	if res := e.call("write_wallpaper_file", writeIn{Project: "../" + proj.Project, Path: "a.txt", Content: "x"}); !res.IsError {
-		t.Fatal("project name traversal was accepted")
-	}
-
-	// Import an asset generated on the fly.
-	src := filepath.Join(t.TempDir(), "swatch.png")
-	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
-	for i := range img.Pix {
-		img.Pix[i] = 200
-	}
-	img.Set(0, 0, color.RGBA{255, 0, 0, 255})
-	var buf bytes.Buffer
-	png.Encode(&buf, img)
-	os.WriteFile(src, buf.Bytes(), 0o644)
-	var imported pathOut
-	e.mustCall("import_asset", importIn{Project: proj.Project, SourcePath: src}, &imported)
-	if filepath.Base(filepath.Dir(imported.Path)) != "assets" {
-		t.Fatalf("asset landed in %s", imported.Path)
-	}
 
 	var list listOut
 	e.mustCall("list_wallpapers", nil, &list)
@@ -225,37 +283,13 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatal("new project is missing from list_wallpapers")
 	}
 
-	// Capture at the default size and at a custom one.
-	for _, c := range []struct {
-		name string
-		in   captureIn
-		w, h int
-	}{
-		{"capture-default.png", captureIn{Project: proj.Project}, 1280, 720},
-		{"capture-800x450.png", captureIn{Project: proj.Project, Width: 800, Height: 450, WaitMS: 1500}, 800, 450},
-	} {
-		var co captureOut
-		res := e.mustCall("capture_wallpaper", c.in, &co)
-		data := imageOf(t, res)
-		if err := os.WriteFile(filepath.Join(outDir, c.name), data, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		e.logf("  %s: %dx%d blank=%v %d KB", c.name, co.Width, co.Height, co.Blank, len(data)/1024)
-		if co.Blank {
-			t.Errorf("%s is blank", c.name)
-		}
-		if co.Width != c.w || co.Height != c.h {
-			t.Errorf("%s size = %dx%d, want %dx%d", c.name, co.Width, co.Height, c.w, c.h)
-		}
-		if capture.IsOpen(we.PreviewTitle) {
-			t.Errorf("preview window still open after %s", c.name)
-			capture.Close(we.PreviewTitle)
-		}
+	co := e.capture(captureIn{Project: proj.Project}, "web-aurora.png")
+	if co.Width != 1280 || co.Height != 720 {
+		t.Errorf("default capture is %dx%d", co.Width, co.Height)
 	}
-
-	// Unknown project gives a helpful tool error, not a crash.
-	if res := e.call("capture_wallpaper", captureIn{Project: "promptpaper-does-not-exist"}); !res.IsError {
-		t.Fatal("capture of a missing project succeeded")
+	co = e.capture(captureIn{Project: proj.Project, Width: 800, Height: 450, WaitMS: 1500}, "web-aurora-800x450.png")
+	if co.Width != 800 || co.Height != 450 {
+		t.Errorf("custom capture is %dx%d", co.Width, co.Height)
 	}
 
 	// apply_wallpaper in preview mode opens a window for the user; close it again.
@@ -268,25 +302,216 @@ func TestEndToEnd(t *testing.T) {
 		t.Error("apply_wallpaper preview did not open a window")
 	}
 	e.logf("  preview window opened and closed")
+}
 
-	if os.Getenv("PROMPTPAPER_E2E_DESKTOP") == "1" {
-		desktopRoundTrip(e, proj)
-	} else {
-		e.logf("desktop apply skipped (set PROMPTPAPER_E2E_DESKTOP=1)")
+// testPhoto: "turn this photo into a wallpaper". The model inspects the
+// user's image, then builds a page around it with a bundled library.
+func (e *e2e) testPhoto(t *testing.T) {
+	e.t = t
+	photo := abs(t, "testdata/photo.jpg")
+
+	var info media.Info
+	res := e.mustCall("inspect_media", inspectIn{Path: photo}, &info)
+	if info.Kind != media.KindImage || info.Width != 1600 || info.Height != 900 {
+		t.Fatalf("inspect_media = %+v", info)
+	}
+	thumb := imageOf(t, res, "image/jpeg")
+	os.WriteFile(filepath.Join(outDir, "photo-inspect-preview.jpg"), thumb, 0o644)
+	e.logf("  inspect: %dx%d, preview %d KB", info.Width, info.Height, len(thumb)/1024)
+
+	html, err := os.ReadFile("testdata/photo.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	proj := e.create("create_web_wallpaper", createIn{
+		Title: "E2E Photo", HTML: string(html),
+		Assets: []string{photo}, Libraries: []string{"p5"},
+	})
+	if len(proj.Assets) != 1 || proj.Assets[0] != "assets/photo.jpg" {
+		t.Fatalf("assets = %v", proj.Assets)
+	}
+	if len(proj.Libraries) != 1 || !strings.Contains(proj.Libraries[0].Usage, "lib/p5/p5.min.js") {
+		t.Fatalf("libraries = %+v", proj.Libraries)
+	}
+	for _, f := range []string{"assets/photo.jpg", "lib/p5/p5.min.js", "lib/p5/LICENSE.txt"} {
+		if _, err := os.Stat(filepath.Join(proj.Path, f)); err != nil {
+			t.Errorf("%s missing: %v", f, err)
+		}
+	}
+	e.capture(captureIn{Project: proj.Project}, "photo-wallpaper.png")
+
+	// add_library on an existing project, twice: idempotent
+	for i := 0; i < 2; i++ {
+		var lo libraryOut
+		e.mustCall("add_library", libraryIn{Project: proj.Project, Name: "three"}, &lo)
+		if len(lo.Files) != 3 {
+			t.Fatalf("three installed %d files", len(lo.Files))
+		}
 	}
 }
 
-// desktopRoundTrip sets the project as the wallpaper of monitor 0, checks
-// that Wallpaper Engine recorded it, then restores the previous wallpaper.
-func desktopRoundTrip(e *e2e, proj projectOut) {
-	t := e.t
+// testVideo: "make this video my wallpaper".
+func (e *e2e) testVideo(t *testing.T) {
+	e.t = t
+	proj := e.create("create_video_wallpaper", videoIn{Title: "E2E Video", Source: abs(t, "testdata/loop.mp4")})
+	p, err := we.ReadProject(proj.Path)
+	if err != nil || p.Type != "video" || p.File != "loop.mp4" {
+		t.Fatalf("project.json = %+v, %v", p, err)
+	}
+	e.capture(captureIn{Project: proj.Project, WaitMS: 2000}, "video-wallpaper.png")
+}
+
+// testMedia: URLs and finding the user's files.
+func (e *e2e) testMedia(t *testing.T) {
+	e.t = t
+	photo, _ := os.ReadFile("testdata/photo.jpg")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Write(photo)
+	}))
+	defer srv.Close()
+
+	// two sources with the same file name (and a URL with stray spaces)
+	proj := e.create("create_web_wallpaper", createIn{
+		Title: "E2E Url", HTML: `<img src="assets/remote.jpg">`,
+		Assets: []string{srv.URL + "/remote.jpg", " " + srv.URL + "/other/remote.jpg "},
+	})
+	if len(proj.Assets) != 2 || proj.Assets[0] != "assets/remote.jpg" || proj.Assets[1] != "assets/remote-2.jpg" {
+		t.Fatalf("URL assets = %v", proj.Assets)
+	}
+	var po pathOut
+	e.mustCall("import_asset", importIn{Project: proj.Project, Source: srv.URL + "/img", DestPath: "assets/bg.jpg"}, &po)
+	if st, err := os.Stat(po.Path); err != nil || st.Size() != int64(len(photo)) {
+		t.Fatalf("imported %s: %v", po.Path, err)
+	}
+
+	// find_media reads the user's real folders: only check the shape and
+	// log counts, never file names.
+	var fo findOut
+	e.mustCall("find_media", findIn{Kind: "image", Limit: 5}, &fo)
+	if len(fo.Files) > 5 {
+		t.Errorf("limit ignored: %d files", len(fo.Files))
+	}
+	for _, f := range fo.Files {
+		if f.Kind != "image" {
+			t.Errorf("kind filter ignored: %s", f.Kind)
+		}
+	}
+	e.logf("  find_media: searched %d folders, %d images", len(fo.Searched), len(fo.Files))
+}
+
+// testErrors: guard rails hold through the protocol and messages say what to do.
+func (e *e2e) testErrors(t *testing.T) {
+	e.t = t
 	inst, err := we.Locate()
 	if err != nil {
 		t.Fatal(err)
 	}
+	before, _ := we.List(inst.MyProjects)
+
+	e.mustFail("write_wallpaper_file", writeIn{Project: "promptpaper-nope", Path: "a.txt"}, "list_wallpapers")
+	e.mustFail("write_wallpaper_file", writeIn{Project: "../x", Path: "a.txt"}, "invalid name")
+	e.mustFail("capture_wallpaper", captureIn{Project: "promptpaper-does-not-exist"}, "list_wallpapers")
+	e.mustFail("inspect_media", inspectIn{Path: abs(t, "testdata/missing.png")}, "")
+	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Bad", Source: abs(t, "testdata/photo.jpg")}, "not a video")
+	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Rel", Source: "loop.mp4"}, "find_media")
+	e.mustFail("add_library", libraryIn{Project: "x", Name: "p5"}, "project not found")
+	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Libraries: []string{"jquery"}}, "available")
+	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Assets: []string{abs(t, "testdata/missing.png")}}, "asset")
+
+	// failed creates must not leave half-built projects behind
+	after, _ := we.List(inst.MyProjects)
+	if len(after) != len(before) {
+		t.Errorf("failed creates left %d projects behind", len(after)-len(before))
+	}
+
+	// path traversal inside a real project
+	html, _ := os.ReadFile("testdata/aurora.html")
+	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Guard", HTML: string(html)})
+	e.mustFail("write_wallpaper_file", writeIn{Project: proj.Project, Path: "../escape.txt", Content: "x"}, "escapes")
+	e.mustFail("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: "{broken"}, "not valid JSON")
+	e.mustFail("import_asset", importIn{Project: proj.Project, Source: abs(t, "testdata/photo.jpg"), DestPath: "../../x.jpg"}, "escapes")
+}
+
+// testExamples builds every wallpaper in examples/ the way a user's Claude
+// would (create with libraries, add properties, capture as preview) and
+// fails on a blank frame. Captures go to out/e2e/examples.
+func (e *e2e) testExamples(t *testing.T) {
+	e.t = t
+	dirs, err := filepath.Glob("../../examples/*/example.json")
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("no examples found: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Join(outDir, "examples"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, meta := range dirs {
+		dir := filepath.Dir(meta)
+		name := filepath.Base(dir)
+		var ex struct {
+			Title       string         `json:"title"`
+			Description string         `json:"description"`
+			Libraries   []string       `json:"libraries"`
+			Properties  map[string]any `json:"properties"`
+		}
+		data, err := os.ReadFile(meta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &ex); err != nil {
+			t.Fatalf("%s: %v", meta, err)
+		}
+		html, err := os.ReadFile(filepath.Join(dir, "index.html"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(html), "://cdn") || strings.Contains(string(html), "cdnjs.") {
+			t.Errorf("%s loads from a CDN", name)
+		}
+		proj := e.create("create_web_wallpaper", createIn{
+			Title: "E2E " + ex.Title, Description: ex.Description, HTML: string(html), Libraries: ex.Libraries,
+		})
+		if len(ex.Properties) > 0 {
+			p, err := we.ReadProject(proj.Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var general map[string]map[string]any
+			json.Unmarshal(p.General, &general)
+			for k, v := range ex.Properties {
+				general["properties"][k] = v
+			}
+			p.General, _ = json.Marshal(general)
+			pj, _ := json.MarshalIndent(p, "", "\t")
+			e.mustCall("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: string(pj)}, nil)
+		}
+		co := e.capture(captureIn{Project: proj.Project, WaitMS: 3000, SaveAsPreview: true}, filepath.Join("examples", name+".png"))
+		if co.Preview == "" {
+			t.Errorf("%s: no preview saved", name)
+			continue
+		}
+		if p, err := we.ReadProject(proj.Path); err != nil || p.Preview != "preview.jpg" {
+			t.Errorf("%s: project.json preview = %q, %v", name, p.Preview, err)
+		}
+		if jpg, err := os.ReadFile(co.Preview); err == nil {
+			os.WriteFile(filepath.Join(outDir, "examples", name+"-preview.jpg"), jpg, 0o644)
+		}
+	}
+}
+
+// testDesktop sets a project as the wallpaper of monitor 0, checks that
+// Wallpaper Engine recorded it, then restores the previous wallpaper.
+func (e *e2e) testDesktop(t *testing.T) {
+	e.t = t
+	inst, err := we.Locate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, _ := os.ReadFile("testdata/aurora.html")
+	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Desktop", HTML: string(html)})
+
 	before := selectedWallpaper(t, inst.Root)
 	e.logf("  current wallpaper: %s", before)
-
 	e.mustCall("apply_wallpaper", applyIn{Project: proj.Project, Monitor: 0}, nil)
 	defer func() {
 		if before == "" {
@@ -294,11 +519,10 @@ func desktopRoundTrip(e *e2e, proj projectOut) {
 		}
 		file := filepath.FromSlash(before)
 		// scenes are recorded as scene.pkg; openWallpaper takes their project.json
-		if pj := filepath.Join(filepath.Dir(file), "project.json"); strings.HasSuffix(file, ".pkg") {
-			file = pj
+		if strings.HasSuffix(file, ".pkg") {
+			file = filepath.Join(filepath.Dir(file), "project.json")
 		}
-		args := we.ApplyArgs(file, 0, nil)
-		if out, err := exec.Command(inst.ControlExe, args...).CombinedOutput(); err != nil {
+		if out, err := exec.Command(inst.ControlExe, we.ApplyArgs(file, 0, nil)...).CombinedOutput(); err != nil {
 			t.Errorf("restore failed: %v %s", err, out)
 		}
 		time.Sleep(2 * time.Second)

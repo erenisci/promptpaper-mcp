@@ -144,3 +144,87 @@ func TestApplyArgs(t *testing.T) {
 		t.Fatalf("window args wrong: %q", got)
 	}
 }
+
+func TestCreateVideo(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(src, []byte("fake video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := CreateVideo(root, "Ocean Loop", "", src, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ReadProject(dir)
+	if err != nil || p.Type != "video" || p.File != "clip.mp4" {
+		t.Fatalf("project = %+v, %v", p, err)
+	}
+	if entry, err := EntryFile(dir); err != nil || filepath.Base(entry) != "clip.mp4" {
+		t.Fatalf("EntryFile = %q, %v", entry, err)
+	}
+
+	// a download keeps the name its URL suggested, not the temp file name
+	dir2, err := CreateVideo(root, "From URL", "", src, "waves.webm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := ReadProject(dir2); p.File != "waves.webm" {
+		t.Fatalf("file = %q", p.File)
+	}
+
+	if _, err := CreateVideo(root, "Bad", "", src, "movie.mkv"); err == nil {
+		t.Fatal("mkv was accepted")
+	}
+	if _, err := CreateVideo(root, "Missing", "", filepath.Join(root, "nope.mp4"), ""); err == nil {
+		t.Fatal("missing source was accepted")
+	}
+	// failures must not leave folders behind
+	if list, _ := List(root); len(list) != 2 {
+		t.Fatalf("expected 2 projects, got %d", len(list))
+	}
+}
+
+func TestWriteBytes(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := WriteBytes(dir, "lib/p5/p5.min.js", []byte{1, 2}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteBytes(dir, "../x.js", []byte{1}); err == nil {
+		t.Fatal("traversal accepted")
+	}
+}
+
+func TestSetPreviewKeepsUnknownFields(t *testing.T) {
+	dir := t.TempDir()
+	orig := "\uFEFF{\"title\":\"x\",\"type\":\"web\",\"file\":\"index.html\",\"workshopid\":\"123\"}"
+	if err := os.WriteFile(filepath.Join(dir, "project.json"), []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetPreview(dir, "preview.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "project.json"))
+	if !strings.Contains(string(data), `"workshopid": "123"`) || !strings.Contains(string(data), `"preview": "preview.jpg"`) {
+		t.Fatalf("project.json = %s", data)
+	}
+	if err := SetPreview(dir, "../x.jpg"); err == nil {
+		t.Fatal("preview outside the project was accepted")
+	}
+}
+
+// project.json values other than preview must survive byte for byte,
+// including integers too large for a float64.
+func TestSetPreviewKeepsLargeNumbers(t *testing.T) {
+	dir := t.TempDir()
+	orig := `{"title":"x","type":"web","file":"index.html","workshopid":3123456789012345678}`
+	if err := os.WriteFile(filepath.Join(dir, "project.json"), []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetPreview(dir, "preview.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "project.json"))
+	if !strings.Contains(string(data), "3123456789012345678") {
+		t.Fatalf("workshop id changed: %s", data)
+	}
+}

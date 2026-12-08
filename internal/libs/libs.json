@@ -1,0 +1,27 @@
+[
+  {
+    "name": "p5",
+    "package": "p5",
+    "version": "1.11.13",
+    "license": "LGPL-2.1",
+    "files": {
+      "lib/p5.min.js": "p5.min.js",
+      "license.txt": "LICENSE.txt"
+    },
+    "summary": "p5.js 1.x creative coding library: generative art, flow fields, particles, noise.",
+    "usage": "<script src=\"lib/p5/p5.min.js\"></script>  then define setup() and draw() in a later script. Use createCanvas(windowWidth, windowHeight) and windowResized()."
+  },
+  {
+    "name": "three",
+    "package": "three",
+    "version": "0.187.0",
+    "license": "MIT",
+    "files": {
+      "build/three.module.js": "three.module.js",
+      "build/three.core.js": "three.core.js",
+      "LICENSE": "LICENSE.txt"
+    },
+    "summary": "three.js 3D engine (WebGL): scenes, meshes, lights, shaders.",
+    "usage": "<script type=\"module\"> import * as THREE from './lib/three/three.module.js'; ... </script>. Use renderer.setAnimationLoop and cap renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))."
+  }
+]
