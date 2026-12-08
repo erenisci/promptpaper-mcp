@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"image"
 	"math"
@@ -63,6 +64,19 @@ type writeIn struct {
 	Project string `json:"project" jsonschema:"project name from create_web_wallpaper or list_wallpapers"`
 	Path    string `json:"path" jsonschema:"file path relative to the project, e.g. js/app.js"`
 	Content string `json:"content" jsonschema:"full file content"`
+}
+
+type updateIn struct {
+	Project          string                    `json:"project"`
+	Title            *string                   `json:"title,omitempty" jsonschema:"new title shown in Wallpaper Engine"`
+	Description      *string                   `json:"description,omitempty"`
+	Tags             []string                  `json:"tags,omitempty" jsonschema:"replaces the tags; Workshop tags such as Abstract, Nature, Relaxing, Sci-Fi"`
+	Properties       map[string]map[string]any `json:"properties,omitempty" jsonschema:"user properties to add or replace, keyed by the name the page reads (props.<name>); each needs type, text and value; sliders need min and max"`
+	RemoveProperties []string                  `json:"remove_properties,omitempty"`
+}
+
+type updateOut struct {
+	Properties []we.PropertySummary `json:"properties" jsonschema:"every user property after the update, in panel order"`
 }
 
 type pathOut struct {
@@ -152,6 +166,33 @@ func registerProjectTools(s *mcp.Server) {
 		}
 		full, err := we.WriteFile(dir, in.Path, in.Content)
 		return nil, pathOut{Path: full}, err
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name: "update_project",
+		Description: "Change a project's title, description, tags or user properties (the sliders, colors, toggles and menus in " +
+			"Wallpaper Engine's settings panel) without rewriting project.json by hand. Properties are validated; nothing is " +
+			"written if any change is invalid. Example property: {\"speed\": {\"type\": \"slider\", \"text\": \"Speed\", " +
+			"\"value\": 1, \"min\": 0.1, \"max\": 3, \"step\": 0.1, \"fraction\": true}}.",
+		Annotations: writes("Update project", false, true, false),
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in updateIn) (*mcp.CallToolResult, updateOut, error) {
+		dir, _, err := projectDir(in.Project)
+		if err != nil {
+			return nil, updateOut{}, err
+		}
+		u := we.ProjectUpdate{Title: in.Title, Description: in.Description, Tags: in.Tags, RemoveProperties: in.RemoveProperties}
+		if len(in.Properties) > 0 {
+			u.Properties = make(map[string]json.RawMessage, len(in.Properties))
+			for name, p := range in.Properties {
+				raw, err := json.Marshal(p)
+				if err != nil {
+					return nil, updateOut{}, fmt.Errorf("property %q: %w", name, err)
+				}
+				u.Properties[name] = raw
+			}
+		}
+		list, err := we.UpdateProject(dir, u)
+		return nil, updateOut{Properties: list}, err
 	})
 
 	mcp.AddTool(s, &mcp.Tool{

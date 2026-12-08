@@ -37,6 +37,7 @@
     { "name": "inspect_media", "description": "Look at an image or video before using it" },
     { "name": "import_asset", "description": "Copy a file or URL into a project" },
     { "name": "add_library", "description": "Add a bundled library (p5, three) to a project" },
+    { "name": "update_project", "description": "Change title, tags and settings-panel properties" },
     { "name": "list_wallpapers", "description": "List wallpaper projects" },
     { "name": "apply_wallpaper", "description": "Preview or set a wallpaper" },
     { "name": "capture_wallpaper", "description": "Screenshot a wallpaper so Claude can check it" }

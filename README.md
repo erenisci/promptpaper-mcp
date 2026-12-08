@@ -49,6 +49,7 @@ Requirements: Windows 10 or 11 and [Wallpaper Engine](https://store.steampowered
 | `inspect_media` | Reports an image's size and shows Claude a preview before it designs around it |
 | `import_asset` | Copies a file or URL into a project |
 | `add_library` | Adds a bundled library (p5.js, three.js) so the wallpaper works offline |
+| `update_project` | Changes title, tags and the sliders, colors and toggles in Wallpaper Engine's settings panel, with validation |
 | `list_wallpapers` | Lists projects |
 | `apply_wallpaper` | Opens a preview window, or sets the wallpaper on a monitor |
 | `capture_wallpaper` | Renders a project off screen and returns a screenshot and a contrast score, so Claude can check its own work; can save it as the library thumbnail |

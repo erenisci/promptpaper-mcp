@@ -36,7 +36,7 @@ const outDir = "../../out/e2e"
 var expectedTools = []string{
 	"add_library", "apply_wallpaper", "capture_wallpaper", "create_video_wallpaper",
 	"create_web_wallpaper", "find_media", "import_asset", "inspect_media",
-	"list_wallpapers", "wallpaper_guide", "we_status", "write_wallpaper_file",
+	"list_wallpapers", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
 }
 
 type e2e struct {
@@ -259,19 +259,25 @@ func (e *e2e) testWeb(t *testing.T) {
 	}
 	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Aurora", Description: "e2e fixture", HTML: string(html)})
 
-	pj, err := os.ReadFile(filepath.Join(proj.Path, "project.json"))
-	if err != nil {
-		t.Fatal(err)
+	title := "E2E Aurora Night"
+	var uo updateOut
+	e.mustCall("update_project", updateIn{
+		Project: proj.Project, Title: &title, Tags: []string{"nature", "Relaxing"},
+		Properties: map[string]map[string]any{
+			"speed":  {"text": "Speed", "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true},
+			"accent": {"text": "Accent", "type": "color", "value": "0.25 0.9 0.7"},
+		},
+	}, &uo)
+	if len(uo.Properties) != 3 || uo.Properties[0].Name != "schemecolor" {
+		t.Fatalf("properties after update = %+v", uo.Properties)
 	}
-	var pjm map[string]any
-	if err := json.Unmarshal(pj, &pjm); err != nil {
-		t.Fatal(err)
+	if p, _ := we.ReadProject(proj.Path); p.Title != title || strings.Join(p.Tags, ",") != "Nature,Relaxing" {
+		t.Fatalf("project.json = %+v", p)
 	}
-	props := pjm["general"].(map[string]any)["properties"].(map[string]any)
-	props["speed"] = map[string]any{"order": 1, "text": "Speed", "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true}
-	props["accent"] = map[string]any{"order": 2, "text": "Accent", "type": "color", "value": "0.25 0.9 0.7"}
-	pj, _ = json.MarshalIndent(pjm, "", "\t")
-	e.mustCall("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: string(pj)}, nil)
+	e.mustFail("update_project", updateIn{Project: proj.Project, Properties: map[string]map[string]any{
+		"speed": {"text": "Speed", "type": "slider", "value": 9, "min": 0, "max": 1},
+	}}, "min <= value <= max")
+	e.mustFail("update_project", updateIn{Project: proj.Project, Tags: []string{"Vaporwave"}}, "accepts")
 
 	var list listOut
 	e.mustCall("list_wallpapers", nil, &list)
@@ -449,10 +455,11 @@ func (e *e2e) testExamples(t *testing.T) {
 		dir := filepath.Dir(meta)
 		name := filepath.Base(dir)
 		var ex struct {
-			Title       string         `json:"title"`
-			Description string         `json:"description"`
-			Libraries   []string       `json:"libraries"`
-			Properties  map[string]any `json:"properties"`
+			Title       string                    `json:"title"`
+			Description string                    `json:"description"`
+			Libraries   []string                  `json:"libraries"`
+			Tags        []string                  `json:"tags"`
+			Properties  map[string]map[string]any `json:"properties"`
 		}
 		data, err := os.ReadFile(meta)
 		if err != nil {
@@ -471,19 +478,8 @@ func (e *e2e) testExamples(t *testing.T) {
 		proj := e.create("create_web_wallpaper", createIn{
 			Title: "E2E " + ex.Title, Description: ex.Description, HTML: string(html), Libraries: ex.Libraries,
 		})
-		if len(ex.Properties) > 0 {
-			p, err := we.ReadProject(proj.Path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var general map[string]map[string]any
-			json.Unmarshal(p.General, &general)
-			for k, v := range ex.Properties {
-				general["properties"][k] = v
-			}
-			p.General, _ = json.Marshal(general)
-			pj, _ := json.MarshalIndent(p, "", "\t")
-			e.mustCall("write_wallpaper_file", writeIn{Project: proj.Project, Path: "project.json", Content: string(pj)}, nil)
+		if len(ex.Properties) > 0 || len(ex.Tags) > 0 {
+			e.mustCall("update_project", updateIn{Project: proj.Project, Tags: ex.Tags, Properties: ex.Properties}, nil)
 		}
 		co := e.capture(captureIn{Project: proj.Project, WaitMS: 3000, SaveAsPreview: true}, filepath.Join("examples", name+".png"))
 		if co.Preview == "" {

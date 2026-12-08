@@ -44,6 +44,7 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - `npx @anthropic-ai/mcpb pack bundle x.mcpb` on a staging folder (manifest, LICENSE, README, server/promptpaper.exe) gives a ~4.6 MB bundle, exactly as `release.yml` does it.
 - Blank detection: luminance standard deviation, threshold 2.0. Calibrated on real captures: a page that failed to draw (background plus faint grain) measured 0.5, the sparsest real wallpaper 7.9. An exact "single color" check missed that case.
 - Frame cost is measured with Playwright (`playwright-core`, channel `msedge`, no browser download) by wrapping `draw()`; Floating Ink at 1920x1080: median 3.2 ms, p95 5.1 ms after amortizing resampling (was 7.2 / 19.9 / 49 ms max).
+- `update_project` writes `project.json` through `map[string]json.RawMessage` (numbers decoded with `UseNumber`), so unknown fields such as `contentrating`, `visibility` and large `workshopid` values survive; WE loads the rewritten file. Workshop tags seen on this machine (`Landscape`, `Anime`, `Pixel art`, `Game`) match `we.WorkshopTags`.
 - p5 global mode silently replaces user globals named like p5 functions (`smooth` broke Floating Ink v1). The guide warns about it.
 - Steam path from the registry is lowercase (`c:/program files (x86)/steam`), so returned paths are lowercase. Harmless on Windows.
 
@@ -87,6 +88,6 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Next steps
 
-1. `update_project` for title, tags and properties without hand-editing `project.json`; more examples (photo-based, three.js, audio-reactive).
+1. More examples: photo-based, three.js, audio-reactive (`wallpaperRegisterAudioListener`).
 2. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
 3. Scene wallpapers.

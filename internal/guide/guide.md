@@ -10,7 +10,7 @@ Read this before creating a wallpaper. It covers the workflow, how to design one
 4. Create the project:
    - `create_web_wallpaper` with a complete `index.html`, plus `assets` (paths or URLs of the user's files) and `libraries` (for example `p5` or `three`) in the same call. Reference them as `assets/<file name>` and `lib/<name>/...`.
    - `create_video_wallpaper` when the user simply wants a video to play as the wallpaper.
-5. Use `write_wallpaper_file` for extra files (JS, CSS, shaders) and for `project.json` when adding user properties.
+5. Use `write_wallpaper_file` for extra files (JS, CSS, shaders). Use `update_project` for the title, tags and user properties; do not hand-edit `project.json`.
 6. Call `capture_wallpaper` and look at the screenshot critically. Fix what is wrong (composition, contrast, empty or cluttered areas, errors, a blank frame) and capture again. Do at least one round of critique before you show the user. If the frame is blank, raise `wait_ms` or look for a script error. A second capture with a longer `wait_ms` shows whether the motion behaves over time.
    - `contrast` in the result is the spread of brightness: under 2 means nothing rendered, about 8 to 30 suits a calm wallpaper, above 40 is usually too busy to live with all day.
    - On the final version pass `save_as_preview: true` so the wallpaper gets a thumbnail in Wallpaper Engine's library.
@@ -107,14 +107,21 @@ window.wallpaperRegisterAudioListener((samples) => {
 });
 ```
 
-To expose a property, edit `project.json` with `write_wallpaper_file` and add entries under `general.properties`, for example:
+To expose a property, call `update_project` with `properties`, for example:
 
 ```json
-"speed":  { "order": 1, "text": "Speed",  "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true },
-"accent": { "order": 2, "text": "Accent", "type": "color",  "value": "0.2 0.6 1" }
+{
+  "speed":  { "type": "slider", "text": "Speed",  "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true },
+  "accent": { "type": "color",  "text": "Accent", "value": "0.2 0.6 1" },
+  "rain":   { "type": "bool",   "text": "Rain",   "value": true },
+  "mood":   { "type": "combo",  "text": "Mood",   "value": "calm",
+              "options": [ { "label": "Calm", "value": "calm" }, { "label": "Storm", "value": "storm" } ] }
+}
 ```
 
-Other types: `bool`, `combo` (with `options`), `textinput`. Keep the existing `schemecolor` entry. Good candidates for properties: speed, the accent color, density, and a toggle for the most expensive effect.
+Names are lowercase (`props.speed` in the page). `order` is optional; new properties go after the existing ones. Other types: `textinput`, `file`, `directory`. The default `schemecolor` stays. Good candidates: speed, the accent color, density, and a toggle for the most expensive effect.
+
+Set Workshop `tags` with `update_project` too (Abstract, Nature, Relaxing, Sci-Fi, ...); unknown tags are rejected with the full list.
 
 ## Wallpaper-specific checks
 
