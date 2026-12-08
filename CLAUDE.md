@@ -82,11 +82,11 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0, contact via GitHub profile), `SECURITY.md` (GitHub private vulnerability reporting; enable it in the repo settings).
 - Issue forms: bug report, wallpaper result (bad-looking output feeds guide improvements), feature request. Blank issues off.
-- Workflows: `ci.yml` (Windows tests + gofmt, Linux tests, manifest validation, libs drift), `release.yml` (tag `v*` builds the `.exe` and `.mcpb` and creates a release with `gh`). Dependabot for Go modules and actions.
+- Workflows: `ci.yml` (Windows tests + gofmt, Linux tests, manifest validation, libs drift), `release.yml` (runs when a release is published; builds the `.exe` and `.mcpb` and attaches them).
+- The owner must stay the only contributor: no Dependabot or other bot commits, never merge bot PRs. Update dependencies with `go get -u` in a normal commit. Publish releases as the owner with `gh release create vX.Y.Z --generate-notes`, never from a workflow.
 
 ## Next steps
 
-1. Push to GitHub, enable private vulnerability reporting and Discussions, create labels (`good first issue`, `help wanted`, `wallpaper-quality`, `triage`), tag `v0.2.0`.
-2. `update_project` for title, tags and properties without hand-editing `project.json`; more examples (photo-based, three.js, audio-reactive).
-3. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
-4. Scene wallpapers.
+1. `update_project` for title, tags and properties without hand-editing `project.json`; more examples (photo-based, three.js, audio-reactive).
+2. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
+3. Scene wallpapers.

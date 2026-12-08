@@ -1,19 +1,22 @@
 name: Release
 
-# Push a tag like v0.2.0 to build the binary and the Claude Desktop bundle
-# and attach both to a GitHub release.
+# The maintainer publishes a release (gh release create vX.Y.Z), so the
+# release is authored by them; this workflow only builds the binary and the
+# Claude Desktop bundle and attaches both to that release.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  assets:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -25,8 +28,10 @@ jobs:
 
       - name: Build bundle
         shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           mkdir -p bundle/server
           go build -trimpath -ldflags "-s -w -X main.version=$version" -o bundle/server/promptpaper.exe ./cmd/promptpaper
           cp bundle/server/promptpaper.exe "promptpaper-$version-windows-amd64.exe"
@@ -36,11 +41,11 @@ jobs:
           npx -y @anthropic-ai/mcpb validate bundle/manifest.json
           npx -y @anthropic-ai/mcpb pack bundle "promptpaper-$version.mcpb"
 
-      - name: Publish release
+      - name: Attach to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" --generate-notes --title "Promptpaper $version" \
-            "promptpaper-$version.mcpb" "promptpaper-$version-windows-amd64.exe"
+          version="${TAG#v}"
+          gh release upload "$TAG" --clobber "promptpaper-$version.mcpb" "promptpaper-$version-windows-amd64.exe"

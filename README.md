@@ -71,7 +71,7 @@ go test -tags e2e -count=1 -v ./cmd/promptpaper
 $env:PROMPTPAPER_E2E_DESKTOP = "1"   # optional: also set and restore the desktop wallpaper
 ```
 
-Releases are built by GitHub Actions: pushing a tag such as `v0.2.0` builds the `.exe` and the `.mcpb` bundle and attaches them to a release. See [`.github/workflows/release.yml`](.github/workflows/release.yml) to build a bundle by hand.
+Publishing a release (for example `gh release create v0.2.0 --generate-notes`) makes GitHub Actions build the `.exe` and the `.mcpb` bundle and attach them to it. See [`.github/workflows/release.yml`](.github/workflows/release.yml) to build a bundle by hand.
 
 ## Contributing
 
