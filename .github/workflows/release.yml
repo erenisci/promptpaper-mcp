@@ -1,0 +1,46 @@
+name: Release
+
+# Push a tag like v0.2.0 to build the binary and the Claude Desktop bundle
+# and attach both to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - run: go test ./...
+
+      - name: Build bundle
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p bundle/server
+          go build -trimpath -ldflags "-s -w -X main.version=$version" -o bundle/server/promptpaper.exe ./cmd/promptpaper
+          cp bundle/server/promptpaper.exe "promptpaper-$version-windows-amd64.exe"
+          # the bundle's manifest carries the tag's version
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('manifest.json'));m.version=process.argv[1];fs.writeFileSync('bundle/manifest.json',JSON.stringify(m,null,2))" "$version"
+          cp LICENSE README.md bundle/
+          npx -y @anthropic-ai/mcpb validate bundle/manifest.json
+          npx -y @anthropic-ai/mcpb pack bundle "promptpaper-$version.mcpb"
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --generate-notes --title "Promptpaper $version" \
+            "promptpaper-$version.mcpb" "promptpaper-$version-windows-amd64.exe"

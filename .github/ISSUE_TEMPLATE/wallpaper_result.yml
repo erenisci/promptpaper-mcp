@@ -1,0 +1,56 @@
+name: Wallpaper result
+description: Claude built a wallpaper that looked wrong, ignored your material or broke a rule.
+labels: ["wallpaper-quality", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: These reports improve the authoring guide. A screenshot and the exact prompt help most.
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Your prompt
+      description: What you asked for, word for word if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What was wrong
+      description: Attach a screenshot. capture_wallpaper output works well.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of wallpaper
+      options:
+        - Generated from a description
+        - From my own image
+        - From my own video
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Type of problem
+      multiple: true
+      options:
+        - Looks generic or ugly
+        - Too much motion or distracting
+        - My image was cropped, stretched or hidden
+        - Blank, black or broken
+        - High CPU or GPU use
+        - Desktop icons hard to read
+        - Other
+  - type: textarea
+    id: files
+    attributes:
+      label: Project files (optional)
+      description: index.html or project.json if you can share them. Leave out personal images.
+      render: html
+  - type: input
+    id: model
+    attributes:
+      label: Claude model
+      placeholder: Claude Opus 5.5

@@ -39,6 +39,12 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - `npx @anthropic-ai/mcpb validate manifest.json` passes with `manifest_version` 0.2.
 - `capture_wallpaper`: `PrintWindow` with `PW_CLIENTONLY | PW_RENDERFULLCONTENT` captures WE's D3D preview window correctly (~3 s at 1280x720), also after the window is moved off screen. WE closes the preview window on `WM_CLOSE`.
 - Desktop apply round trip: WE records the new file in `config.json` (`<user>.general.wallpaperconfig.selectedwallpapers.Monitor0.file`); restoring a scene works by opening its `project.json`.
+- Video wallpapers (`type: video`, `file` = the video) open and render with `-playInWindow` and capture fine.
+- Bundled libraries work inside WE: p5.js as a classic script, three.js as an ES module from a relative path (WebGL works).
+- `npx @anthropic-ai/mcpb pack bundle x.mcpb` on a staging folder (manifest, LICENSE, README, server/promptpaper.exe) gives a ~4.6 MB bundle, exactly as `release.yml` does it.
+- Blank detection: luminance standard deviation, threshold 2.0. Calibrated on real captures: a page that failed to draw (background plus faint grain) measured 0.5, the sparsest real wallpaper 7.9. An exact "single color" check missed that case.
+- Frame cost is measured with Playwright (`playwright-core`, channel `msedge`, no browser download) by wrapping `draw()`; Floating Ink at 1920x1080: median 3.2 ms, p95 5.1 ms after amortizing resampling (was 7.2 / 19.9 / 49 ms max).
+- p5 global mode silently replaces user globals named like p5 functions (`smooth` broke Floating Ink v1). The guide warns about it.
 - Steam path from the registry is lowercase (`c:/program files (x86)/steam`), so returned paths are lowercase. Harmless on Windows.
 
 ## Testing
@@ -48,14 +54,39 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Run tests yourself and put outputs under `out/`. Never leave windows open on the user's screen.
 - Commits: no Co-Authored-By or other Claude attribution; the owner is the only contributor.
 
+## Skills
+
+The repo enables Anthropic's `example-skills` plugin in `.claude/settings.json` (marketplace `anthropics/skills`); contributors get it offered when they trust the folder. Use them like this:
+
+| When | Skill |
+| --- | --- |
+| Designing or testing a wallpaper (fixtures, guide examples, showcase) | `example-skills:frontend-design` for the plan and critique, `example-skills:algorithmic-art` for generative work, `example-skills:canvas-design` for still compositions |
+| Adding or changing a tool | `example-skills:mcp-builder` (naming, descriptions, annotations, actionable errors, evals) |
+| Before committing a change | `/code-review`, then `/simplify` |
+| Touching file paths, downloads or anything that writes to disk | `/security-review` |
+| Turning the guide into a Claude skill for claude.ai users | `example-skills:skill-creator` |
+
+End users in Claude Desktop do not have these skills, so design knowledge that matters for every wallpaper must also live in `internal/guide/guide.md` (written in our own words, not copied from the skills). The algorithmic-art skill loads p5.js from a CDN; in wallpapers use `add_library` / `libraries: ["p5"]` instead.
+
 ## Layout
 
+- `cmd/promptpaper`: MCP layer only. `main.go` setup and helpers, `tools_project.go` (create, edit, apply, capture), `tools_media.go` (find, inspect, import, libraries). `e2e_test.go` behind the `e2e` tag; fixtures in `testdata/` (`photo.jpg` and `loop.mp4` were generated with ffmpeg, which the server does not need).
 - `internal/we`: Wallpaper Engine logic, standard library only.
+- `internal/media`: the user's files (find in Desktop/Downloads/Pictures/Videos/Music, inspect, JPEG preview, http(s) download with a 1 GB cap). Uses `golang.org/x/image` for webp/bmp and scaling.
+- `internal/libs`: libraries pinned in `libs.json`, files in `dist/` embedded with `go:embed`. Refresh with `go run ./tools/fetchlibs` (checks npm's sha512 integrity). CI fails if `dist/` drifts from `libs.json`.
+- `examples/`: hand-tuned wallpapers (`index.html`, `example.json`, `README.md`, `preview.jpg`). The e2e `examples` subtest builds each one through the tools and fails on a blank frame.
 - `internal/capture`: window screenshot. Win32 calls in `capture_windows.go` (std `syscall`, no x/sys), stub in `capture_other.go`, pixel helpers testable anywhere.
 - `internal/guide`: embedded authoring guide returned by `wallpaper_guide`.
 
+## Open source setup
+
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0, contact via GitHub profile), `SECURITY.md` (GitHub private vulnerability reporting; enable it in the repo settings).
+- Issue forms: bug report, wallpaper result (bad-looking output feeds guide improvements), feature request. Blank issues off.
+- Workflows: `ci.yml` (Windows tests + gofmt, Linux tests, manifest validation, libs drift), `release.yml` (tag `v*` builds the `.exe` and `.mcpb` and creates a release with `gh`). Dependabot for Go modules and actions.
+
 ## Next steps
 
-1. GitHub Actions: test on windows-latest (plus `GOOS=linux go vet`), build the `.mcpb` on tags.
-2. Video wallpapers (`type: video`), then scene wallpapers.
-3. Ideas: save a capture as the project's `preview` image so it shows in WE's browser; `update_project` for title/tags/properties.
+1. Push to GitHub, enable private vulnerability reporting and Discussions, create labels (`good first issue`, `help wanted`, `wallpaper-quality`, `triage`), tag `v0.2.0`.
+2. `update_project` for title, tags and properties without hand-editing `project.json`; more examples (photo-based, three.js, audio-reactive).
+3. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
+4. Scene wallpapers.

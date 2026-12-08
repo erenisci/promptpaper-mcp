@@ -1,0 +1,56 @@
+name: Bug report
+description: A tool failed, crashed or did the wrong thing.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. If the problem is how a wallpaper looks, use the "Wallpaper result" template instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you ask Claude, which tool failed, and what was the error message?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Ask Claude "..."
+        2. Claude calls create_web_wallpaper
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Promptpaper version
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Claude client
+      options:
+        - Claude Desktop (.mcpb)
+        - Claude Code
+        - Other MCP client
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: status
+    attributes:
+      label: we_status output
+      description: Ask Claude to run we_status and paste the result. Remove anything you consider private.
+      render: json
