@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "promptpaper-mcp",
   "display_name": "Promptpaper",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Let Claude build Wallpaper Engine wallpapers from your ideas and files, preview them and set them on your desktop.",
   "author": {
     "name": "Eren İşci"
