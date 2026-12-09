@@ -39,16 +39,20 @@ let nextDropIn = 0;
 let t = 0;                 // simulation time in seconds
 let flowX, flowY, cols, rows;
 let grain, veil;
-let frameInterval = 1000 / 30, lastFrame = 0;
+let frameInterval = 1000 / 30, lastFrame = 0, reseedTimer = 0;
 
 // ---------- Wallpaper Engine properties ----------
 window.wallpaperPropertyListener = {
   applyUserProperties(p) {
-    let reseed = false;
     if (p.speed) P.speed = p.speed.value;
     if (p.interval) P.interval = p.interval.value;
-    if (p.seed && p.seed.value !== P.seed) { P.seed = p.seed.value; reseed = true; }
-    if (reseed && grain) reset();
+    // Dragging a slider sends every value on the way; start the new
+    // composition only once the seed has stopped changing.
+    if (p.seed && p.seed.value !== P.seed) {
+      P.seed = p.seed.value;
+      clearTimeout(reseedTimer);
+      reseedTimer = setTimeout(() => { if (grain) reset(); }, 400);
+    }
   },
   applyGeneralProperties(p) {
     if (p.fps) frameInterval = 1000 / Math.max(10, Math.min(60, p.fps));

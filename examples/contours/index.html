@@ -50,6 +50,7 @@ camera.lookAt(4, 2.5, -20);
 
 const uniforms = {
   uTime: { value: 0 },
+  uCam: { value: camera.position },
   uLine: { value: settings.line },
   uLight: { value: settings.light },
   uDensity: { value: 1 },
@@ -91,11 +92,26 @@ const noise = /* glsl */ `
     return h;
   }
   uniform float uTime;
+  uniform vec3 uCam;
+  float smin(float a, float b, float k) {
+    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+  }
   // raise the right side, sink the left into a valley for desktop icons
   float land(vec2 p) {
     float h = terrain(p + vec2(0.0, -uTime));
     float side = smoothstep(-34.0, 30.0, p.x);
-    return (h - 0.55) * (4.0 + 10.0 * side) + side * 4.0;
+    h = (h - 0.55) * (4.0 + 10.0 * side) + side * 4.0;
+    // The camera flies along a pass. Near the camera, land above a ceiling
+    // is squeezed to a quarter of its height (not cut flat, so contours and
+    // shading keep their shape), and the ceiling rises with distance. The
+    // land then always stays below what the bottom of the screen looks at.
+    // Without it a peak reaching the camera cut the view open and showed
+    // the empty sky inside the hill, for more than half of every period.
+    // A peak sinks over minutes, too slowly to notice.
+    float ahead = max(0.0, uCam.z - p.y - 8.0);
+    float ceiling = uCam.y - 4.2 + 0.6 * max(0.0, abs(p.x - uCam.x) - 3.0) + 0.15 * ahead;
+    return 0.75 * smin(h, ceiling, 2.0) + 0.25 * h;
   }
 `;
 
