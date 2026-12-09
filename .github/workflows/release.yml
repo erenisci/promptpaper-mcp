@@ -1,8 +1,8 @@
 name: Release
 
 # The maintainer publishes a release (gh release create vX.Y.Z), so the
-# release is authored by them; this workflow only builds the binary and the
-# Claude Desktop bundle and attaches both to that release.
+# release is authored by them; this workflow only builds the binary, the
+# Claude Desktop bundle and the claude.ai skill and attaches them to that release.
 on:
   release:
     types: [published]
@@ -40,6 +40,8 @@ jobs:
           cp LICENSE README.md bundle/
           npx -y @anthropic-ai/mcpb validate bundle/manifest.json
           npx -y @anthropic-ai/mcpb pack bundle "promptpaper-$version.mcpb"
+          # the design guide as a skill for claude.ai: a zip with the skill folder at its root
+          (cd skill && 7z a -tzip "../wallpaper-engine-design-skill-$version.zip" wallpaper-engine-design)
 
       - name: Attach to the release
         shell: bash
@@ -48,4 +50,4 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           version="${TAG#v}"
-          gh release upload "$TAG" --clobber "promptpaper-$version.mcpb" "promptpaper-$version-windows-amd64.exe"
+          gh release upload "$TAG" --clobber "promptpaper-$version.mcpb" "promptpaper-$version-windows-amd64.exe" "wallpaper-engine-design-skill-$version.zip"
