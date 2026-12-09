@@ -1,0 +1,70 @@
+{
+  "title": "Sierra Light",
+  "description": "Bierstadt's Sierra Nevada with breathing light, drifting dust and a rippling lake.",
+  "tags": [
+    "Landscape",
+    "Fantasy"
+  ],
+  "credit": "Albert Bierstadt, Among the Sierra Nevada, California, 1868. Smithsonian American Art Museum, public domain. https://commons.wikimedia.org/wiki/File:Albert_Bierstadt_-_Among_the_Sierra_Nevada,_California_-_Google_Art_Project.jpg",
+  "animate": {
+    "image": "source.jpg",
+    "focus": [
+      0.4,
+      0.5
+    ],
+    "effects": [
+      {
+        "type": "light_rays",
+        "x": 0.36,
+        "y": -0.1,
+        "aim_x": 0.34,
+        "aim_y": 0.8,
+        "length": 0.75,
+        "amount": 0.7,
+        "spread": 0.5,
+        "count": 8,
+        "color": "#fff0cf"
+      },
+      {
+        "type": "dust",
+        "amount": 1.2,
+        "area": [
+          0.15,
+          0.15,
+          0.6,
+          0.85
+        ]
+      },
+      {
+        "type": "water",
+        "area": [
+          0,
+          0.79,
+          0.6,
+          0.93
+        ],
+        "strength": 1.2
+      },
+      {
+        "type": "fog",
+        "amount": 0.3,
+        "color": "#e8e2d2",
+        "area": [
+          0,
+          0.55,
+          0.7,
+          0.85
+        ]
+      },
+      {
+        "type": "drift",
+        "zoom": 0.04
+      },
+      {
+        "type": "vignette",
+        "amount": 0.3,
+        "left": 0.1
+      }
+    ]
+  }
+}

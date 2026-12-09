@@ -13,6 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/erenisci/promptpaper-mcp/internal/capture"
+	"github.com/erenisci/promptpaper-mcp/internal/fx"
 	"github.com/erenisci/promptpaper-mcp/internal/guide"
 	"github.com/erenisci/promptpaper-mcp/internal/libs"
 	"github.com/erenisci/promptpaper-mcp/internal/we"
@@ -37,6 +38,7 @@ type libraryInfo struct {
 type guideOut struct {
 	Guide     string        `json:"guide"`
 	Libraries []libraryInfo `json:"libraries" jsonschema:"libraries add_library can copy into a project"`
+	Effects   fx.Guide      `json:"effects" jsonschema:"effects and layer options for animate_image"`
 }
 
 type createIn struct {
@@ -134,12 +136,19 @@ func registerProjectTools(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "wallpaper_guide",
-		Description: "Return the authoring guide (workflow, design process, user material, hard rules, Wallpaper Engine JavaScript hooks) " +
-			"and the bundled libraries. Read it before creating a wallpaper.",
+		Description: "Return the authoring guide (workflow, design process, user material, hard rules, Wallpaper Engine JavaScript hooks), " +
+			"the bundled libraries and every animate_image effect with its options. Read it before creating a wallpaper.",
 		Annotations: readOnly("Authoring guide"),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, _ empty) (*mcp.CallToolResult, guideOut, error) {
 		list, err := libraryInfos()
-		return nil, guideOut{Guide: guide.Text, Libraries: list}, err
+		if err != nil {
+			return nil, guideOut{}, err
+		}
+		cat, err := fx.Load()
+		if err != nil {
+			return nil, guideOut{}, err
+		}
+		return nil, guideOut{Guide: guide.Text, Libraries: list, Effects: cat.Describe()}, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -250,7 +259,8 @@ func libraryInfos() ([]libraryInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]libraryInfo, 0, len(all))
+	out := make([]libraryInfo, 0, len(all)+1)
+	out = append(out, fxInfo())
 	for _, l := range all {
 		out = append(out, libraryInfo{Name: l.Name, Version: l.Version, License: l.License, Summary: l.Summary, Usage: l.Usage})
 	}

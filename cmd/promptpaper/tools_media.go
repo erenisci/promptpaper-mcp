@@ -10,6 +10,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/erenisci/promptpaper-mcp/internal/fx"
 	"github.com/erenisci/promptpaper-mcp/internal/libs"
 	"github.com/erenisci/promptpaper-mcp/internal/media"
 	"github.com/erenisci/promptpaper-mcp/internal/we"
@@ -107,7 +108,7 @@ func registerMediaTools(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "add_library",
-		Description: "Copy a bundled JavaScript library (p5, three) into a project's lib/ folder so the page works offline. " +
+		Description: "Copy a bundled JavaScript library (p5, three, or fx, Promptpaper's effect engine) into a project's lib/ folder so the page works offline. " +
 			"Returns the script tag to use. Never load libraries from a CDN.",
 		Annotations: writes("Add library", false, true, false),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in libraryIn) (*mcp.CallToolResult, libraryOut, error) {
@@ -115,15 +116,15 @@ func registerMediaTools(s *mcp.Server) {
 		if err != nil {
 			return nil, libraryOut{}, err
 		}
-		lib, err := libs.Get(in.Name)
+		info, files, err := libraryFiles(in.Name)
 		if err != nil {
 			return nil, libraryOut{}, err
 		}
-		files, err := installLibrary(dir, lib)
+		written, err := installFiles(dir, files)
 		if err != nil {
 			return nil, libraryOut{}, err
 		}
-		return nil, libraryOut{Files: files, Library: toInfo(lib)}, nil
+		return nil, libraryOut{Files: written, Library: info}, nil
 	})
 }
 
@@ -189,21 +190,41 @@ func freeAssetPath(dir, name string) (string, error) {
 }
 
 func addLibrary(dir, name string) (libraryInfo, error) {
-	lib, err := libs.Get(name)
+	info, files, err := libraryFiles(name)
 	if err != nil {
 		return libraryInfo{}, err
 	}
-	if _, err := installLibrary(dir, lib); err != nil {
+	if _, err := installFiles(dir, files); err != nil {
 		return libraryInfo{}, err
 	}
-	return toInfo(lib), nil
+	return info, nil
 }
 
-func installLibrary(dir string, lib *libs.Library) ([]string, error) {
-	files, err := lib.ProjectFiles()
-	if err != nil {
-		return nil, err
+// libraryFiles returns a library's description and its files keyed by their
+// path in a project. Besides the npm libraries it knows Promptpaper's own
+// effect engine, fx.
+func libraryFiles(name string) (libraryInfo, map[string][]byte, error) {
+	if strings.EqualFold(strings.TrimSpace(name), fx.Name) {
+		files, err := fx.ProjectFiles()
+		return fxInfo(), files, err
 	}
+	lib, err := libs.Get(name)
+	if err != nil {
+		list, lerr := libs.All()
+		if lerr != nil {
+			return libraryInfo{}, nil, err
+		}
+		names := []string{fx.Name}
+		for _, l := range list {
+			names = append(names, l.Name)
+		}
+		return libraryInfo{}, nil, fmt.Errorf("unknown library %q; available: %s", name, strings.Join(names, ", "))
+	}
+	files, err := lib.ProjectFiles()
+	return toInfo(lib), files, err
+}
+
+func installFiles(dir string, files map[string][]byte) ([]string, error) {
 	written := make([]string, 0, len(files))
 	for rel := range files {
 		written = append(written, rel)

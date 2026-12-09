@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "promptpaper-mcp",
   "display_name": "Promptpaper",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Let Claude build Wallpaper Engine wallpapers from your ideas and files, preview them and set them on your desktop.",
   "author": {
     "name": "Eren İşci"
@@ -32,11 +32,12 @@
     { "name": "wallpaper_guide", "description": "Authoring guide, design process and bundled libraries" },
     { "name": "create_web_wallpaper", "description": "Create a web wallpaper, with the user's files and libraries" },
     { "name": "create_video_wallpaper", "description": "Turn a video file or URL into a video wallpaper" },
+    { "name": "animate_image", "description": "Bring a picture to life: snow, rain, light rays, water, moving layers" },
     { "name": "write_wallpaper_file", "description": "Write a file inside a project" },
     { "name": "find_media", "description": "Find the user's images, videos and audio" },
     { "name": "inspect_media", "description": "Look at an image or video before using it" },
     { "name": "import_asset", "description": "Copy a file or URL into a project" },
-    { "name": "add_library", "description": "Add a bundled library (p5, three) to a project" },
+    { "name": "add_library", "description": "Add a bundled library (fx, p5, three) to a project" },
     { "name": "update_project", "description": "Change title, tags and settings-panel properties" },
     { "name": "list_wallpapers", "description": "List wallpaper projects" },
     { "name": "apply_wallpaper", "description": "Preview or set a wallpaper" },

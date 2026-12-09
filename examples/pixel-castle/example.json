@@ -1,0 +1,85 @@
+{
+  "title": "Pixel Castle",
+  "description": "A pixel-art night: clouds and an airship drift past a castle, stars twinkle and the moon trembles on the lake.",
+  "tags": [
+    "Pixel art",
+    "Fantasy"
+  ],
+  "credit": "Original pixel art drawn by code in art/generate.html, part of Promptpaper (MIT).",
+  "animate": {
+    "image": "background.png",
+    "pixelated": true,
+    "background": "#0b0d24",
+    "effects": [
+      {
+        "type": "stars",
+        "amount": 0.7,
+        "area": [
+          0,
+          0,
+          1,
+          0.4
+        ],
+        "size": 0.8
+      },
+      {
+        "type": "water",
+        "area": [
+          0.27,
+          0.68,
+          1,
+          1
+        ],
+        "strength": 0.7,
+        "feather": 0.02
+      },
+      {
+        "type": "fireflies",
+        "amount": 0.7,
+        "area": [
+          0,
+          0.45,
+          0.3,
+          0.9
+        ],
+        "color": "#ffcf6b"
+      },
+      {
+        "type": "vignette",
+        "amount": 0.3,
+        "left": 0.1
+      }
+    ],
+    "layers": [
+      {
+        "image": "cloud-a.png",
+        "x": 0.15,
+        "y": 0.13,
+        "width": 0.2,
+        "motion": "drift",
+        "speed": 0.6,
+        "opacity": 0.9,
+        "z": 30
+      },
+      {
+        "image": "cloud-b.png",
+        "x": 0.6,
+        "y": 0.27,
+        "width": 0.16,
+        "motion": "drift",
+        "speed": 0.4,
+        "opacity": 0.8,
+        "z": 30
+      },
+      {
+        "image": "airship.png",
+        "x": 0.35,
+        "y": 0.2,
+        "width": 0.096,
+        "motion": "drift",
+        "speed": -0.9,
+        "z": 35
+      }
+    ]
+  }
+}

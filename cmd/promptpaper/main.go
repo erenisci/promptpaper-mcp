@@ -17,7 +17,7 @@ import (
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
-var version = "0.3.0-dev"
+var version = "0.4.0"
 
 func main() {
 	// stdout carries the MCP protocol, so logs must go to stderr
@@ -26,6 +26,7 @@ func main() {
 	server := mcp.NewServer(&mcp.Implementation{Name: "promptpaper", Version: version}, nil)
 	registerProjectTools(server)
 	registerMediaTools(server)
+	registerFXTools(server)
 
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 		log.Fatal(err)

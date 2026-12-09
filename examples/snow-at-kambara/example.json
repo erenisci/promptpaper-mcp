@@ -1,0 +1,50 @@
+{
+  "title": "Snow at Kambara",
+  "description": "Hiroshige's evening snow keeps falling on the sleeping village.",
+  "tags": [
+    "Relaxing",
+    "Nature"
+  ],
+  "credit": "Utagawa Hiroshige, Kambara: Evening Snow, from The Fifty-Three Stations of the Tokaido, 1833-34. Cleveland Museum of Art, 1940.984, CC0. https://commons.wikimedia.org/wiki/File:Ando_Hiroshige_-_Kambara-_Evening_Snow_-_1940.984_-_Cleveland_Museum_of_Art.jpg",
+  "animate": {
+    "image": "source.jpg",
+    "crop": [
+      0.035,
+      0.03,
+      0.972,
+      0.955
+    ],
+    "focus": [
+      0.5,
+      0.55
+    ],
+    "effects": [
+      {
+        "type": "snow",
+        "amount": 1.6,
+        "wind": 0.25,
+        "size": 1.2
+      },
+      {
+        "type": "fog",
+        "amount": 0.5,
+        "color": "#efe6d6",
+        "area": [
+          0,
+          0.6,
+          1,
+          1
+        ]
+      },
+      {
+        "type": "drift",
+        "zoom": 0.05
+      },
+      {
+        "type": "vignette",
+        "amount": 0.35,
+        "left": 0.1
+      }
+    ]
+  }
+}

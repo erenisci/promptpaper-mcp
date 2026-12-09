@@ -8,6 +8,7 @@ Read this before creating a wallpaper. It covers the workflow, how to design one
 2. If the user brings material (a photo, a video, a logo, music), locate it and look at it first. See "Working with the user's material".
 3. Plan the design before writing code. See "Design process".
 4. Create the project:
+   - `animate_image` when the user wants a picture brought to life (their photo, a painting, pixel art) with effects such as snow, rain, fog, light rays, water ripples or moving layers. One call builds the whole wallpaper with tested, fast effects and a settings panel; see "Animating a picture".
    - `create_web_wallpaper` with a complete `index.html`, plus `assets` (paths or URLs of the user's files) and `libraries` (for example `p5` or `three`) in the same call. Reference them as `assets/<file name>` and `lib/<name>/...`.
    - `create_video_wallpaper` when the user simply wants a video to play as the wallpaper.
 5. Use `write_wallpaper_file` for extra files (JS, CSS, shaders). Use `update_project` for the title, tags and user properties; do not hand-edit `project.json`.
@@ -66,6 +67,18 @@ People often bring their own image or video and say "make this my wallpaper" or 
 - Add motion that suits the picture and stays subtle: a slow Ken Burns drift (scale 1.0 to 1.08 over a minute), mouse parallax of a few pixels, drifting light motes, rain or snow on top, a slow color grade, a light sweep. Keep the photo the focal element.
 - A soft vignette or a darker left side keeps desktop icons readable.
 
+**Animating a picture**
+
+`animate_image` is the fastest and safest route when the request is "make this picture move". Use it instead of writing effects by hand unless the user wants something it cannot do.
+- Look at the picture first (`inspect_media`), then choose effects that belong in it: rain where it rains, water only where there is water, light rays from where the light comes. Two to five effects is usually right; more becomes noise.
+- Place effects with `area` ([left, top, right, bottom] as fractions of the screen after cropping): fireflies in the dark foreground, dust in the sunlit middle, fog low along the ground. Effects placed over the whole picture look pasted on.
+- `crop` removes scanned borders and frames before the picture is fitted. `focus` keeps the subject in view when the picture is cropped to the screen.
+- Match the picture: take colors for fog, rain and tint from the picture itself; match the rain `angle` to rain that is already drawn; set `pixelated: true` for pixel art.
+- Layers are separate pictures on top (usually PNGs with transparency): clouds and ships that `drift` across, lanterns that `sway`, characters that `bob` or `float`. Use `z` to put them in front of or behind effects.
+- Every effect becomes a switch in Wallpaper Engine, plus a strength slider where the effect has an `amount`, and one `speed` slider comes first for everything. Tell the user they can tune it there.
+- Capture after a few seconds (`wait_ms` 3000 or more) so particles have filled the screen. The full list of effects and options is in this tool's `effects` field.
+- The effect engine is also a library (`add_library` with `fx`) for pages you write yourself: load `lib/promptpaper-fx/fx.js` and call `PromptpaperFX.start({...})` with the same options.
+
 **Videos**
 - To play a video as it is, use `create_video_wallpaper` (mp4, webm, m4v, mov, avi or wmv).
 - To combine a video with effects, overlays or a clock, build a web wallpaper with `<video src="assets/clip.mp4" autoplay muted loop playsinline>` and `object-fit: cover`.
@@ -98,6 +111,9 @@ People often bring their own image or video and say "make this my wallpaper" or 
   In p5 call `frameRate(p.fps)` instead; with three.js do the same check inside `setAnimationLoop`.
 - Keep GPU and CPU cost low. A wallpaper runs all day behind every other app. Prefer one canvas or one WebGL context, avoid huge particle counts, and cap internal resolution on 4K screens if the effect is heavy. Aim for a few milliseconds of work per frame at 30 fps; spread periodic heavy work (resampling, rebuilding buffers) over several frames instead of doing it all at once.
 - Use relative paths only.
+- Every wallpaper gets the same first setting, so users find it everywhere: `speed`, text "Speed", a slider from 0.1 to 3 (value 1, `order: 0`, fraction) that scales all motion by multiplying the time step. Name other speeds after what they move ("Rain speed") and put them after it. `animate_image` adds it by itself.
+- Dragging a slider in Wallpaper Engine sends every value on the way (1, 2, 3 ... 999), each as its own `applyUserProperties` call. Cheap settings (colors, speed, amounts) can apply at once. Anything that rebuilds the scene (a seed, a count, a grid size) must wait until the value stops changing: `clearTimeout(t); t = setTimeout(rebuild, 400);`. Otherwise the user watches every intermediate scene flash by.
+- A camera that moves through generated terrain must never end up inside it. Keep the land near the camera below what the screen's bottom edge looks at (for example, squeeze heights above a ceiling that rises with distance), and check the whole period, not one frame: a peak that reaches the camera opens the ground and shows the sky through it.
 - Wallpapers run for days without a restart. Nothing may grow without bound: recycle particles instead of pushing new ones, and keep time values small. In JavaScript a growing `t` is fine, but a shader uniform is a 32-bit float: after a few hours `noise(p + uTime)` turns blocky and motion stutters. Make the pattern periodic and wrap time (`time = (time + dt * speed) % PERIOD`), or feed the shader `sin`/`cos` of time instead of time itself.
 
 ## Wallpaper Engine JavaScript hooks

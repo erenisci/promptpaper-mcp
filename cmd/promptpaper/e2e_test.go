@@ -36,7 +36,7 @@ const outDir = "../../out/e2e"
 
 // expectedTools must match manifest.json.
 var expectedTools = []string{
-	"add_library", "apply_wallpaper", "capture_wallpaper", "create_video_wallpaper",
+	"add_library", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_video_wallpaper",
 	"create_web_wallpaper", "find_media", "import_asset", "inspect_media",
 	"list_wallpapers", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
 }
@@ -201,6 +201,7 @@ func TestEndToEnd(t *testing.T) {
 	t.Run("setup", e.testSetup)
 	t.Run("web", e.testWeb)
 	t.Run("photo", e.testPhoto)
+	t.Run("animate", e.testAnimate)
 	t.Run("video", e.testVideo)
 	t.Run("media", e.testMedia)
 	t.Run("errors", e.testErrors)
@@ -428,6 +429,13 @@ func (e *e2e) testErrors(t *testing.T) {
 	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Bad", Source: abs(t, "testdata/photo.jpg")}, "not a video")
 	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Rel", Source: "loop.mp4"}, "find_media")
 	e.mustFail("add_library", libraryIn{Project: "x", Name: "p5"}, "project not found")
+	photo := abs(t, "testdata/photo.jpg")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad"}, "give an image")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Effects: []map[string]any{{"type": "lava"}}}, "unknown effect")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Effects: []map[string]any{{"type": "snow", "amount": 99}}}, "amount")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Crop: []float64{0.9, 0, 0.1, 1}}, "crop")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Layers: []map[string]any{{"x": 0.5}}}, "image is required")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: abs(t, "testdata/loop.mp4")}, "not an image")
 	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Libraries: []string{"jquery"}}, "available")
 	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Assets: []string{abs(t, "testdata/missing.png")}}, "asset")
 
@@ -445,9 +453,48 @@ func (e *e2e) testErrors(t *testing.T) {
 	e.mustFail("import_asset", importIn{Project: proj.Project, Source: abs(t, "testdata/photo.jpg"), DestPath: "../../x.jpg"}, "escapes")
 }
 
+// testAnimate: "make it snow on my photo", where the file name has
+// characters that end or change a URL. The engine must still load it.
+func (e *e2e) testAnimate(t *testing.T) {
+	e.t = t
+	data, err := os.ReadFile("testdata/photo.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	photo := filepath.Join(t.TempDir(), "my photo #2 100%.jpg")
+	if err := os.WriteFile(photo, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out animateOut
+	e.mustCall("animate_image", animateIn{
+		Title: "E2E Animate", Image: photo,
+		Effects: []map[string]any{{"type": "snow"}, {"type": "snow", "size": 0.5}, {"type": "vignette"}},
+	}, &out)
+	e.projects = append(e.projects, out.Path)
+	want := map[string]bool{"speed": false, "snow": false, "snow_amount": false, "snow_2": false, "vignette": false}
+	for _, p := range out.Properties {
+		if _, ok := want[p.Name]; ok {
+			want[p.Name] = true
+		}
+	}
+	for name, ok := range want {
+		if !ok {
+			t.Errorf("property %s missing from %+v", name, out.Properties)
+		}
+	}
+	co := e.capture(captureIn{Project: out.Project, WaitMS: 3000}, "animate-hash-name.png")
+	e.logf("  contrast %.1f", co.Contrast)
+	// Measured: 45 with the photo, 8.5 when only snow on the dark
+	// background drew because the photo's URL broke at '#'.
+	if co.Contrast < 20 {
+		t.Errorf("contrast %.1f: the photo did not load", co.Contrast)
+	}
+}
+
 // testExamples builds every wallpaper in examples/ the way a user's Claude
-// would (create with libraries, add properties, capture as preview) and
-// fails on a blank frame. Captures go to out/e2e/examples.
+// would (create with libraries, or animate_image for examples with an
+// animate section; then add properties and capture as preview) and fails on a
+// blank frame. Captures go to out/e2e/examples.
 func (e *e2e) testExamples(t *testing.T) {
 	e.t = t
 	dirs, err := filepath.Glob("../../examples/*/example.json")
@@ -467,6 +514,7 @@ func (e *e2e) testExamples(t *testing.T) {
 			Tags        []string                  `json:"tags"`
 			Audio       bool                      `json:"audio_reactive"`
 			Properties  map[string]map[string]any `json:"properties"`
+			Animate     *animateIn                `json:"animate"`
 		}
 		data, err := os.ReadFile(meta)
 		if err != nil {
@@ -475,16 +523,30 @@ func (e *e2e) testExamples(t *testing.T) {
 		if err := json.Unmarshal(data, &ex); err != nil {
 			t.Fatalf("%s: %v", meta, err)
 		}
-		html, err := os.ReadFile(filepath.Join(dir, "index.html"))
-		if err != nil {
-			t.Fatal(err)
+		var proj projectOut
+		if a := ex.Animate; a != nil {
+			// paths in example.json are relative to the example
+			a.Title, a.Description = "E2E "+ex.Title, ex.Description
+			if a.Image != "" {
+				a.Image = abs(t, filepath.Join(dir, a.Image))
+			}
+			for _, l := range a.Layers {
+				img, _ := l["image"].(string)
+				l["image"] = abs(t, filepath.Join(dir, img))
+			}
+			proj = e.create("animate_image", a)
+		} else {
+			html, err := os.ReadFile(filepath.Join(dir, "index.html"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(html), "://cdn") || strings.Contains(string(html), "cdnjs.") {
+				t.Errorf("%s loads from a CDN", name)
+			}
+			proj = e.create("create_web_wallpaper", createIn{
+				Title: "E2E " + ex.Title, Description: ex.Description, HTML: string(html), Libraries: ex.Libraries,
+			})
 		}
-		if strings.Contains(string(html), "://cdn") || strings.Contains(string(html), "cdnjs.") {
-			t.Errorf("%s loads from a CDN", name)
-		}
-		proj := e.create("create_web_wallpaper", createIn{
-			Title: "E2E " + ex.Title, Description: ex.Description, HTML: string(html), Libraries: ex.Libraries,
-		})
 		if len(ex.Properties) > 0 || len(ex.Tags) > 0 || ex.Audio {
 			u := updateIn{Project: proj.Project, Tags: ex.Tags, Properties: ex.Properties}
 			if ex.Audio {

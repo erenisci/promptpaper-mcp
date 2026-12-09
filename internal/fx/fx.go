@@ -1,0 +1,430 @@
+// Package fx is Promptpaper's effect engine for animating still pictures:
+// falling snow, rain and petals, fireflies, embers, fog, light rays, water
+// ripples, slow zoom, mouse parallax and moving picture layers.
+//
+// The engine is one JavaScript file (fx.js) that runs inside the wallpaper.
+// catalog.json describes every effect and its options; this package validates
+// requests against it, fills in defaults, writes the page and derives the
+// settings Wallpaper Engine shows in its panel. The same catalog is prepended
+// to fx.js in the project, so Go and JavaScript always agree on defaults.
+package fx
+
+import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"html"
+	"math"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+//go:embed fx.js
+var engine []byte
+
+//go:embed catalog.json
+var catalogJSON []byte
+
+// Name is the library name used by add_library and create_web_wallpaper.
+const Name = "fx"
+
+// ScriptPath is where the engine lives inside a project.
+const ScriptPath = "lib/promptpaper-fx/fx.js"
+
+// Option describes one setting of an effect or layer.
+type Option struct {
+	Type    string   `json:"type"` // number, color, area, bool, choice
+	Default any      `json:"default"`
+	Min     *float64 `json:"min,omitempty"`
+	Max     *float64 `json:"max,omitempty"`
+	Choices []string `json:"choices,omitempty"`
+	Help    string   `json:"help,omitempty"`
+}
+
+// Effect describes one effect.
+type Effect struct {
+	Title   string            `json:"title"`
+	Summary string            `json:"summary"`
+	Z       float64           `json:"z"`
+	Options map[string]Option `json:"options"`
+}
+
+// Catalog is the parsed catalog.json.
+type Catalog struct {
+	Effects map[string]Effect `json:"effects"`
+	Layer   struct {
+		Summary string            `json:"summary"`
+		Options map[string]Option `json:"options"`
+	} `json:"layer"`
+}
+
+var (
+	loadOnce sync.Once
+	loaded   *Catalog
+	loadErr  error
+)
+
+// Load parses the embedded catalog once.
+func Load() (*Catalog, error) {
+	loadOnce.Do(func() {
+		var c Catalog
+		if err := json.Unmarshal(catalogJSON, &c); err != nil {
+			loadErr = fmt.Errorf("fx catalog: %w", err)
+			return
+		}
+		loaded = &c
+	})
+	return loaded, loadErr
+}
+
+// Names returns the effect names in alphabetical order.
+func (c *Catalog) Names() []string {
+	names := make([]string, 0, len(c.Effects))
+	for n := range c.Effects {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// Spec is one effect or layer as JSON: {"type": "snow", "amount": 2}.
+type Spec = map[string]any
+
+// Config is everything the page needs. It is written into index.html as
+// readable JSON, so it can also be edited by hand later.
+type Config struct {
+	Image      string    `json:"image,omitempty"`
+	Focus      []float64 `json:"focus"`
+	Crop       []float64 `json:"crop,omitempty"`
+	Background string    `json:"background"`
+	Seed       int       `json:"seed"`
+	Pixelated  bool      `json:"pixelated,omitempty"`
+	Effects    []Spec    `json:"effects"`
+	Layers     []Spec    `json:"layers"`
+}
+
+// Normalize validates every effect and layer, fills in defaults and gives
+// each effect a unique id (snow, snow_2, ...) used for its settings.
+func (c *Catalog) Normalize(cfg *Config) error {
+	if len(cfg.Focus) == 0 {
+		cfg.Focus = []float64{0.5, 0.5}
+	}
+	if len(cfg.Focus) != 2 || !in01(cfg.Focus[0]) || !in01(cfg.Focus[1]) {
+		return fmt.Errorf("focus must be [x, y] with values from 0 to 1, got %v", cfg.Focus)
+	}
+	if len(cfg.Crop) > 0 {
+		if len(cfg.Crop) != 4 || !in01(cfg.Crop[0]) || !in01(cfg.Crop[1]) || !in01(cfg.Crop[2]) || !in01(cfg.Crop[3]) ||
+			cfg.Crop[2]-cfg.Crop[0] < 0.05 || cfg.Crop[3]-cfg.Crop[1] < 0.05 {
+			return fmt.Errorf("crop must be [left, top, right, bottom] as fractions of the picture, with left < right and top < bottom, got %v", cfg.Crop)
+		}
+	}
+	if cfg.Background == "" {
+		cfg.Background = "#0b0f12"
+	} else if !colorRe.MatchString(cfg.Background) {
+		return fmt.Errorf("background must be a hex color like #101820, got %q", cfg.Background)
+	}
+	if cfg.Seed == 0 {
+		cfg.Seed = 1
+	}
+	used := map[string]int{}
+	for i, spec := range cfg.Effects {
+		out, err := c.effect(spec, used)
+		if err != nil {
+			return fmt.Errorf("effects[%d]: %w", i, err)
+		}
+		cfg.Effects[i] = out
+	}
+	for i, spec := range cfg.Layers {
+		out, err := normalize(spec, c.Layer.Options, map[string]bool{"image": true, "id": true})
+		if err != nil {
+			return fmt.Errorf("layers[%d]: %w", i, err)
+		}
+		if s, _ := out["image"].(string); s == "" {
+			return fmt.Errorf("layers[%d]: image is required", i)
+		}
+		out["id"] = "layer_" + strconv.Itoa(i+1)
+		cfg.Layers[i] = out
+	}
+	if cfg.Effects == nil {
+		cfg.Effects = []Spec{}
+	}
+	if cfg.Layers == nil {
+		cfg.Layers = []Spec{}
+	}
+	return nil
+}
+
+func (c *Catalog) effect(spec Spec, used map[string]int) (Spec, error) {
+	typ, _ := spec["type"].(string)
+	def, ok := c.Effects[typ]
+	if !ok {
+		return nil, fmt.Errorf("unknown effect %q; available: %s", typ, strings.Join(c.Names(), ", "))
+	}
+	out, err := normalize(spec, def.Options, map[string]bool{"type": true, "id": true, "z": true})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", typ, err)
+	}
+	if z, ok := out["z"]; ok {
+		if f, ok := number(z); !ok || f < 0 || f > 100 {
+			return nil, fmt.Errorf("%s: z must be a number from 0 to 100", typ)
+		}
+	}
+	used[typ]++
+	out["id"] = typ
+	if n := used[typ]; n > 1 {
+		out["id"] = typ + "_" + strconv.Itoa(n)
+	}
+	return out, nil
+}
+
+// normalize checks spec against options and returns a copy with defaults.
+// Keys in extra are passed through unchecked.
+func normalize(spec Spec, options map[string]Option, extra map[string]bool) (Spec, error) {
+	out := Spec{}
+	for k, v := range spec {
+		if extra[k] {
+			out[k] = v
+			continue
+		}
+		opt, ok := options[k]
+		if !ok {
+			return nil, fmt.Errorf("unknown option %q; options: %s", k, describe(options))
+		}
+		val, err := check(k, opt, v)
+		if err != nil {
+			return nil, err
+		}
+		out[k] = val
+	}
+	for k, opt := range options {
+		if _, ok := out[k]; !ok {
+			out[k] = opt.Default
+		}
+	}
+	return out, nil
+}
+
+var colorRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
+
+func check(name string, opt Option, v any) (any, error) {
+	switch opt.Type {
+	case "number":
+		f, ok := number(v)
+		if !ok {
+			return nil, fmt.Errorf("%s must be a number", name)
+		}
+		if (opt.Min != nil && f < *opt.Min) || (opt.Max != nil && f > *opt.Max) {
+			return nil, fmt.Errorf("%s must be %s, got %v", name, bounds(opt), f)
+		}
+		return f, nil
+	case "color":
+		s, _ := v.(string)
+		if colorRe.MatchString(s) || isUnitColor(s) {
+			return s, nil
+		}
+		return nil, fmt.Errorf("%s must be a hex color like #ffcc88, got %v", name, v)
+	case "bool":
+		b, ok := v.(bool)
+		if !ok {
+			return nil, fmt.Errorf("%s must be true or false", name)
+		}
+		return b, nil
+	case "choice":
+		s, _ := v.(string)
+		for _, c := range opt.Choices {
+			if s == c {
+				return s, nil
+			}
+		}
+		return nil, fmt.Errorf("%s must be one of %s, got %v", name, strings.Join(opt.Choices, ", "), v)
+	case "area":
+		list, ok := v.([]any)
+		if !ok || len(list) != 4 {
+			return nil, fmt.Errorf("%s must be [left, top, right, bottom] as fractions of the screen", name)
+		}
+		a := make([]float64, 4)
+		for i, x := range list {
+			f, ok := number(x)
+			if !ok || !in01(f) {
+				return nil, fmt.Errorf("%s values must be from 0 to 1", name)
+			}
+			a[i] = f
+		}
+		if a[0] >= a[2] || a[1] >= a[3] {
+			return nil, fmt.Errorf("%s needs left < right and top < bottom, got %v", name, a)
+		}
+		return a, nil
+	}
+	return nil, fmt.Errorf("%s: unknown option type %q", name, opt.Type)
+}
+
+func number(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, !math.IsNaN(n) && !math.IsInf(n, 0)
+	case int:
+		return float64(n), true
+	case json.Number:
+		f, err := n.Float64()
+		return f, err == nil
+	}
+	return 0, false
+}
+
+// bounds describes an option's allowed range, whichever ends it has.
+func bounds(opt Option) string {
+	switch {
+	case opt.Min != nil && opt.Max != nil:
+		return fmt.Sprintf("from %v to %v", *opt.Min, *opt.Max)
+	case opt.Min != nil:
+		return fmt.Sprintf("at least %v", *opt.Min)
+	default:
+		return fmt.Sprintf("at most %v", *opt.Max)
+	}
+}
+
+func in01(f float64) bool { return f >= 0 && f <= 1 }
+
+func isUnitColor(s string) bool {
+	parts := strings.Fields(s)
+	if len(parts) != 3 {
+		return false
+	}
+	for _, p := range parts {
+		f, err := strconv.ParseFloat(p, 64)
+		if err != nil || !in01(f) {
+			return false
+		}
+	}
+	return true
+}
+
+func describe(options map[string]Option) string {
+	names := make([]string, 0, len(options))
+	for n := range options {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
+
+// HTML returns a complete index.html that runs the engine with cfg.
+func HTML(title string, cfg Config) (string, error) {
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	// json.Marshal escapes < and >, so the config cannot close the script tag
+	return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>` + html.EscapeString(title) + `</title>
+<style>html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: ` + cfg.Background + `; }</style>
+</head>
+<body>
+<script src="` + ScriptPath + `"></script>
+<script>
+// Promptpaper FX. Edit this configuration to change the wallpaper; the
+// effects and their options are listed by the wallpaper_guide tool.
+PromptpaperFX.start(` + string(data) + `);
+</script>
+</body>
+</html>
+`, nil
+}
+
+// ProjectFiles returns the engine as it is copied into a project, with the
+// catalog prepended so the page knows every default.
+func ProjectFiles() (map[string][]byte, error) {
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, catalogJSON); err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	out.WriteString("// Promptpaper FX (MIT). Generated: catalog followed by the engine.\nwindow.PromptpaperFXCatalog = ")
+	out.Write(compact.Bytes())
+	out.WriteString(";\n")
+	out.Write(engine)
+	return map[string][]byte{ScriptPath: out.Bytes()}, nil
+}
+
+// Properties returns the settings Wallpaper Engine shows for cfg: a global
+// speed, and per effect a toggle (its id) and, if it has an amount, a
+// strength slider (<id>_amount). The engine reads exactly these names.
+func (c *Catalog) Properties(cfg Config) map[string]json.RawMessage {
+	out := map[string]json.RawMessage{}
+	order := 0 // speed comes first, as in every Promptpaper wallpaper
+	add := func(name string, p map[string]any) {
+		p["order"] = order
+		order++
+		data, _ := json.Marshal(p)
+		out[name] = data
+	}
+	add("speed", map[string]any{"type": "slider", "text": "Speed", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true})
+	for _, spec := range cfg.Effects {
+		id, _ := spec["id"].(string)
+		typ, _ := spec["type"].(string)
+		def := c.Effects[typ]
+		text := def.Title
+		if id != typ {
+			text += " " + strings.TrimPrefix(id, typ+"_")
+		}
+		add(id, map[string]any{"type": "bool", "text": text, "value": true})
+		if opt, ok := def.Options["amount"]; ok && opt.Max != nil {
+			v, _ := number(spec["amount"])
+			add(id+"_amount", map[string]any{"type": "slider", "text": text + " strength", "value": v, "min": 0, "max": *opt.Max, "step": 0.05, "fraction": true})
+		}
+	}
+	return out
+}
+
+// Guide is a compact description of every effect and the layer options for
+// the model, as returned by wallpaper_guide.
+type Guide struct {
+	Usage   string               `json:"usage"`
+	Effects map[string]GuideItem `json:"effects"`
+	Layer   GuideItem            `json:"layer"`
+}
+
+// GuideItem describes one effect or the layer.
+type GuideItem struct {
+	Summary string            `json:"summary"`
+	Options map[string]string `json:"options"`
+}
+
+// Describe returns the catalog in the compact form of Guide.
+func (c *Catalog) Describe() Guide {
+	g := Guide{
+		Usage:   "animate_image builds a wallpaper from a picture plus effects and layers. Effects are objects like {\"type\": \"snow\", \"amount\": 1.5}; unset options take the defaults below.",
+		Effects: map[string]GuideItem{},
+		Layer:   GuideItem{Summary: c.Layer.Summary, Options: describeOptions(c.Layer.Options)},
+	}
+	for name, e := range c.Effects {
+		g.Effects[name] = GuideItem{Summary: e.Summary, Options: describeOptions(e.Options)}
+	}
+	return g
+}
+
+func describeOptions(options map[string]Option) map[string]string {
+	out := map[string]string{}
+	for name, o := range options {
+		d, _ := json.Marshal(o.Default)
+		s := o.Type + ", default " + string(d)
+		if o.Min != nil && o.Max != nil {
+			s += fmt.Sprintf(", %v to %v", *o.Min, *o.Max)
+		}
+		if len(o.Choices) > 0 {
+			s += ", one of " + strings.Join(o.Choices, "|")
+		}
+		if o.Help != "" {
+			s += ": " + o.Help
+		}
+		out[name] = s
+	}
+	return out
+}
