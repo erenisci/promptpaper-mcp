@@ -92,6 +92,6 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Next steps
 
-1. More examples: photo-based, three.js, audio-reactive (`wallpaperRegisterAudioListener`).
+1. More examples: photo-based and three.js (audio-reactive done: `examples/resonance`).
 2. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
 3. Scene wallpapers.

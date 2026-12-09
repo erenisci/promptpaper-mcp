@@ -465,6 +465,7 @@ func (e *e2e) testExamples(t *testing.T) {
 			Description string                    `json:"description"`
 			Libraries   []string                  `json:"libraries"`
 			Tags        []string                  `json:"tags"`
+			Audio       bool                      `json:"audio_reactive"`
 			Properties  map[string]map[string]any `json:"properties"`
 		}
 		data, err := os.ReadFile(meta)
@@ -484,8 +485,12 @@ func (e *e2e) testExamples(t *testing.T) {
 		proj := e.create("create_web_wallpaper", createIn{
 			Title: "E2E " + ex.Title, Description: ex.Description, HTML: string(html), Libraries: ex.Libraries,
 		})
-		if len(ex.Properties) > 0 || len(ex.Tags) > 0 {
-			e.mustCall("update_project", updateIn{Project: proj.Project, Tags: ex.Tags, Properties: ex.Properties}, nil)
+		if len(ex.Properties) > 0 || len(ex.Tags) > 0 || ex.Audio {
+			u := updateIn{Project: proj.Project, Tags: ex.Tags, Properties: ex.Properties}
+			if ex.Audio {
+				u.AudioReactive = &ex.Audio
+			}
+			e.mustCall("update_project", u, nil)
 		}
 		co := e.capture(captureIn{Project: proj.Project, WaitMS: 3000, SaveAsPreview: true}, filepath.Join("examples", name+".png"))
 		if co.Preview == "" {

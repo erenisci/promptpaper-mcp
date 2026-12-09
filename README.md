@@ -21,6 +21,7 @@ server and no cost on our side.
 - "Turn the photo I just downloaded into a wallpaper with slow light leaks."
 - "Use this video as my wallpaper on the second monitor."
 - "Generative flow field in my brand colors, #0f172a and #38bdf8, with a speed slider."
+- "Something calm that reacts to my music."
 
 Claude reads a design guide first, builds the wallpaper, **takes a screenshot of it and fixes what looks wrong** before you see it, and only touches your desktop when you say so.
 
@@ -88,7 +89,8 @@ Bug reports, wallpaper results that looked wrong, guide improvements and code ar
 - [x] Release pipeline: GitHub Actions builds the `.mcpb` on every tag
 - [x] Save a capture as the project's preview image in Wallpaper Engine's library
 - [x] Example gallery that doubles as a regression test ([examples](examples))
-- [ ] User properties helpers (sliders, colors) and audio-reactive templates
+- [x] `update_project`: title, tags, validated user properties (sliders, colors, toggles, menus), audio reactivity
+- [x] Audio-reactive example ([resonance](examples/resonance))
 - [ ] Scene wallpapers
 
 ## Related projects

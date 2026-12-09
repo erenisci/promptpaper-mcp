@@ -1,0 +1,13 @@
+{
+  "title": "Resonance",
+  "description": "A low sun over still water. Music arrives as ripples.",
+  "libraries": [],
+  "tags": ["Music", "Relaxing"],
+  "audio_reactive": true,
+  "properties": {
+    "sun": { "order": 1, "text": "Sun color", "type": "color", "value": "0.85 0.70 0.44" },
+    "sensitivity": { "order": 2, "text": "Sound sensitivity", "type": "slider", "value": 1, "min": 0.2, "max": 3, "step": 0.1, "fraction": true },
+    "speed": { "order": 3, "text": "Water speed", "type": "slider", "value": 1, "min": 0.3, "max": 2, "step": 0.1, "fraction": true },
+    "ambient": { "order": 4, "text": "Ripples in silence", "type": "bool", "value": true }
+  }
+}

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Resonance</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1418; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Resonance: a low sun over still water. Sound arrives as ripples.
+// Bass onsets drop rings at the sun's reflection, mids widen the reflection,
+// highs make it glint. In silence a slow ripple still arrives now and then.
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const bg = document.createElement('canvas');
+const bgx = bg.getContext('2d');
+
+// settings (user properties)
+let sun = [0.85, 0.70, 0.44];
+let sensitivity = 1;
+let speed = 1;
+let ambient = true;
+
+// frame limiter: Wallpaper Engine does not throttle web wallpapers
+let frameInterval = 1000 / 30;
+
+window.wallpaperPropertyListener = {
+  applyUserProperties(p) {
+    if (p.sun) { sun = p.sun.value.split(' ').map(Number); paintBackground(); }
+    if (p.sensitivity) sensitivity = p.sensitivity.value;
+    if (p.speed) speed = p.speed.value;
+    if (p.ambient) ambient = p.ambient.value;
+  },
+  applyGeneralProperties(p) {
+    if (p.fps) frameInterval = 1000 / Math.max(10, p.fps);
+  },
+};
+
+// ---- audio ---------------------------------------------------------------
+
+const band = { bass: 0, mid: 0, high: 0 };   // smoothed, 0..1
+let bassFast = 0, bassSlow = 0;              // for onset detection
+
+function avg(a, from, to) {
+  let s = 0;
+  for (let i = from; i < to; i++) s += Math.min(1, a[i]) + Math.min(1, a[i + 64]);
+  return s / (2 * (to - from));
+}
+
+let raw = { bass: 0, mid: 0, high: 0 };
+if (window.wallpaperRegisterAudioListener) {
+  window.wallpaperRegisterAudioListener((a) => {
+    raw = { bass: avg(a, 0, 6), mid: avg(a, 8, 26), high: avg(a, 30, 64) };
+  });
+}
+
+// ---- layout --------------------------------------------------------------
+
+let W = 0, H = 0, scale = 1;
+let horizon, sunX, sunY, sourceY;
+
+function resize() {
+  // cap the internal resolution so 4K screens cost the same as 1080p
+  scale = Math.min(1, 1920 / Math.max(innerWidth, innerHeight * 16 / 9));
+  W = canvas.width = Math.round(innerWidth * scale);
+  H = canvas.height = Math.round(innerHeight * scale);
+  bg.width = W; bg.height = H;
+  horizon = H * 0.42;
+  sunX = W * 0.70;
+  sunY = H * 0.385;
+  sourceY = H * 0.70;
+  paintBackground();
+}
+
+function rgb(c, a) {
+  return `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
+}
+
+// Everything that does not move is painted once into bg.
+function paintBackground() {
+  if (!W) return;
+  const g = bgx;
+  const sky = g.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#0e1a20');
+  sky.addColorStop(1, '#2a3b3f');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, horizon);
+
+  const water = g.createLinearGradient(0, horizon, 0, H);
+  water.addColorStop(0, '#1d2f36');
+  water.addColorStop(0.35, '#101e24');
+  water.addColorStop(1, '#070d10');
+  g.fillStyle = water;
+  g.fillRect(0, horizon, W, H - horizon);
+
+  // sun haze, wide and faint
+  const haze = g.createRadialGradient(sunX, sunY, 0, sunX, sunY, W * 0.45);
+  haze.addColorStop(0, rgb(sun, 0.22));
+  haze.addColorStop(0.4, rgb(sun, 0.06));
+  haze.addColorStop(1, rgb(sun, 0));
+  g.fillStyle = haze;
+  g.fillRect(0, 0, W, H);
+
+  // the sun itself: soft disc, low over the horizon
+  const r = H * 0.04;
+  const glow = g.createRadialGradient(sunX, sunY, r * 0.6, sunX, sunY, r * 7);
+  glow.addColorStop(0, rgb(sun, 0.32));
+  glow.addColorStop(0.25, rgb(sun, 0.12));
+  glow.addColorStop(0.6, rgb(sun, 0.03));
+  glow.addColorStop(1, rgb(sun, 0));
+  // the glow belongs to the sky; on the water it becomes a flat sheen
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, horizon); g.clip();
+  g.fillStyle = glow;
+  g.fillRect(sunX - r * 7, sunY - r * 7, r * 14, r * 14);
+  g.restore();
+  g.save();
+  g.translate(sunX, horizon);
+  g.scale(1, 0.18);
+  const sheen = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.22);
+  sheen.addColorStop(0, rgb(sun, 0.16));
+  sheen.addColorStop(1, rgb(sun, 0));
+  g.fillStyle = sheen;
+  g.fillRect(-W * 0.22, 0, W * 0.44, W * 0.22);
+  g.restore();
+  const disc = g.createRadialGradient(sunX, sunY, 0, sunX, sunY, r);
+  disc.addColorStop(0, rgb([1, 0.95, 0.85], 0.92));
+  disc.addColorStop(0.7, rgb(sun, 0.8));
+  disc.addColorStop(1, rgb(sun, 0.0));
+  g.fillStyle = disc;
+  // the sun sits on the horizon: clip it to the sky
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, horizon); g.clip();
+  g.beginPath(); g.arc(sunX, sunY, r, 0, Math.PI * 2); g.fill();
+  g.restore();
+
+  // horizon line
+  g.fillStyle = 'rgba(143,169,173,0.10)';
+  g.fillRect(0, horizon - 0.5, W, 1);
+
+  // keep the left third calm for desktop icons
+  const left = g.createLinearGradient(0, 0, W * 0.45, 0);
+  left.addColorStop(0, 'rgba(5,10,12,0.45)');
+  left.addColorStop(1, 'rgba(5,10,12,0)');
+  g.fillStyle = left;
+  g.fillRect(0, 0, W, H);
+
+  // fine grain, so the gradients do not band
+  const img = g.getImageData(0, 0, W, H);
+  const d = img.data;
+  let seed = 12345;
+  for (let i = 0; i < d.length; i += 4) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const n = ((seed >> 16) & 7) - 3.5;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+// ---- ripples -------------------------------------------------------------
+
+const rings = [];
+let sinceRing = 0, sinceAmbient = 0;
+
+function spawn(strength) {
+  rings.push({ age: 0, strength: Math.min(1, strength), wobble: Math.random() * 6.28 });
+  if (rings.length > 24) rings.shift();
+  sinceRing = 0;
+}
+
+// Where ring crests cross the sun's path, in y, for the reflection to catch.
+const crests = [];
+
+function drawRings(dt) {
+  const life = 9;
+  crests.length = 0;
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const ring = rings[i];
+    ring.age += dt * speed;
+    const k = ring.age / life;
+    if (k >= 1) { rings.splice(i, 1); continue; }
+    // expands fast at first and settles, like a real ripple
+    const radius = W * 0.42 * (1 - Math.pow(1 - k, 2.2));
+    const fade = Math.pow(1 - k, 1.6) * (0.25 + 0.75 * ring.strength);
+    const rx = radius, ry = radius * 0.22;
+    crests.push(sourceY - ry, fade, sourceY + ry, fade);
+    // a crest catches the light only near the sun's path; elsewhere it is
+    // a faint line in the water
+    const light = ctx.createLinearGradient(sunX - rx, 0, sunX + rx, 0);
+    const path = Math.min(0.49, W * 0.06 / Math.max(rx, 1));
+    light.addColorStop(0, `rgba(143,169,173,${0.05 * fade})`);
+    light.addColorStop(0.5 - path, `rgba(143,169,173,${0.07 * fade})`);
+    light.addColorStop(0.5, rgb(sun, 0.55 * fade));
+    light.addColorStop(0.5 + path, `rgba(143,169,173,${0.07 * fade})`);
+    light.addColorStop(1, `rgba(143,169,173,${0.05 * fade})`);
+    ctx.lineWidth = Math.max(1, 1.4 * scale * (1 + ring.strength));
+    ctx.strokeStyle = light;
+    ctx.beginPath(); ctx.ellipse(sunX, sourceY, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(3,7,9,${0.35 * fade})`;
+    ctx.beginPath(); ctx.ellipse(sunX, sourceY, rx * 0.965, ry * 0.965, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+// Slow swells: faint horizontal bands that roll toward the viewer.
+function drawSwells(t) {
+  ctx.lineWidth = Math.max(1, scale);
+  for (let i = 0; i < 9; i++) {
+    const f = ((i / 9 + t * 0.012 * speed) % 1);
+    const y = horizon + (H - horizon) * f * f;
+    const a = 0.05 * Math.sin(f * Math.PI);
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, 'rgba(143,169,173,0)');
+    g.addColorStop(0.55, `rgba(143,169,173,${a})`);
+    g.addColorStop(1, `rgba(143,169,173,${a * 0.6})`);
+    ctx.strokeStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= W; x += W / 16) ctx.lineTo(x, y + Math.sin(x / W * 9 + t * 0.4 + i) * 2 * scale * (1 + f * 3));
+    ctx.stroke();
+  }
+}
+
+// ---- the sun's reflection ------------------------------------------------
+
+const DASHES = 72;
+const dashPhase = Array.from({ length: DASHES }, (_, i) => (i * 2.399) % 6.283);
+const dashSplit = Array.from({ length: DASHES }, (_, i) => ((i * 7919) % 97) / 97);
+
+function crestNear(y, reach) {
+  let best = 0;
+  for (let i = 0; i < crests.length; i += 2) {
+    const d = Math.abs(crests[i] - y);
+    if (d < reach) best = Math.max(best, crests[i + 1] * (1 - d / reach));
+  }
+  return best;
+}
+
+function drawReflection(t) {
+  const spread = 1 + band.mid * 1.4 * sensitivity;
+  const glint = Math.min(1.5, band.high * 2 * sensitivity);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < DASHES; i++) {
+    // perspective: lines get further apart and thicker toward the viewer
+    const f = i / DASHES;
+    const y = horizon + 3 * scale + (H - horizon) * 0.6 * f * f + f * 8 * scale;
+    const wave = Math.sin(t * 0.9 * speed + dashPhase[i]) * 0.5 + 0.5;
+    const crest = crestNear(y, (6 + 30 * f) * scale);
+    const width = W * (0.006 + 0.045 * f) * (0.4 + wave) * spread * (1 + crest * 1.5);
+    const drift = Math.sin(t * 0.35 * speed + i * 0.7) * W * 0.006 * (1 + f * 3);
+    const near = 1 - f * 0.7;
+    let a = (0.06 + 0.32 * wave * wave * near) * (1 + glint * (wave > 0.75 ? 1 : 0.15)) + crest * 0.5;
+    a = Math.min(0.9, a);
+    ctx.lineWidth = Math.max(1, (1 + f * 2.2) * scale);
+    ctx.strokeStyle = rgb(sun, a);
+    // each glint is broken into two pieces of uneven length
+    const x0 = sunX - width / 2 + drift, cut = x0 + width * (0.3 + 0.4 * dashSplit[i]);
+    const gap = width * 0.08;
+    ctx.beginPath();
+    ctx.moveTo(x0, y); ctx.lineTo(cut - gap, y);
+    ctx.moveTo(cut + gap, y); ctx.lineTo(x0 + width, y);
+    ctx.stroke();
+  }
+}
+
+// ---- loop ----------------------------------------------------------------
+
+let last = 0, start = 0, prev = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - last < frameInterval - 1) return;
+  last = now;
+  if (!start) { start = now; prev = now; }
+  const dt = Math.min(0.1, (now - prev) / 1000);
+  prev = now;
+  const t = (now - start) / 1000;
+
+  // smooth the bands so the picture breathes instead of flickering
+  const k = 1 - Math.pow(0.02, dt);
+  band.bass += (raw.bass - band.bass) * k;
+  band.mid += (raw.mid - band.mid) * k;
+  band.high += (raw.high - band.high) * k;
+
+  // onset: the fast bass envelope jumps above the slow one
+  bassFast += (raw.bass - bassFast) * (1 - Math.pow(0.001, dt));
+  bassSlow += (raw.bass - bassSlow) * (1 - Math.pow(0.4, dt));
+  sinceRing += dt; sinceAmbient += dt;
+  const threshold = 0.09 / sensitivity;
+  if (bassFast - bassSlow > threshold && sinceRing > 0.45) {
+    spawn((bassFast - bassSlow) * 3 * sensitivity);
+  } else if (ambient && sinceRing > 7 && sinceAmbient > 7) {
+    spawn(0.35);
+    sinceAmbient = 0;
+  }
+
+  ctx.drawImage(bg, 0, 0);
+  drawSwells(t);
+  drawRings(dt);       // fills crests[] for the reflection
+  drawReflection(t);
+}
+
+addEventListener('resize', resize);
+resize();
+spawn(0.6);         // one ripple already on its way at start
+rings[0].age = 2.2;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
