@@ -98,6 +98,7 @@ People often bring their own image or video and say "make this my wallpaper" or 
   In p5 call `frameRate(p.fps)` instead; with three.js do the same check inside `setAnimationLoop`.
 - Keep GPU and CPU cost low. A wallpaper runs all day behind every other app. Prefer one canvas or one WebGL context, avoid huge particle counts, and cap internal resolution on 4K screens if the effect is heavy. Aim for a few milliseconds of work per frame at 30 fps; spread periodic heavy work (resampling, rebuilding buffers) over several frames instead of doing it all at once.
 - Use relative paths only.
+- Wallpapers run for days without a restart. Nothing may grow without bound: recycle particles instead of pushing new ones, and keep time values small. In JavaScript a growing `t` is fine, but a shader uniform is a 32-bit float: after a few hours `noise(p + uTime)` turns blocky and motion stutters. Make the pattern periodic and wrap time (`time = (time + dt * speed) % PERIOD`), or feed the shader `sin`/`cos` of time instead of time itself.
 
 ## Wallpaper Engine JavaScript hooks
 

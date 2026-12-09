@@ -59,24 +59,34 @@ const uniforms = {
 };
 
 // Value noise with a smooth quintic fade, summed over a few octaves.
+// The terrain must stay correct for days: a wallpaper is rarely restarted.
+// A float time that keeps growing loses precision on the GPU (blocky land
+// after hours, stutter after a day), so the land is periodic along the
+// direction it drifts and time wraps at PERIOD without a visible seam.
+// The hash works on wrapped integer cells and stays exact in float32.
+const PERIOD = 5632; // world units, about 5 hours at the default speed
 const noise = /* glsl */ `
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+  const float BASE = 1.0 / 22.0;   // cells per unit at octave 0
+  const float CELLS = 256.0;       // cells per PERIOD at octave 0
+  float permute(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
+  float hash(vec2 c) {
+    c = mod(c, 289.0);
+    return permute(permute(c.x) + c.y) / 289.0;
   }
-  float vnoise(vec2 p) {
+  float vnoise(vec2 p, float cells) {
     vec2 i = floor(p), f = fract(p);
     vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), d = hash(i + vec2(1, 1));
+    float y0 = mod(i.y, cells), y1 = mod(i.y + 1.0, cells);
+    float a = hash(vec2(i.x, y0)), b = hash(vec2(i.x + 1.0, y0));
+    float c = hash(vec2(i.x, y1)), d = hash(vec2(i.x + 1.0, y1));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
   }
   float terrain(vec2 p) {
-    float h = 0.0, amp = 1.0, freq = 0.045;
+    float h = 0.0, amp = 1.0, freq = BASE, cells = CELLS;
     for (int i = 0; i < 5; i++) {
-      h += amp * vnoise(p * freq);
-      p = mat2(0.8, -0.6, 0.6, 0.8) * p + 17.0;
-      amp *= 0.48; freq *= 2.03;
+      // shift each octave sideways so their grids do not line up
+      h += amp * vnoise(vec2(p.x * freq + float(i) * 37.3, p.y * freq), cells);
+      amp *= 0.48; freq *= 2.0; cells *= 2.0;
     }
     return h;
   }
@@ -208,7 +218,7 @@ renderer.setAnimationLoop((now) => {
   last = now;
   const dt = prev ? Math.min(0.1, (now - prev) / 1000) : 0;
   prev = now;
-  time += dt * 0.3 * settings.speed;
+  time = (time + dt * 0.3 * settings.speed) % PERIOD;
   uniforms.uTime.value = time;
   uniforms.uDensity.value = settings.density;
   renderer.render(scene, camera);
