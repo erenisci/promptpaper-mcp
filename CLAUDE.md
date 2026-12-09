@@ -49,6 +49,7 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Audio data reaches `wallpaperRegisterAudioListener` only with `general.supportsaudioprocessing: true` (0 callbacks without, ~30/s with); `update_project` sets it via `audio_reactive`.
 - Two monitors here. `-monitor 1` adds `Monitor1` to `config.json`; `-control closeWallpaper -monitor 1` removes it again, Monitor0 untouched.
 - Claude Desktop is not installed on this machine, so the `.mcpb` install itself is only validated and packed, never installed.
+- three.js `ShaderMaterial` writing `gl_FragColor` directly shows hex colors several times too dark (three converts hex to linear); build them from numbers. Measuring GPU cost needs a real GPU and a sync: headless Edge with `--use-angle=d3d11` reports the Intel UHD, and `readPixels` after each drawn frame gives the full frame time. Contours: per-pixel noise 13 ms, MSAA 4 ms.
 - p5 global mode silently replaces user globals named like p5 functions (`smooth` broke Floating Ink v1). The guide warns about it.
 - Steam path from the registry is lowercase (`c:/program files (x86)/steam`), so returned paths are lowercase. Harmless on Windows.
 
@@ -92,6 +93,6 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Next steps
 
-1. More examples: photo-based and three.js (audio-reactive done: `examples/resonance`).
+1. A photo-based example (needs a photo we own; audio-reactive and three.js examples are done).
 2. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
 3. Scene wallpapers.

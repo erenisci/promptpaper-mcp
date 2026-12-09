@@ -6,6 +6,7 @@ Hand-tuned wallpapers that show what Promptpaper can build. Each one is also a r
 | --- | --- |
 | [floating-ink](floating-ink) | Generative p5.js art with exact marbling math, user properties, left-side calm zone |
 | [resonance](resonance) | Audio reactive without a library: onset detection, smoothed bands, a calm state for silence |
+| [contours](contours) | three.js and shaders: noise terrain, map contour lines, fog, a GPU budget on integrated graphics |
 
 ## Adding an example
 

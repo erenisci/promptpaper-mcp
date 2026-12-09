@@ -15,6 +15,8 @@ server and no cost on our side.
 
 ![Floating Ink, an example built with Promptpaper](examples/floating-ink/preview.jpg)
 
+More in [examples](examples): [Resonance](examples/resonance) reacts to music, [Contours](examples/contours) is a three.js terrain drawn as a map.
+
 ## What you can ask for
 
 - "Make me a calm aurora wallpaper, dark enough for my icons."

@@ -46,6 +46,8 @@ Libraries bundled with the server (`wallpaper_guide` lists them with versions an
 
 - `p5`: 2D generative art. Use `createCanvas(windowWidth, windowHeight)`, `pixelDensity(1)` and `windowResized()`. In p5's global mode your global names must not clash with p5 functions: a function called `smooth`, `filter`, `color`, `fill`, `noise`, `random` or `map` is silently replaced by p5's and breaks the sketch. Prefix helpers (`inkSmooth`) or use instance mode. For thousands of points, draw paths with `drawingContext` (Canvas 2D) instead of `vertex()`.
 - `three`: 3D and shaders with WebGL. It is an ES module: `import * as THREE from './lib/three/three.module.js'` inside `<script type="module">`. Cap `renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))`.
+  - In a `ShaderMaterial` that writes `gl_FragColor` directly, build colors from numbers (`new THREE.Color(0.17, 0.22, 0.24)`), not hex: three.js converts hex colors to linear space and they come out several times darker.
+  - The GPU is the budget. Noise evaluated per pixel is the usual reason a shader wallpaper is slow; compute it per vertex on a mesh whose triangles stay a few pixels wide on screen (lay the grid out in perspective), and anti-alias thin lines in the shader with `fwidth` so `antialias: true` (MSAA) is not needed.
 
 Plain Canvas 2D or CSS is often enough; only add a library when it clearly helps. Never load anything from a CDN.
 
