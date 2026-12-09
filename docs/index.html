@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptpaper: describe a wallpaper, Claude makes it move</title>
+<meta name="description" content="Promptpaper connects Claude to Wallpaper Engine on your PC. Ask in plain words, hand it a picture if you like, and the moving result lands on your desktop.">
+<meta property="og:title" content="Promptpaper">
+<meta property="og:description" content="Describe a wallpaper. Claude makes it move.">
+<meta property="og:image" content="https://erenisci.github.io/promptpaper-mcp/media/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="stage" aria-hidden="true">
+    <video id="hero-video" muted loop playsinline autoplay poster="media/rain-at-shono-after.jpg" src="media/rain-at-shono.mp4"></video>
+  </div>
+  <div class="hero-text">
+    <p class="brand">Promptpaper</p>
+    <h1>Describe a wallpaper. Claude makes it move.</h1>
+    <p class="lede">Promptpaper connects Claude to Wallpaper Engine on your Windows PC. Ask in plain words, give it a picture if you like, and the result lands on your desktop.</p>
+    <p class="actions">
+      <a class="button primary" href="https://github.com/erenisci/promptpaper-mcp/releases/latest">Download for Windows</a>
+      <a class="button" href="https://github.com/erenisci/promptpaper-mcp">Source on GitHub</a>
+    </p>
+    <p class="fine">Free and open source. It runs with your own Claude subscription; Promptpaper itself has no server and collects nothing.</p>
+  </div>
+  <figure class="label" aria-live="polite">
+    <figcaption>
+      <span class="label-title" id="hero-title">Rain at Shono</span>
+      <span class="label-credit" id="hero-credit">After Utagawa Hiroshige, 1833-34</span>
+    </figcaption>
+    <div class="switch" role="group" aria-label="Show another wallpaper">
+      <button type="button" data-hero="rain-at-shono" aria-pressed="true"><img src="media/rain-at-shono-after.jpg" alt="Rain at Shono"></button>
+      <button type="button" data-hero="pixel-castle" aria-pressed="false"><img src="media/pixel-castle-after.jpg" alt="Pixel Castle"></button>
+      <button type="button" data-hero="sierra-light" aria-pressed="false"><img src="media/sierra-light-after.jpg" alt="Sierra Light"></button>
+      <button type="button" data-hero="moonlit-ruins" aria-pressed="false"><img src="media/moonlit-ruins-after.jpg" alt="Moonlit Ruins"></button>
+      <button type="button" data-hero="contours" aria-pressed="false"><img src="media/contours-after.jpg" alt="Contours"></button>
+    </div>
+  </figure>
+</header>
+
+<main>
+
+<section class="steps" aria-labelledby="steps-h">
+  <h2 id="steps-h">From download to desktop</h2>
+  <ol>
+    <li>
+      <h3>Install</h3>
+      <p>You need Windows 10 or 11 and <a href="https://store.steampowered.com/app/431960/Wallpaper_Engine/">Wallpaper Engine</a> from Steam.</p>
+      <p><strong>Claude Desktop:</strong> download <code>promptpaper-&lt;version&gt;.mcpb</code> from the <a href="https://github.com/erenisci/promptpaper-mcp/releases/latest">latest release</a> and double-click it.</p>
+      <p><strong>Claude Code:</strong> download <code>promptpaper.exe</code> and run</p>
+      <pre><code>claude mcp add promptpaper -- "C:\path\to\promptpaper.exe"</code></pre>
+    </li>
+    <li>
+      <h3>Ask</h3>
+      <p>Talk to Claude as you would to a designer.</p>
+      <ul class="prompts">
+        <li>Make my wallpaper this Hiroshige print, with the rain really falling.</li>
+        <li>Pixel art castle at night. Here are my sprites; make the clouds and the airship move.</li>
+        <li>Something calm that reacts to my music.</li>
+        <li>Use this video as my wallpaper on the second monitor.</li>
+      </ul>
+    </li>
+    <li>
+      <h3>Look</h3>
+      <p>Claude builds the wallpaper, takes a screenshot, fixes what looks off, and shows you. It only sets it on your desktop when you say so.</p>
+      <p>Every wallpaper gets a settings panel in Wallpaper Engine: a speed slider first, then switches and sliders for each effect.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="compare" aria-labelledby="compare-h">
+  <div class="compare-head">
+    <h2 id="compare-h">Bring a picture. It comes alive.</h2>
+    <p>Drag the line. On the left the picture as it was given, on the right the wallpaper Claude made from it with one tool call.</p>
+  </div>
+  <div class="compare-tabs" role="tablist" aria-label="Pictures">
+    <button role="tab" type="button" data-pick="rain-at-shono" aria-selected="true">Rain at Shono</button>
+    <button role="tab" type="button" data-pick="snow-at-kambara" aria-selected="false">Snow at Kambara</button>
+    <button role="tab" type="button" data-pick="sierra-light" aria-selected="false">Sierra Light</button>
+    <button role="tab" type="button" data-pick="moonlit-ruins" aria-selected="false">Moonlit Ruins</button>
+    <button role="tab" type="button" data-pick="pixel-castle" aria-selected="false">Pixel Castle</button>
+  </div>
+  <div class="slider" id="slider" style="--cut: 50%">
+    <video id="after" muted loop playsinline autoplay preload="auto" poster="media/rain-at-shono-after.jpg" src="media/rain-at-shono.mp4"></video>
+    <img id="before" src="media/rain-at-shono-before.jpg" alt="">
+    <span class="tag tag-before">Your picture</span>
+    <span class="tag tag-after">Wallpaper</span>
+    <input type="range" id="cut" min="0" max="100" value="50" aria-label="Show more of the original or of the wallpaper">
+  </div>
+  <div class="compare-notes">
+    <div>
+      <p class="pick-desc" id="pick-desc"></p>
+      <p class="pick-credit" id="pick-credit"></p>
+    </div>
+    <details>
+      <summary>See the tool call</summary>
+      <pre><code id="pick-call"></code></pre>
+    </details>
+  </div>
+
+  <div class="effects">
+    <h3>What it can add</h3>
+    <dl>
+      <div><dt>Falling</dt><dd>snow, rain, cherry petals, autumn leaves</dd></div>
+      <div><dt>Glowing</dt><dd>fireflies, embers, sunlit dust, twinkling stars</dd></div>
+      <div><dt>Light and air</dt><dd>light rays, drifting fog, a color tint, a vignette</dd></div>
+      <div><dt>Water</dt><dd>ripples on lakes, seas and reflections, only where the water is</dd></div>
+      <div><dt>Camera</dt><dd>a slow zoom, depth that follows the mouse</dd></div>
+      <div><dt>Layers</dt><dd>your transparent PNGs that drift across, bob, float or sway</dd></div>
+    </dl>
+    <p>Each effect can be placed in one part of the picture and is a switch in Wallpaper Engine's settings. Everything runs at well under a millisecond per frame, so it can live behind your work all day.</p>
+  </div>
+</section>
+
+<section class="behind" aria-labelledby="behind-h">
+  <h2 id="behind-h">What happens on your computer</h2>
+  <p>Promptpaper is a small program that gives Claude a set of tools: find your pictures, look at them, build a wallpaper, take a screenshot of it, set it on a monitor. Claude decides which to use. Promptpaper has no server and no account of its own: the wallpapers are written straight into Wallpaper Engine on your PC, and only what you share with Claude goes to Claude.</p>
+  <div class="diagram"><img src="media/how-it-works.svg" alt="You ask Claude. Claude calls Promptpaper's tools, which write a project into Wallpaper Engine. A screenshot of the result goes back to Claude to check."></div>
+
+  <h3>It checks its own work</h3>
+  <p>Before you see anything, Claude looks at a screenshot and fixes what is wrong. These are real rounds from making Floating Ink.</p>
+  <ol class="rounds">
+    <li><img src="media/ink-v1.jpg" alt="An empty dark screen"><p>Nothing drew. A name in the code clashed with the drawing library.</p></li>
+    <li><img src="media/ink-v2.jpg" alt="A few ink rings in one corner"><p>Too sparse, and crowded into one corner.</p></li>
+    <li><img src="media/ink-v3.jpg" alt="Busy, high-contrast ink rings"><p>Too busy to live with all day.</p></li>
+    <li><img src="media/ink-final.jpg" alt="Calm marbled ink with a quiet left side"><p>Calm, with the left side quiet for desktop icons.</p></li>
+  </ol>
+
+  <h3>And it listens</h3>
+  <div class="pair">
+    <figure><img src="media/contours-bug.jpg" alt="Terrain with a hole at the bottom showing the sky"><figcaption>A user watched Contours for a while and saw the camera fly into a hill.</figcaption></figure>
+    <figure><img src="media/contours-fixed.jpg" alt="The same moment with the terrain closed"><figcaption>The same moment after the fix. The whole five-hour loop was checked, not just this frame.</figcaption></figure>
+  </div>
+</section>
+
+<section class="gallery" aria-labelledby="gallery-h">
+  <h2 id="gallery-h">Examples</h2>
+  <p>Each one was built through the same tools you get, and each is rebuilt and checked in Wallpaper Engine by the test suite.</p>
+  <ul id="gallery-list"></ul>
+</section>
+
+</main>
+
+<footer>
+  <p><strong>Promptpaper</strong> is open source under the MIT license. Made by <a href="https://github.com/erenisci">Eren İşci</a>. Not affiliated with Wallpaper Engine or Anthropic.</p>
+  <p>Pictures: Hiroshige prints from the Cleveland Museum of Art (CC0); Bierstadt and Thomas Cole paintings in the public domain; Pixel Castle, Floating Ink, Resonance and Contours are original. Full credits are in each <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">example's README</a>.</p>
+</footer>
+
+<script src="examples.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
