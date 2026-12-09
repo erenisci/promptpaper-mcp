@@ -142,6 +142,41 @@ func TestUpdateProjectRejectsWithoutWriting(t *testing.T) {
 	}
 }
 
+func TestUpdateProjectAudioReactive(t *testing.T) {
+	dir := newProject(t)
+	on := true
+	if _, err := UpdateProject(dir, ProjectUpdate{AudioReactive: &on}); err != nil {
+		t.Fatal(err)
+	}
+	g := readGeneralRaw(t, dir)
+	if string(g["supportsaudioprocessing"]) != "true" {
+		t.Fatalf("supportsaudioprocessing = %s", g["supportsaudioprocessing"])
+	}
+	if _, ok := g["properties"]; !ok {
+		t.Fatal("existing properties were dropped")
+	}
+	off := false
+	if _, err := UpdateProject(dir, ProjectUpdate{AudioReactive: &off}); err != nil {
+		t.Fatal(err)
+	}
+	if string(readGeneralRaw(t, dir)["supportsaudioprocessing"]) != "false" {
+		t.Fatal("could not turn audio off")
+	}
+}
+
+func readGeneralRaw(t *testing.T, dir string) map[string]json.RawMessage {
+	t.Helper()
+	p, err := ReadProject(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var g map[string]json.RawMessage
+	if err := json.Unmarshal(p.General, &g); err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
 func TestUpdateProjectCombo(t *testing.T) {
 	dir := newProject(t)
 	_, err := UpdateProject(dir, ProjectUpdate{Properties: props(t, map[string]string{

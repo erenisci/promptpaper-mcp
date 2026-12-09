@@ -45,13 +45,17 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Blank detection: luminance standard deviation, threshold 2.0. Calibrated on real captures: a page that failed to draw (background plus faint grain) measured 0.5, the sparsest real wallpaper 7.9. An exact "single color" check missed that case.
 - Frame cost is measured with Playwright (`playwright-core`, channel `msedge`, no browser download) by wrapping `draw()`; Floating Ink at 1920x1080: median 3.2 ms, p95 5.1 ms after amortizing resampling (was 7.2 / 19.9 / 49 ms max).
 - `update_project` writes `project.json` through `map[string]json.RawMessage` (numbers decoded with `UseNumber`), so unknown fields such as `contentrating`, `visibility` and large `workshopid` values survive; WE loads the rewritten file. Workshop tags seen on this machine (`Landscape`, `Anime`, `Pixel art`, `Game`) match `we.WorkshopTags`.
+- Web wallpapers get user properties (plus WE's own `audioprocessing`, `alignmentfliph`, `wec_*`) and general properties (`fps`) in the preview window. WE does not throttle them: with the FPS limit at 20 a bare `requestAnimationFrame` loop ran at 143 fps, so the page must skip frames itself (WE docs agree).
+- Audio data reaches `wallpaperRegisterAudioListener` only with `general.supportsaudioprocessing: true` (0 callbacks without, ~30/s with); `update_project` sets it via `audio_reactive`.
+- Two monitors here. `-monitor 1` adds `Monitor1` to `config.json`; `-control closeWallpaper -monitor 1` removes it again, Monitor0 untouched.
+- Claude Desktop is not installed on this machine, so the `.mcpb` install itself is only validated and packed, never installed.
 - p5 global mode silently replaces user globals named like p5 functions (`smooth` broke Floating Ink v1). The guide warns about it.
 - Steam path from the registry is lowercase (`c:/program files (x86)/steam`), so returned paths are lowercase. Harmless on Windows.
 
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).
-- End to end on this machine: `go test -tags e2e -count=1 -v ./cmd/promptpaper`. Drives the built binary over stdio with the SDK client, writes screenshots and `report.txt` to `out/e2e` (gitignored), removes the projects it creates. `PROMPTPAPER_E2E_DESKTOP=1` also sets the desktop wallpaper and restores the previous one.
+- End to end on this machine: `go test -tags e2e -count=1 -v ./cmd/promptpaper`. Drives the built binary over stdio with the SDK client, writes screenshots and `report.txt` to `out/e2e` (gitignored), removes the projects it creates. `PROMPTPAPER_E2E_DESKTOP=1` also sets a desktop wallpaper on monitor `PROMPTPAPER_E2E_MONITOR` (default 0), restores it and fails if any other monitor changed. On the owner's machine always use `PROMPTPAPER_E2E_MONITOR=1`: monitor 0 is their working screen.
 - Run tests yourself and put outputs under `out/`. Never leave windows open on the user's screen.
 - Commits: no Co-Authored-By or other Claude attribution; the owner is the only contributor.
 

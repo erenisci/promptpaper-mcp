@@ -7,7 +7,8 @@
 //
 // Screenshots and a report go to out/e2e. Projects it creates are removed at
 // the end. Set PROMPTPAPER_E2E_DESKTOP=1 to also set a wallpaper on the
-// desktop; the previous wallpaper is restored afterwards.
+// desktop of monitor PROMPTPAPER_E2E_MONITOR (default 0); what that monitor
+// showed before is restored afterwards.
 package main
 
 import (
@@ -19,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -260,9 +262,10 @@ func (e *e2e) testWeb(t *testing.T) {
 	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Aurora", Description: "e2e fixture", HTML: string(html)})
 
 	title := "E2E Aurora Night"
+	audio := true
 	var uo updateOut
 	e.mustCall("update_project", updateIn{
-		Project: proj.Project, Title: &title, Tags: []string{"nature", "Relaxing"},
+		Project: proj.Project, Title: &title, Tags: []string{"nature", "Relaxing"}, AudioReactive: &audio,
 		Properties: map[string]map[string]any{
 			"speed":  {"text": "Speed", "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true},
 			"accent": {"text": "Accent", "type": "color", "value": "0.25 0.9 0.7"},
@@ -273,6 +276,9 @@ func (e *e2e) testWeb(t *testing.T) {
 	}
 	if p, _ := we.ReadProject(proj.Path); p.Title != title || strings.Join(p.Tags, ",") != "Nature,Relaxing" {
 		t.Fatalf("project.json = %+v", p)
+	}
+	if pj, _ := os.ReadFile(filepath.Join(proj.Path, "project.json")); !strings.Contains(string(pj), `"supportsaudioprocessing": true`) {
+		t.Fatalf("audio_reactive did not set supportsaudioprocessing:\n%s", pj)
 	}
 	e.mustFail("update_project", updateIn{Project: proj.Project, Properties: map[string]map[string]any{
 		"speed": {"text": "Speed", "type": "slider", "value": 9, "min": 0, "max": 1},
@@ -495,54 +501,84 @@ func (e *e2e) testExamples(t *testing.T) {
 	}
 }
 
-// testDesktop sets a project as the wallpaper of monitor 0, checks that
-// Wallpaper Engine recorded it, then restores the previous wallpaper.
+// testDesktop sets a project as the wallpaper of one monitor
+// (PROMPTPAPER_E2E_MONITOR, default 0), checks that Wallpaper Engine recorded
+// it, then restores what that monitor showed before. Other monitors must not
+// change.
 func (e *e2e) testDesktop(t *testing.T) {
 	e.t = t
 	inst, err := we.Locate()
 	if err != nil {
 		t.Fatal(err)
 	}
+	monitor := 0
+	if v := os.Getenv("PROMPTPAPER_E2E_MONITOR"); v != "" {
+		if monitor, err = strconv.Atoi(v); err != nil || monitor < 0 {
+			t.Fatalf("PROMPTPAPER_E2E_MONITOR=%q is not a monitor index", v)
+		}
+	}
+	key := fmt.Sprintf("Monitor%d", monitor)
 	html, _ := os.ReadFile("testdata/aurora.html")
 	proj := e.create("create_web_wallpaper", createIn{Title: "E2E Desktop", HTML: string(html)})
 
-	before := selectedWallpaper(t, inst.Root)
-	e.logf("  current wallpaper: %s", before)
-	e.mustCall("apply_wallpaper", applyIn{Project: proj.Project, Monitor: 0}, nil)
+	all := selectedWallpapers(t, inst.Root)
+	before := all[key]
+	e.logf("  %s before: %q", key, before)
+	e.mustCall("apply_wallpaper", applyIn{Project: proj.Project, Monitor: monitor}, nil)
 	defer func() {
-		if before == "" {
-			return
+		args := []string{"-control", "closeWallpaper", "-monitor", strconv.Itoa(monitor)}
+		if before != "" {
+			file := filepath.FromSlash(before)
+			// scenes are recorded as scene.pkg; openWallpaper takes their project.json
+			if strings.HasSuffix(file, ".pkg") {
+				file = filepath.Join(filepath.Dir(file), "project.json")
+			}
+			args = we.ApplyArgs(file, monitor, nil)
 		}
-		file := filepath.FromSlash(before)
-		// scenes are recorded as scene.pkg; openWallpaper takes their project.json
-		if strings.HasSuffix(file, ".pkg") {
-			file = filepath.Join(filepath.Dir(file), "project.json")
-		}
-		if out, err := exec.Command(inst.ControlExe, we.ApplyArgs(file, 0, nil)...).CombinedOutput(); err != nil {
+		if out, err := exec.Command(inst.ControlExe, args...).CombinedOutput(); err != nil {
 			t.Errorf("restore failed: %v %s", err, out)
 		}
-		time.Sleep(2 * time.Second)
-		e.logf("  restored: %s", selectedWallpaper(t, inst.Root))
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			after := selectedWallpapers(t, inst.Root)
+			restored := strings.EqualFold(after[key], before)
+			for k, v := range all {
+				if k != key && after[k] != v {
+					t.Errorf("%s changed from %q to %q", k, v, after[k])
+					restored = true // reported; stop waiting
+				}
+			}
+			if restored {
+				e.logf("  %s restored: %q", key, after[key])
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Errorf("%s shows %q after restore, want %q", key, after[key], before)
+				return
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
 	}()
 
 	// config.json is written shortly after the switch
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		now := selectedWallpaper(t, inst.Root)
+		now := selectedWallpapers(t, inst.Root)[key]
 		if strings.Contains(strings.ToLower(now), strings.ToLower(proj.Project)) {
-			e.logf("  desktop now shows: %s", now)
+			e.logf("  %s now shows: %s", key, now)
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Errorf("config.json still shows %q after apply", now)
+			t.Errorf("config.json still shows %q for %s after apply", now, key)
 			return
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
 }
 
-// selectedWallpaper reads Monitor0's wallpaper from Wallpaper Engine's config.json.
-func selectedWallpaper(t *testing.T, root string) string {
+// selectedWallpapers reads each monitor's wallpaper ("Monitor0": file) from
+// Wallpaper Engine's config.json.
+func selectedWallpapers(t *testing.T, root string) map[string]string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(root, "config.json"))
 	if err != nil {
@@ -552,6 +588,7 @@ func selectedWallpaper(t *testing.T, root string) string {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		t.Fatal(err)
 	}
+	out := map[string]string{}
 	for _, raw := range cfg {
 		var user struct {
 			General struct {
@@ -563,10 +600,10 @@ func selectedWallpaper(t *testing.T, root string) string {
 			} `json:"general"`
 		}
 		if json.Unmarshal(raw, &user) == nil {
-			if m, ok := user.General.WallpaperConfig.Selected["Monitor0"]; ok {
-				return m.File
+			for k, m := range user.General.WallpaperConfig.Selected {
+				out[k] = m.File
 			}
 		}
 	}
-	return ""
+	return out
 }

@@ -73,6 +73,7 @@ type updateIn struct {
 	Tags             []string                  `json:"tags,omitempty" jsonschema:"replaces the tags; Workshop tags such as Abstract, Nature, Relaxing, Sci-Fi"`
 	Properties       map[string]map[string]any `json:"properties,omitempty" jsonschema:"user properties to add or replace, keyed by the name the page reads (props.<name>); each needs type, text and value; sliders need min and max"`
 	RemoveProperties []string                  `json:"remove_properties,omitempty"`
+	AudioReactive    *bool                     `json:"audio_reactive,omitempty" jsonschema:"true lets the page receive sound through wallpaperRegisterAudioListener; without it the callback is never called"`
 }
 
 type updateOut struct {
@@ -170,8 +171,8 @@ func registerProjectTools(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "update_project",
-		Description: "Change a project's title, description, tags or user properties (the sliders, colors, toggles and menus in " +
-			"Wallpaper Engine's settings panel) without rewriting project.json by hand. Properties are validated; nothing is " +
+		Description: "Change a project's title, description, tags, user properties (the sliders, colors, toggles and menus in " +
+			"Wallpaper Engine's settings panel) or audio_reactive without rewriting project.json by hand. Properties are validated; nothing is " +
 			"written if any change is invalid. Example property: {\"speed\": {\"type\": \"slider\", \"text\": \"Speed\", " +
 			"\"value\": 1, \"min\": 0.1, \"max\": 3, \"step\": 0.1, \"fraction\": true}}.",
 		Annotations: writes("Update project", false, true, false),
@@ -180,7 +181,8 @@ func registerProjectTools(s *mcp.Server) {
 		if err != nil {
 			return nil, updateOut{}, err
 		}
-		u := we.ProjectUpdate{Title: in.Title, Description: in.Description, Tags: in.Tags, RemoveProperties: in.RemoveProperties}
+		u := we.ProjectUpdate{Title: in.Title, Description: in.Description, Tags: in.Tags,
+			RemoveProperties: in.RemoveProperties, AudioReactive: in.AudioReactive}
 		if len(in.Properties) > 0 {
 			u.Properties = make(map[string]json.RawMessage, len(in.Properties))
 			for name, p := range in.Properties {

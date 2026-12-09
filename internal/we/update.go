@@ -38,6 +38,9 @@ type ProjectUpdate struct {
 	Properties map[string]json.RawMessage
 	// RemoveProperties are deleted from general.properties.
 	RemoveProperties []string
+	// AudioReactive sets general.supportsaudioprocessing. Without it Wallpaper
+	// Engine never calls the page's wallpaperRegisterAudioListener callback.
+	AudioReactive *bool
 }
 
 // PropertySummary describes one user property after an update.
@@ -123,6 +126,11 @@ func UpdateProject(projectDir string, u ProjectUpdate) ([]PropertySummary, error
 
 	if len(props) > 0 || len(u.Properties) > 0 || len(u.RemoveProperties) > 0 {
 		general["properties"] = mustJSON(props)
+	}
+	if u.AudioReactive != nil {
+		general["supportsaudioprocessing"] = mustJSON(*u.AudioReactive)
+	}
+	if len(general) > 0 {
 		top["general"] = mustJSON(general)
 	}
 	if err := writeJSON(path, top); err != nil {

@@ -77,6 +77,23 @@ People often bring their own image or video and say "make this my wallpaper" or 
 - No external network resources (CDNs, web fonts, remote images). Everything must live in the project folder. Users may be offline and Workshop review rejects remote loading.
 - Keyboard input does not reach wallpapers. Mouse movement and clicks do. Never build anything that needs typing.
 - Render with `requestAnimationFrame`. Never use tight `setInterval` loops.
+- Respect the user's FPS limit yourself. Wallpaper Engine only passes the setting to the page and does not throttle web wallpapers: with an FPS limit of 20 a plain `requestAnimationFrame` loop still ran at 143 fps on a 144 Hz monitor. Read `fps` in `applyGeneralProperties` and skip frames:
+
+  ```js
+  let frameInterval = 1000 / 30, last = 0;
+  window.wallpaperPropertyListener = {
+    applyGeneralProperties(p) { if (p.fps) frameInterval = 1000 / p.fps; },
+  };
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (now - last < frameInterval - 1) return;
+    last = now;
+    draw(); // advance animation by elapsed time, not by frame count
+  }
+  requestAnimationFrame(loop);
+  ```
+
+  In p5 call `frameRate(p.fps)` instead; with three.js do the same check inside `setAnimationLoop`.
 - Keep GPU and CPU cost low. A wallpaper runs all day behind every other app. Prefer one canvas or one WebGL context, avoid huge particle counts, and cap internal resolution on 4K screens if the effect is heavy. Aim for a few milliseconds of work per frame at 30 fps; spread periodic heavy work (resampling, rebuilding buffers) over several frames instead of doing it all at once.
 - Use relative paths only.
 
@@ -99,13 +116,16 @@ window.wallpaperPropertyListener = {
 };
 ```
 
-Audio visualization (only when the user wants sound reactivity):
+Audio visualization (only when the user wants sound reactivity). Call `update_project` with `audio_reactive: true` first: without that flag Wallpaper Engine never calls the listener and the wallpaper silently ignores sound.
 
 ```js
 window.wallpaperRegisterAudioListener((samples) => {
-  // 128 values: 0-63 left channel, 64-127 right channel, low to high frequency
+  // 128 values: 0-63 left channel, 64-127 right channel, low to high frequency.
+  // Mostly 0 to 1 but peaks can exceed 1; clamp them. All zeros in silence.
 });
 ```
+
+The listener runs about 30 times a second. Store the values and smooth them over time (for example `level += (target - level) * 0.15` every frame) so the picture breathes with the music instead of flickering.
 
 To expose a property, call `update_project` with `properties`, for example:
 
@@ -119,7 +139,7 @@ To expose a property, call `update_project` with `properties`, for example:
 }
 ```
 
-Names are lowercase (`props.speed` in the page). `order` is optional; new properties go after the existing ones. Other types: `textinput`, `file`, `directory`. The default `schemecolor` stays. Good candidates: speed, the accent color, density, and a toggle for the most expensive effect.
+Names are lowercase (`props.speed` in the page). Wallpaper Engine also sends its own entries (`audioprocessing`, `alignmentfliph`, `wec_*`); ignore names you did not declare. `order` is optional; new properties go after the existing ones. Other types: `textinput`, `file`, `directory`. The default `schemecolor` stays. Good candidates: speed, the accent color, density, and a toggle for the most expensive effect.
 
 Set Workshop `tags` with `update_project` too (Abstract, Nature, Relaxing, Sci-Fi, ...); unknown tags are rejected with the full list.
 
