@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,6 +20,10 @@ import (
 // previewSide is the longest side of the image inspect_media sends back.
 const previewSide = 768
 
+// mapSide is the longest side of grid previews and region maps: larger, so
+// fractions can be read off them precisely.
+const mapSide = 1024
+
 type findIn struct {
 	Kind  string `json:"kind,omitempty" jsonschema:"image, video, audio or font; empty for any"`
 	Query string `json:"query,omitempty" jsonschema:"part of the file name, case insensitive"`
@@ -31,7 +36,16 @@ type findOut struct {
 }
 
 type inspectIn struct {
-	Path string `json:"path" jsonschema:"absolute path of a file on this computer"`
+	Path   string    `json:"path" jsonschema:"absolute path of a file on this computer"`
+	Grid   bool      `json:"grid,omitempty" jsonschema:"draw a coordinate grid over the preview, to place animate_image areas and points"`
+	Crop   []float64 `json:"crop,omitempty" jsonschema:"with grid: the same crop you give animate_image, so the grid shows the coordinates it uses"`
+	Zoom   []float64 `json:"zoom,omitempty" jsonschema:"with grid: [left, top, right, bottom] part of the picture to enlarge, with a finer grid down to thousandths; use it to trace edges (a ridge, a shoreline, a silhouette) exactly"`
+	Lights bool      `json:"lights,omitempty" jsonschema:"find the small lights in the picture (lit windows, lamps, lanterns) and mark them on the preview; their positions and colors are ready for the lights effect"`
+}
+
+type inspectOut struct {
+	media.Info
+	Lights []media.Spot `json:"lights,omitempty" jsonschema:"small lights, strongest first, in fractions of the (cropped) picture"`
 }
 
 type importIn struct {
@@ -68,25 +82,57 @@ func registerMediaTools(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "inspect_media",
 		Description: "Describe a media file (kind, size, pixel dimensions) and, for images, return a small preview so you can see it " +
-			"before designing around it. Use it on every image the user wants turned into a wallpaper.",
+			"before designing around it. Use it on every image the user wants turned into a wallpaper; with grid: true the preview " +
+			"has labeled lines every tenth of the picture, for naming places as fractions in animate_image; add zoom to enlarge a part " +
+			"with a finer grid and trace edges exactly, and crop when animate_image gets one. lights: true finds the lit windows and lamps " +
+			"(positions and colors) for the lights effect.",
 		Annotations: readOnly("Inspect media"),
-	}, func(ctx context.Context, req *mcp.CallToolRequest, in inspectIn) (*mcp.CallToolResult, media.Info, error) {
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in inspectIn) (*mcp.CallToolResult, inspectOut, error) {
+		// the same crop rule as animate_image; zoom may look much closer
+		if err := fx.CheckRect("crop", in.Crop, fx.MinCrop); err != nil {
+			return nil, inspectOut{}, err
+		}
+		if err := fx.CheckRect("zoom", in.Zoom, 0.005); err != nil {
+			return nil, inspectOut{}, err
+		}
+		if in.Lights && len(in.Zoom) > 0 {
+			return nil, inspectOut{}, errors.New("lights maps the whole picture (or its crop); call it without zoom, then zoom separately")
+		}
 		info, err := media.Inspect(in.Path)
 		if err != nil {
-			return nil, media.Info{}, err
+			return nil, inspectOut{}, err
 		}
+		out := inspectOut{Info: info}
 		if info.Kind != media.KindImage || info.Width == 0 {
-			return nil, info, nil
-		}
-		thumb, err := media.Thumbnail(in.Path, previewSide)
-		if err != nil {
-			return nil, info, nil // the facts are still useful without a preview
+			return nil, out, nil
 		}
 		text := fmt.Sprintf("%s: %dx%d image, %d KB. Preview below.", info.Name, info.Width, info.Height, info.Bytes/1024)
+		if warn := media.SoftWarning(info.Width, info.Height, in.Crop); warn != "" {
+			text += " " + warn
+		}
+		var thumb []byte
+		switch {
+		case in.Lights:
+			if out.Lights, err = media.LightSpots(in.Path, in.Crop, 48); err == nil {
+				pts := make([][2]float64, len(out.Lights))
+				for i, l := range out.Lights {
+					pts[i] = [2]float64{l.X, l.Y}
+				}
+				thumb, err = media.RegionMap(in.Path, in.Crop, mapSide, []media.Shape{{Label: "lights", Points: pts}})
+				text += fmt.Sprintf(" Found %d small lights, circled; their positions and colors are in lights. Keep the ones on real lamps and windows.", len(out.Lights))
+			}
+		case in.Grid:
+			thumb, err = media.GridThumbnail(in.Path, in.Crop, in.Zoom, mapSide)
+		default:
+			thumb, err = media.Thumbnail(in.Path, previewSide)
+		}
+		if err != nil {
+			return nil, out, nil // the facts are still useful without a preview
+		}
 		return &mcp.CallToolResult{Content: []mcp.Content{
 			&mcp.TextContent{Text: text},
 			&mcp.ImageContent{Data: thumb, MIMEType: "image/jpeg"},
-		}}, info, nil
+		}}, out, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{

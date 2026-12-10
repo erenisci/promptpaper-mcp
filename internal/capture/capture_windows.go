@@ -72,11 +72,12 @@ type bitmapInfo struct {
 }
 
 // Window waits for a top-level window with the given title, then captures
-// its client area with PrintWindow.
-func Window(ctx context.Context, opts Options) (*image.RGBA, error) {
+// its client area with PrintWindow. With opts.Again it also returns a second
+// frame taken that much later; otherwise the second image is nil.
+func Window(ctx context.Context, opts Options) (*image.RGBA, *image.RGBA, error) {
 	hwnd, err := waitForWindow(ctx, opts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if opts.Offscreen {
 		moveOffscreen(hwnd)
@@ -84,14 +85,30 @@ func Window(ctx context.Context, opts Options) (*image.RGBA, error) {
 	if opts.Close {
 		defer closeWindow(hwnd)
 	}
-	if opts.Delay > 0 {
-		select {
-		case <-time.After(opts.Delay):
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
+	if err := sleep(ctx, opts.Delay); err != nil {
+		return nil, nil, err
 	}
-	return printWindow(hwnd)
+	first, err := printWindow(hwnd)
+	if err != nil || opts.Again <= 0 {
+		return first, nil, err
+	}
+	if err := sleep(ctx, opts.Again); err != nil {
+		return nil, nil, err
+	}
+	second, err := printWindow(hwnd)
+	return first, second, err
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	if d <= 0 {
+		return nil
+	}
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func waitForWindow(ctx context.Context, opts Options) (uintptr, error) {

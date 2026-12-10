@@ -6,10 +6,60 @@ Every effect is an object in `effects`, for example `{"type": "snow", "amount": 
 
 Top-level options of `PromptpaperFX.start`: `image` (path to the picture), `focus` ([x, y] that stays in view when the picture is cropped to the screen), `crop` ([left, top, right, bottom] of the picture to use, to cut scanned borders), `background` (hex color), `seed` (number), `pixelated` (true for pixel art), `effects`, `layers`.
 
+## aurora
+
+Northern lights. mode add draws new curtains in a dark sky; mode animate brings an aurora already in the picture to life: its curtains wave and light runs along the rays. Draw the area around the aurora, not over mountains or trees.
+
+- `amount`: number, default 1, 0 to 3
+- `area`: area, default [0,0,1,0.45]: the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `color`: color, default "#5cffb0": lower edge
+- `color2`: color, default "#a070ff": upper part
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.05, 0 to 0.2: soft edge, fraction of the picture width
+- `mode`: choice, default "add", one of add|animate: add: draw an aurora; animate: move the one in the picture (color and color2 are not used)
+- `speed`: number, default 1, 0.1 to 4
+
+## bloom
+
+A soft glow around the brightest parts (lamps, the moon, magic, neon), gently breathing.
+
+- `amount`: number, default 0.6, 0 to 3
+- `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
+- `breathe`: number, default 0.3, 0 to 1
+- `radius`: number, default 1, 0.2 to 4
+- `threshold`: number, default 0.6, 0 to 0.95: how bright a part must be to glow
+
+## clock
+
+The time, and the date below it, over the picture: thin and calm by default, a pixel font for pixel art. The user can switch the date, seconds and the 12-hour format in Wallpaper Engine.
+
+- `amount`: number, default 0.9, 0 to 1: opacity
+- `color`: color, default "#ffffff"
+- `date`: bool, default true: weekday and date below the time, in the user's language
+- `font`: choice, default "light", one of light|regular|bold|serif|mono|pixel: pixel draws crisp square pixels, for pixel art
+- `seconds`: bool, default false
+- `shadow`: number, default 0.5, 0 to 1: soft shadow so it reads on any picture
+- `size`: number, default 1, 0.3 to 4: 1 = the time is 11 percent of the screen height
+- `twelve_hour`: bool, default false
+- `x`: number, default 0.5, 0 to 1: center of the text, fraction of the screen width
+- `y`: number, default 0.38, 0 to 1: middle of the time, fraction of the screen height; keep it off faces and the subject
+
+## cloud_shadows
+
+Shadows of passing clouds slide over the land.
+
+- `amount`: number, default 0.8, 0 to 2
+- `area`: area, default [0,0.45,1,1]: the land; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.05, 0 to 0.2: soft edge, fraction of the picture width
+- `scale`: number, default 1, 0.3 to 3
+- `speed`: number, default 1, 0.1 to 4
+
 ## drift
 
-Ken Burns: the image slowly zooms in and out around the focus point.
+The camera slowly zooms in and out around the focus point.
 
+- `amount`: number, default 1, 0 to 2
 - `period`: number, default 60, 10 to 600: seconds for one zoom in and out
 - `zoom`: number, default 0.06, 0 to 0.3: how far it zooms, 0.06 = 6 percent
 
@@ -18,7 +68,7 @@ Ken Burns: the image slowly zooms in and out around the focus point.
 Tiny specks of light floating slowly, for sunbeams and quiet interiors.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0,1,1]
+- `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#fff2d0"
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
@@ -28,7 +78,7 @@ Tiny specks of light floating slowly, for sunbeams and quiet interiors.
 Sparks rising and flickering out, for fires, forges and battle scenes.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0.3,1,1]
+- `area`: area, default [0,0.3,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#ff8a3d"
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
@@ -38,19 +88,49 @@ Sparks rising and flickering out, for fires, forges and battle scenes.
 Glowing points wandering and blinking, for night scenes and fantasy.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0.45,1,1]
+- `area`: area, default [0,0.45,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#f4e27c"
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
+
+## flow
+
+Makes part of the picture flow in place, like a cinemagraph: clouds drifting, waterfalls and rivers running, smoke and steam rising, a cape or hair streaming. Draw the area tightly around the thing that moves.
+
+- `amount`: number, default 1, 0 to 1
+- `angle`: number, default 0, -180 to 180: direction in degrees: 0 right, 90 down (waterfalls), 180 left, -90 up (smoke, steam)
+- `area`: area, default [0,0,1,0.45]: what flows; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `speed`: number, default 1, 0.05 to 6: 0.15 slow clouds, 1 river, 3 waterfall
 
 ## fog
 
 Layers of soft fog drifting sideways through an area.
 
 - `amount`: number, default 0.6, 0 to 2
-- `area`: area, default [0,0.45,1,1]
+- `area`: area, default [0,0.45,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#d7dee2"
 - `scale`: number, default 1, 0.3 to 3
+- `speed`: number, default 1, 0.1 to 4
+
+## glass_rain
+
+The screen becomes a rainy window: drops sit on the glass and run down, each one a tiny lens that shows the picture sharp and upside down, with the glass between them misted. Whole screen; pairs well with rain, a dim city or a cosy interior.
+
+- `amount`: number, default 1, 0 to 2
+- `mist`: number, default 0.6, 0 to 2: how blurred the picture is between the drops; 0 = clear glass
+- `size`: number, default 1, 0.4 to 2.5: drop size
+- `speed`: number, default 1, 0.1 to 4
+
+## haze
+
+The air shimmers over fire, deserts, hot roads, engines or magic.
+
+- `amount`: number, default 1, 0 to 3
+- `area`: area, default [0,0.5,1,1]: where the air is hot; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.03, 0 to 0.2: soft edge, fraction of the picture width
 - `speed`: number, default 1, 0.1 to 4
 
 ## leaves
@@ -58,30 +138,48 @@ Layers of soft fog drifting sideways through an area.
 Red, orange and yellow leaves tumbling down in the wind.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0,1,1]
+- `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 - `wind`: number, default 0.6, -2 to 2
 
 ## light_rays
 
-Soft god rays fanning out from a light source, slowly breathing.
+Volumetric light: beams stream from the bright parts of the picture around a light source (sun behind clouds or trees, the moon, a window), slowly shifting. Put x and y on the light source.
 
-- `aim_x`: number, default 0.5, -0.5 to 1.5: where the middle ray points, fraction of the screen width
-- `aim_y`: number, default 0.7, -0.5 to 1.5: where the middle ray points, fraction of the screen height
-- `amount`: number, default 0.6, 0 to 2
+- `amount`: number, default 0.8, 0 to 3
+- `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
 - `color`: color, default "#fff1c9"
-- `count`: number, default 7, 2 to 16
-- `length`: number, default 0.8, 0.1 to 2: how far the rays reach, as a fraction of the screen diagonal
+- `length`: number, default 0.6, 0.1 to 1: how far the rays reach, 1 = all the way from the source
+- `threshold`: number, default 0.55, 0 to 0.95: how bright a part must be to give rays; lower gives more
+- `x`: number, default 0.75, -0.5 to 1.5: the light source, fraction of the picture width
+- `y`: number, default 0.1, -0.5 to 1.5: the light source, fraction of the picture height
+
+## lightning
+
+A storm: the whole picture flashes now and then.
+
+- `amount`: number, default 1, 0 to 3
+- `color`: color, default "#dfe8ff"
+- `every`: number, default 12, 2 to 120: average seconds between strikes
+
+## lights
+
+Glowing lights at points of the picture: windows, lanterns, torches, candles, eyes, magic, a moon halo. flicker for fire, pulse for magic, blink for windows going on and off.
+
+- `amount`: number, default 1, 0 to 3
+- `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
+- `color`: color, default "#ffc56b"
+- `mode`: choice, default "flicker", one of flicker|pulse|blink|steady
+- `points`: points, default [[0.5,0.5]]: list of [x, y] or [x, y, size] in fractions of the picture
+- `size`: number, default 1, 0.1 to 10: radius, 1 = 3 percent of the picture height
 - `speed`: number, default 1, 0.1 to 4
-- `spread`: number, default 0.7, 0.1 to 2: width of the fan in radians
-- `x`: number, default 0.75, -0.5 to 1.5: light source, fraction of the screen width
-- `y`: number, default -0.1, -0.5 to 1.5: light source, fraction of the screen height
 
 ## parallax
 
-The image and layers shift a little with the mouse; layers with more depth move more.
+The picture and layers shift a little with the mouse; layers with more depth move more.
 
+- `amount`: number, default 1, 0 to 2
 - `strength`: number, default 0.015, 0 to 0.06: fraction of the screen width the image may move
 
 ## petals
@@ -89,7 +187,7 @@ The image and layers shift a little with the mouse; layers with more depth move 
 Cherry blossom petals tumbling down in the wind.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0,1,1]
+- `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#f6c4cf"
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
@@ -101,7 +199,7 @@ Slanted rain streaks at three depths.
 
 - `amount`: number, default 1, 0 to 4
 - `angle`: number, default 0.12, -0.8 to 0.8: slant, negative leans the other way
-- `area`: area, default [0,0,1,1]
+- `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#c3d0dc"
 - `size`: number, default 1, 0.3 to 3: streak length
 - `speed`: number, default 1, 0.1 to 4
@@ -111,7 +209,7 @@ Slanted rain streaks at three depths.
 Snowflakes at several depths, swaying in the wind.
 
 - `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0,1,1]
+- `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#ffffff"
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
@@ -119,13 +217,29 @@ Snowflakes at several depths, swaying in the wind.
 
 ## stars
 
-Twinkling stars in a dark sky area.
+Twinkling stars and shooting stars in the sky area. They only show where the picture is dark, and in the water when water reflects.
 
-- `amount`: number, default 1, 0 to 4
-- `area`: area, default [0,0,1,0.4]
+- `amount`: number, default 1, 0 to 4: density
+- `area`: area, default [0,0,1,0.45]: the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
 - `color`: color, default "#ffffff"
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.03, 0 to 0.2: soft edge, fraction of the picture width
+- `shooting`: number, default 2, 0 to 30: shooting stars per minute; 0 = none
 - `size`: number, default 1, 0.3 to 3
+- `trail`: number, default 1, 0.3 to 3: length of a shooting star
 - `twinkle`: number, default 1, 0 to 2
+
+## sway
+
+Moves part of the picture gently as if in wind: tree crowns, grass, reeds, hair, cloth, flags. The anchor side stays still (bottom for trees and grass, top for hanging hair or banners).
+
+- `amount`: number, default 1, 0 to 3
+- `anchor`: choice, default "bottom", one of bottom|top|left|right: the side that stays fixed
+- `area`: area, default [0,0.4,1,1]: what sways; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `speed`: number, default 1, 0.1 to 4
 
 ## tint
 
@@ -142,28 +256,48 @@ Darker edges, plus an optional darker left side so desktop icons stay readable.
 - `amount`: number, default 0.45, 0 to 1
 - `left`: number, default 0.2, 0 to 1: extra darkening of the left third
 
+## visualizer
+
+Bars that dance to the music playing on the computer (Wallpaper Engine's audio): a row of bars, a ring around a point, or a line. With no music they rest as a thin line of dots. Place it where the picture is calm, often along the bottom or around a moon or sun.
+
+- `amount`: number, default 0.85, 0 to 1: opacity
+- `color`: color, default "#ffffff"
+- `count`: number, default 48, 8 to 128: number of bars
+- `height`: number, default 0.12, 0.02 to 0.5: tallest bar, fraction of the screen height
+- `style`: choice, default "bars", one of bars|circle|line: bars: a row standing on y; circle: a ring of bars around (x, y); line: a glowing curve
+- `width`: number, default 0.5, 0.05 to 1: fraction of the screen width; for circle the ring's diameter
+- `x`: number, default 0.5, 0 to 1: center, fraction of the screen width
+- `y`: number, default 0.92, 0 to 1: the line the bars stand on, or the ring's center, fraction of the screen height
+
 ## water
 
-Ripples the water in the picture (lakes, seas, rivers). Set area to where the water is on screen; the edges blend softly.
+Ripples on water (lakes, seas, rivers, puddles) with glints of light; with reflect it mirrors what is above the waterline, so stars, the moon and lights shine in the water. Draw the area on the water only, not on boats, people or animals standing in it.
 
-- `area`: area, default [0,0.7,1,1]: where the water is on screen; the top is the far shore
-- `feather`: number, default 0.04, 0 to 0.3: width of the soft edge, fraction of the screen
+- `amount`: number, default 1, 0 to 4: ripple strength
+- `area`: area, default [0,0.7,1,1]: the water; its top is the waterline; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `color`: color, default "#ffffff": color of the glints
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.015, 0 to 0.2: soft edge, fraction of the picture width
+- `glints`: number, default 0.5, 0 to 3: sparkles of light on the waves
+- `mirror`: number, default 0.7, 0 to 1: strength of that reflection
+- `reflect`: bool, default false: mirror the picture above the waterline into the water; use it when the water does not already show a reflection (pixel art, flat colors)
 - `scale`: number, default 1, 0.3 to 3: wave length
 - `speed`: number, default 1, 0.1 to 4
-- `strength`: number, default 1, 0 to 4
 
 ## Layers
 
-A picture placed over the background, usually a PNG with transparency (a character, a cloud, a lantern, a logo). It can move. Each object in `layers` needs `image` (path); the rest is optional.
+A picture placed over the background, usually a PNG with transparency (a character, a cloud, an airship, a lantern). It can move and play frames. Each object in `layers` needs `image` (path); the rest is optional.
 
 - `depth`: number, default 0.3, 0 to 1: how much more than the background it follows the mouse
 - `flip`: bool, default false: mirror horizontally
-- `motion`: choice, default "none", one of none|bob|float|sway|drift: bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around
+- `fps`: number, default 10, 1 to 60: frames per second of that animation
+- `frames`: number, default 1, 1 to 64: the picture is a horizontal strip of this many animation frames (a turning propeller, a flickering torch)
+- `motion`: choice, default "none", one of none|bob|float|sway|drift|patrol: bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around; patrol: flies back and forth over range, turning around
 - `opacity`: number, default 1, 0 to 1
-- `range`: number, default 0.02, 0 to 0.5: size of the motion
+- `range`: number, default 0.02, 0 to 0.5: size of the motion, fraction of the picture (for patrol: how far it goes each way)
 - `speed`: number, default 1, -5 to 5: negative drifts to the left
-- `width`: number, default 0.3, 0.01 to 3: fraction of the screen width; height follows the picture
-- `x`: number, default 0.5, -0.5 to 1.5: center, fraction of the screen width
-- `y`: number, default 0.5, -0.5 to 1.5: center, fraction of the screen height
-- `z`: number, default 40, 0 to 100: drawing order: stars 5, light rays 20, layers 40, fog 50, particles 60, tint 80, vignette 90
+- `width`: number, default 0.3, 0.01 to 3: fraction of the picture width; height follows the picture
+- `x`: number, default 0.5, -0.5 to 1.5: center, fraction of the picture width
+- `y`: number, default 0.5, -0.5 to 1.5: center, fraction of the picture height
+- `z`: number, default 40, 0 to 100: drawing order among particles and layers: layers 40, fog 50, particles 60, tint 80, vignette 90; the picture and its picture effects are always below
 

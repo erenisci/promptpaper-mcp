@@ -2,60 +2,196 @@
   "effects": {
     "drift": {
       "title": "Slow zoom",
-      "summary": "Ken Burns: the image slowly zooms in and out around the focus point.",
+      "summary": "The camera slowly zooms in and out around the focus point.",
       "z": 0,
+      "max": 1,
       "options": {
-        "zoom": { "type": "number", "default": 0.06, "min": 0, "max": 0.3, "help": "how far it zooms, 0.06 = 6 percent" },
-        "period": { "type": "number", "default": 60, "min": 10, "max": 600, "help": "seconds for one zoom in and out" }
+        "zoom": {"type": "number", "default": 0.06, "min": 0, "max": 0.3, "help": "how far it zooms, 0.06 = 6 percent"},
+        "period": {"type": "number", "default": 60, "min": 10, "max": 600, "help": "seconds for one zoom in and out"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 2}
       }
     },
     "parallax": {
       "title": "Mouse parallax",
-      "summary": "The image and layers shift a little with the mouse; layers with more depth move more.",
+      "summary": "The picture and layers shift a little with the mouse; layers with more depth move more.",
       "z": 0,
+      "max": 1,
       "options": {
-        "strength": { "type": "number", "default": 0.015, "min": 0, "max": 0.06, "help": "fraction of the screen width the image may move" }
+        "strength": {"type": "number", "default": 0.015, "min": 0, "max": 0.06, "help": "fraction of the screen width the image may move"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 2}
+      }
+    },
+    "flow": {
+      "title": "Flow",
+      "summary": "Makes part of the picture flow in place, like a cinemagraph: clouds drifting, waterfalls and rivers running, smoke and steam rising, a cape or hair streaming. Draw the area tightly around the thing that moves.",
+      "z": 0,
+      "max": 4,
+      "options": {
+        "area": {"type": "area", "default": [0, 0, 1, 0.45], "help": "what flows; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "angle": {"type": "number", "default": 0, "min": -180, "max": 180, "help": "direction in degrees: 0 right, 90 down (waterfalls), 180 left, -90 up (smoke, steam)"},
+        "speed": {"type": "number", "default": 1, "min": 0.05, "max": 6, "help": "0.15 slow clouds, 1 river, 3 waterfall"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 1},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.02, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
+    "sway": {
+      "title": "Sway",
+      "summary": "Moves part of the picture gently as if in wind: tree crowns, grass, reeds, hair, cloth, flags. The anchor side stays still (bottom for trees and grass, top for hanging hair or banners).",
+      "z": 0,
+      "max": 2,
+      "options": {
+        "area": {"type": "area", "default": [0, 0.4, 1, 1], "help": "what sways; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "anchor": {"type": "choice", "default": "bottom", "choices": ["bottom", "top", "left", "right"], "help": "the side that stays fixed"},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.02, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
       }
     },
     "water": {
-      "title": "Water ripples",
-      "summary": "Ripples the water in the picture (lakes, seas, rivers). Set area to where the water is on screen; the edges blend softly.",
+      "title": "Water",
+      "summary": "Ripples on water (lakes, seas, rivers, puddles) with glints of light; with reflect it mirrors what is above the waterline, so stars, the moon and lights shine in the water. Draw the area on the water only, not on boats, people or animals standing in it.",
       "z": 0,
+      "max": 1,
       "options": {
-        "area": { "type": "area", "default": [0, 0.7, 1, 1], "help": "where the water is on screen; the top is the far shore" },
-        "feather": { "type": "number", "default": 0.04, "min": 0, "max": 0.3, "help": "width of the soft edge, fraction of the screen" },
-        "strength": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "scale": { "type": "number", "default": 1, "min": 0.3, "max": 3, "help": "wave length" },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 }
+        "area": {"type": "area", "default": [0, 0.7, 1, 1], "help": "the water; its top is the waterline; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4, "help": "ripple strength"},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "scale": {"type": "number", "default": 1, "min": 0.3, "max": 3, "help": "wave length"},
+        "reflect": {"type": "bool", "default": false, "help": "mirror the picture above the waterline into the water; use it when the water does not already show a reflection (pixel art, flat colors)"},
+        "mirror": {"type": "number", "default": 0.7, "min": 0, "max": 1, "help": "strength of that reflection"},
+        "glints": {"type": "number", "default": 0.5, "min": 0, "max": 3, "help": "sparkles of light on the waves"},
+        "color": {"type": "color", "default": "#ffffff", "help": "color of the glints"},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.015, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
       }
     },
     "stars": {
       "title": "Stars",
-      "summary": "Twinkling stars in a dark sky area.",
-      "z": 5,
+      "summary": "Twinkling stars and shooting stars in the sky area. They only show where the picture is dark, and in the water when water reflects.",
+      "z": 0,
+      "max": 1,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "twinkle": { "type": "number", "default": 1, "min": 0, "max": 2 },
-        "color": { "type": "color", "default": "#ffffff" },
-        "area": { "type": "area", "default": [0, 0, 1, 0.4] }
+        "area": {"type": "area", "default": [0, 0, 1, 0.45], "help": "the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4, "help": "density"},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "twinkle": {"type": "number", "default": 1, "min": 0, "max": 2},
+        "shooting": {"type": "number", "default": 2, "min": 0, "max": 30, "help": "shooting stars per minute; 0 = none"},
+        "trail": {"type": "number", "default": 1, "min": 0.3, "max": 3, "help": "length of a shooting star"},
+        "color": {"type": "color", "default": "#ffffff"},
+        "audio": {"type": "number", "default": 0, "min": 0, "max": 2, "help": "how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.03, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
+    "lights": {
+      "title": "Lights",
+      "summary": "Glowing lights at points of the picture: windows, lanterns, torches, candles, eyes, magic, a moon halo. flicker for fire, pulse for magic, blink for windows going on and off.",
+      "z": 0,
+      "max": 2,
+      "options": {
+        "points": {"type": "points", "default": [[0.5, 0.5]], "help": "list of [x, y] or [x, y, size] in fractions of the picture"},
+        "mode": {"type": "choice", "default": "flicker", "choices": ["flicker", "pulse", "blink", "steady"]},
+        "color": {"type": "color", "default": "#ffc56b"},
+        "size": {"type": "number", "default": 1, "min": 0.1, "max": 10, "help": "radius, 1 = 3 percent of the picture height"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "audio": {"type": "number", "default": 0, "min": 0, "max": 2, "help": "how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}
       }
     },
     "light_rays": {
       "title": "Light rays",
-      "summary": "Soft god rays fanning out from a light source, slowly breathing.",
-      "z": 20,
+      "summary": "Volumetric light: beams stream from the bright parts of the picture around a light source (sun behind clouds or trees, the moon, a window), slowly shifting. Put x and y on the light source.",
+      "z": 0,
+      "max": 1,
       "options": {
-        "x": { "type": "number", "default": 0.75, "min": -0.5, "max": 1.5, "help": "light source, fraction of the screen width" },
-        "y": { "type": "number", "default": -0.1, "min": -0.5, "max": 1.5, "help": "light source, fraction of the screen height" },
-        "aim_x": { "type": "number", "default": 0.5, "min": -0.5, "max": 1.5, "help": "where the middle ray points, fraction of the screen width" },
-        "aim_y": { "type": "number", "default": 0.7, "min": -0.5, "max": 1.5, "help": "where the middle ray points, fraction of the screen height" },
-        "length": { "type": "number", "default": 0.8, "min": 0.1, "max": 2, "help": "how far the rays reach, as a fraction of the screen diagonal" },
-        "amount": { "type": "number", "default": 0.6, "min": 0, "max": 2 },
-        "spread": { "type": "number", "default": 0.7, "min": 0.1, "max": 2, "help": "width of the fan in radians" },
-        "count": { "type": "number", "default": 7, "min": 2, "max": 16 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "color": { "type": "color", "default": "#fff1c9" }
+        "x": {"type": "number", "default": 0.75, "min": -0.5, "max": 1.5, "help": "the light source, fraction of the picture width"},
+        "y": {"type": "number", "default": 0.1, "min": -0.5, "max": 1.5, "help": "the light source, fraction of the picture height"},
+        "amount": {"type": "number", "default": 0.8, "min": 0, "max": 3},
+        "threshold": {"type": "number", "default": 0.55, "min": 0, "max": 0.95, "help": "how bright a part must be to give rays; lower gives more"},
+        "length": {"type": "number", "default": 0.6, "min": 0.1, "max": 1, "help": "how far the rays reach, 1 = all the way from the source"},
+        "color": {"type": "color", "default": "#fff1c9"},
+        "audio": {"type": "number", "default": 0, "min": 0, "max": 2, "help": "how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}
+      }
+    },
+    "bloom": {
+      "title": "Bloom",
+      "summary": "A soft glow around the brightest parts (lamps, the moon, magic, neon), gently breathing.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "amount": {"type": "number", "default": 0.6, "min": 0, "max": 3},
+        "threshold": {"type": "number", "default": 0.6, "min": 0, "max": 0.95, "help": "how bright a part must be to glow"},
+        "radius": {"type": "number", "default": 1, "min": 0.2, "max": 4},
+        "breathe": {"type": "number", "default": 0.3, "min": 0, "max": 1},
+        "audio": {"type": "number", "default": 0, "min": 0, "max": 2, "help": "how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}
+      }
+    },
+    "haze": {
+      "title": "Heat haze",
+      "summary": "The air shimmers over fire, deserts, hot roads, engines or magic.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "area": {"type": "area", "default": [0, 0.5, 1, 1], "help": "where the air is hot; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.03, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
+    "aurora": {
+      "title": "Aurora",
+      "summary": "Northern lights. mode add draws new curtains in a dark sky; mode animate brings an aurora already in the picture to life: its curtains wave and light runs along the rays. Draw the area around the aurora, not over mountains or trees.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "area": {"type": "area", "default": [0, 0, 1, 0.45], "help": "the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "color": {"type": "color", "default": "#5cffb0", "help": "lower edge"},
+        "color2": {"type": "color", "default": "#a070ff", "help": "upper part"},
+        "mode": {"type": "choice", "default": "add", "choices": ["add", "animate"], "help": "add: draw an aurora; animate: move the one in the picture (color and color2 are not used)"},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.05, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
+    "cloud_shadows": {
+      "title": "Cloud shadows",
+      "summary": "Shadows of passing clouds slide over the land.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "area": {"type": "area", "default": [0, 0.45, 1, 1], "help": "the land; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 0.8, "min": 0, "max": 2},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "scale": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.05, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
+    "lightning": {
+      "title": "Lightning",
+      "summary": "A storm: the whole picture flashes now and then.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "every": {"type": "number", "default": 12, "min": 2, "max": 120, "help": "average seconds between strikes"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "color": {"type": "color", "default": "#dfe8ff"}
+      }
+    },
+    "glass_rain": {
+      "title": "Rain on glass",
+      "summary": "The screen becomes a rainy window: drops sit on the glass and run down, each one a tiny lens that shows the picture sharp and upside down, with the glass between them misted. Whole screen; pairs well with rain, a dim city or a cosy interior.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 2},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.4, "max": 2.5, "help": "drop size"},
+        "mist": {"type": "number", "default": 0.6, "min": 0, "max": 2, "help": "how blurred the picture is between the drops; 0 = clear glass"}
       }
     },
     "fog": {
@@ -63,11 +199,11 @@
       "summary": "Layers of soft fog drifting sideways through an area.",
       "z": 50,
       "options": {
-        "amount": { "type": "number", "default": 0.6, "min": 0, "max": 2 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "scale": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "color": { "type": "color", "default": "#d7dee2" },
-        "area": { "type": "area", "default": [0, 0.45, 1, 1] }
+        "amount": {"type": "number", "default": 0.6, "min": 0, "max": 2},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "scale": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "color": {"type": "color", "default": "#d7dee2"},
+        "area": {"type": "area", "default": [0, 0.45, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "snow": {
@@ -75,12 +211,12 @@
       "summary": "Snowflakes at several depths, swaying in the wind.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "wind": { "type": "number", "default": 0.2, "min": -2, "max": 2 },
-        "color": { "type": "color", "default": "#ffffff" },
-        "area": { "type": "area", "default": [0, 0, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "wind": {"type": "number", "default": 0.2, "min": -2, "max": 2},
+        "color": {"type": "color", "default": "#ffffff"},
+        "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "rain": {
@@ -88,12 +224,12 @@
       "summary": "Slanted rain streaks at three depths.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3, "help": "streak length" },
-        "angle": { "type": "number", "default": 0.12, "min": -0.8, "max": 0.8, "help": "slant, negative leans the other way" },
-        "color": { "type": "color", "default": "#c3d0dc" },
-        "area": { "type": "area", "default": [0, 0, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3, "help": "streak length"},
+        "angle": {"type": "number", "default": 0.12, "min": -0.8, "max": 0.8, "help": "slant, negative leans the other way"},
+        "color": {"type": "color", "default": "#c3d0dc"},
+        "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "petals": {
@@ -101,12 +237,12 @@
       "summary": "Cherry blossom petals tumbling down in the wind.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "wind": { "type": "number", "default": 0.4, "min": -2, "max": 2 },
-        "color": { "type": "color", "default": "#f6c4cf" },
-        "area": { "type": "area", "default": [0, 0, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "wind": {"type": "number", "default": 0.4, "min": -2, "max": 2},
+        "color": {"type": "color", "default": "#f6c4cf"},
+        "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "leaves": {
@@ -114,11 +250,11 @@
       "summary": "Red, orange and yellow leaves tumbling down in the wind.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "wind": { "type": "number", "default": 0.6, "min": -2, "max": 2 },
-        "area": { "type": "area", "default": [0, 0, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "wind": {"type": "number", "default": 0.6, "min": -2, "max": 2},
+        "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "fireflies": {
@@ -126,11 +262,11 @@
       "summary": "Glowing points wandering and blinking, for night scenes and fantasy.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "color": { "type": "color", "default": "#f4e27c" },
-        "area": { "type": "area", "default": [0, 0.45, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "color": {"type": "color", "default": "#f4e27c"},
+        "area": {"type": "area", "default": [0, 0.45, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "embers": {
@@ -138,11 +274,11 @@
       "summary": "Sparks rising and flickering out, for fires, forges and battle scenes.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "color": { "type": "color", "default": "#ff8a3d" },
-        "area": { "type": "area", "default": [0, 0.3, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "color": {"type": "color", "default": "#ff8a3d"},
+        "area": {"type": "area", "default": [0, 0.3, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
     "dust": {
@@ -150,11 +286,47 @@
       "summary": "Tiny specks of light floating slowly, for sunbeams and quiet interiors.",
       "z": 60,
       "options": {
-        "amount": { "type": "number", "default": 1, "min": 0, "max": 4 },
-        "speed": { "type": "number", "default": 1, "min": 0.1, "max": 4 },
-        "size": { "type": "number", "default": 1, "min": 0.3, "max": 3 },
-        "color": { "type": "color", "default": "#fff2d0" },
-        "area": { "type": "area", "default": [0, 0, 1, 1] }
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 4},
+        "speed": {"type": "number", "default": 1, "min": 0.1, "max": 4},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 3},
+        "color": {"type": "color", "default": "#fff2d0"},
+        "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
+      }
+    },
+    "visualizer": {
+      "title": "Music visualizer",
+      "summary": "Bars that dance to the music playing on the computer (Wallpaper Engine's audio): a row of bars, a ring around a point, or a line. With no music they rest as a thin line of dots. Place it where the picture is calm, often along the bottom or around a moon or sun.",
+      "z": 84,
+      "max": 2,
+      "audio": true,
+      "options": {
+        "style": {"type": "choice", "default": "bars", "choices": ["bars", "circle", "line"], "help": "bars: a row standing on y; circle: a ring of bars around (x, y); line: a glowing curve"},
+        "x": {"type": "number", "default": 0.5, "min": 0, "max": 1, "help": "center, fraction of the screen width"},
+        "y": {"type": "number", "default": 0.92, "min": 0, "max": 1, "help": "the line the bars stand on, or the ring's center, fraction of the screen height"},
+        "width": {"type": "number", "default": 0.5, "min": 0.05, "max": 1, "help": "fraction of the screen width; for circle the ring's diameter"},
+        "height": {"type": "number", "default": 0.12, "min": 0.02, "max": 0.5, "help": "tallest bar, fraction of the screen height"},
+        "count": {"type": "number", "default": 48, "min": 8, "max": 128, "help": "number of bars"},
+        "color": {"type": "color", "default": "#ffffff"},
+        "amount": {"type": "number", "default": 0.85, "min": 0, "max": 1, "help": "opacity"}
+      }
+    },
+    "clock": {
+      "title": "Clock",
+      "summary": "The time, and the date below it, over the picture: thin and calm by default, a pixel font for pixel art. The user can switch the date, seconds and the 12-hour format in Wallpaper Engine.",
+      "z": 85,
+      "max": 1,
+      "user": ["date", "seconds", "twelve_hour"],
+      "options": {
+        "amount": {"type": "number", "default": 0.9, "min": 0, "max": 1, "help": "opacity"},
+        "x": {"type": "number", "default": 0.5, "min": 0, "max": 1, "help": "center of the text, fraction of the screen width"},
+        "y": {"type": "number", "default": 0.38, "min": 0, "max": 1, "help": "middle of the time, fraction of the screen height; keep it off faces and the subject"},
+        "size": {"type": "number", "default": 1, "min": 0.3, "max": 4, "help": "1 = the time is 11 percent of the screen height"},
+        "color": {"type": "color", "default": "#ffffff"},
+        "font": {"type": "choice", "default": "light", "choices": ["light", "regular", "bold", "serif", "mono", "pixel"], "help": "pixel draws crisp square pixels, for pixel art"},
+        "date": {"type": "bool", "default": true, "label": "date", "help": "weekday and date below the time, in the user's language"},
+        "seconds": {"type": "bool", "default": false, "label": "seconds"},
+        "twelve_hour": {"type": "bool", "default": false, "label": "12-hour"},
+        "shadow": {"type": "number", "default": 0.5, "min": 0, "max": 1, "help": "soft shadow so it reads on any picture"}
       }
     },
     "tint": {
@@ -162,9 +334,9 @@
       "summary": "A soft color wash over everything, optionally breathing slowly.",
       "z": 80,
       "options": {
-        "color": { "type": "color", "default": "#ffb36b" },
-        "amount": { "type": "number", "default": 0.15, "min": 0, "max": 1 },
-        "breathe": { "type": "number", "default": 0, "min": 0, "max": 1, "help": "how much the strength rises and falls over about 40 seconds" }
+        "color": {"type": "color", "default": "#ffb36b"},
+        "amount": {"type": "number", "default": 0.15, "min": 0, "max": 1},
+        "breathe": {"type": "number", "default": 0, "min": 0, "max": 1, "help": "how much the strength rises and falls over about 40 seconds"}
       }
     },
     "vignette": {
@@ -172,24 +344,26 @@
       "summary": "Darker edges, plus an optional darker left side so desktop icons stay readable.",
       "z": 90,
       "options": {
-        "amount": { "type": "number", "default": 0.45, "min": 0, "max": 1 },
-        "left": { "type": "number", "default": 0.2, "min": 0, "max": 1, "help": "extra darkening of the left third" }
+        "amount": {"type": "number", "default": 0.45, "min": 0, "max": 1},
+        "left": {"type": "number", "default": 0.2, "min": 0, "max": 1, "help": "extra darkening of the left third"}
       }
     }
   },
   "layer": {
-    "summary": "A picture placed over the background, usually a PNG with transparency (a character, a cloud, a lantern, a logo). It can move.",
+    "summary": "A picture placed over the background, usually a PNG with transparency (a character, a cloud, an airship, a lantern). It can move and play frames.",
     "options": {
-      "x": { "type": "number", "default": 0.5, "min": -0.5, "max": 1.5, "help": "center, fraction of the screen width" },
-      "y": { "type": "number", "default": 0.5, "min": -0.5, "max": 1.5, "help": "center, fraction of the screen height" },
-      "width": { "type": "number", "default": 0.3, "min": 0.01, "max": 3, "help": "fraction of the screen width; height follows the picture" },
-      "motion": { "type": "choice", "default": "none", "choices": ["none", "bob", "float", "sway", "drift"], "help": "bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around" },
-      "speed": { "type": "number", "default": 1, "min": -5, "max": 5, "help": "negative drifts to the left" },
-      "range": { "type": "number", "default": 0.02, "min": 0, "max": 0.5, "help": "size of the motion" },
-      "depth": { "type": "number", "default": 0.3, "min": 0, "max": 1, "help": "how much more than the background it follows the mouse" },
-      "opacity": { "type": "number", "default": 1, "min": 0, "max": 1 },
-      "flip": { "type": "bool", "default": false, "help": "mirror horizontally" },
-      "z": { "type": "number", "default": 40, "min": 0, "max": 100, "help": "drawing order: stars 5, light rays 20, layers 40, fog 50, particles 60, tint 80, vignette 90" }
+      "x": {"type": "number", "default": 0.5, "min": -0.5, "max": 1.5, "help": "center, fraction of the picture width"},
+      "y": {"type": "number", "default": 0.5, "min": -0.5, "max": 1.5, "help": "center, fraction of the picture height"},
+      "width": {"type": "number", "default": 0.3, "min": 0.01, "max": 3, "help": "fraction of the picture width; height follows the picture"},
+      "motion": {"type": "choice", "default": "none", "choices": ["none", "bob", "float", "sway", "drift", "patrol"], "help": "bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around; patrol: flies back and forth over range, turning around"},
+      "speed": {"type": "number", "default": 1, "min": -5, "max": 5, "help": "negative drifts to the left"},
+      "range": {"type": "number", "default": 0.02, "min": 0, "max": 0.5, "help": "size of the motion, fraction of the picture (for patrol: how far it goes each way)"},
+      "depth": {"type": "number", "default": 0.3, "min": 0, "max": 1, "help": "how much more than the background it follows the mouse"},
+      "opacity": {"type": "number", "default": 1, "min": 0, "max": 1},
+      "flip": {"type": "bool", "default": false, "help": "mirror horizontally"},
+      "z": {"type": "number", "default": 40, "min": 0, "max": 100, "help": "drawing order among particles and layers: layers 40, fog 50, particles 60, tint 80, vignette 90; the picture and its picture effects are always below"},
+      "frames": {"type": "number", "default": 1, "min": 1, "max": 64, "help": "the picture is a horizontal strip of this many animation frames (a turning propeller, a flickering torch)"},
+      "fps": {"type": "number", "default": 10, "min": 1, "max": 60, "help": "frames per second of that animation"}
     }
   }
 }

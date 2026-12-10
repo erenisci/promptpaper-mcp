@@ -5,7 +5,7 @@
 Suminagashi, the Japanese art of floating ink, as a living wallpaper. Ink drops land on still water and push everything already there outward with the exact area-preserving marbling map; a slow, divergence-free current folds the rings into bands. The left third stays quiet for desktop icons.
 
 - Library: p5.js (bundled, works offline)
-- Properties: speed, seconds between drops, composition seed
+- Properties: speed, colors (eight palettes: dusk, indigo, ocean, sakura, ember, jade, aurora, mono), how often the accent color appears, seconds between drops, composition seed
 - Cost at 1920x1080: about 3 ms per frame at 30 fps (median), 5 ms at the 95th percentile
 
 Built with Promptpaper using the `algorithmic-art` and `frontend-design` skills: concept first, then four capture-and-critique rounds (see the commit history).

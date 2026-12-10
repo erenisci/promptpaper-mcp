@@ -2,16 +2,30 @@
 
 Hand-tuned wallpapers that show what Promptpaper can build. Each one is also a regression test: the end-to-end test creates every example in Wallpaper Engine, captures it and fails if a frame comes out blank.
 
+Grouped like Wallpaper Engine's Workshop tags.
+
+**Game**
+
 | Example | What it shows |
 | --- | --- |
-| [floating-ink](floating-ink) | Generative p5.js art with exact marbling math, user properties, left-side calm zone |
-| [resonance](resonance) | Audio reactive without a library: onset detection, smoothed bands, a calm state for silence |
+| [pixel-castle](pixel-castle) | `animate_image` on 4K pixel art: everything on the art's own pixel grid, a lake that mirrors the castle and shooting stars, blinking windows, a waving flag, an animated airship, a pixel clock |
+
+**Landscape**
+
+| Example | What it shows |
+| --- | --- |
+| [sierra-light](sierra-light) | `animate_image` on a Bierstadt painting: clouds, three waterfalls, a lake around still deer, trees and grass, light rays |
+| [northern-lights](northern-lights) | `animate_image` on a 6K photograph: the aurora in the photo comes alive over a lit fishing village, the harbour reflections tremble, a clock in the sky |
+| [kirkjufell](kirkjufell) | `animate_image` on a 5K photograph: aurora over the mountain, two waterfalls and a stream, spray over the pool |
+| [rainy-night](rainy-night) | `animate_image` on a 7K photograph: rain on the window glass, ripples on a wet street, a music visualizer |
+| [resonance](resonance) | Audio reactive without a library: a sunset sea with islands, a boat and birds; music arrives as ripples |
 | [contours](contours) | three.js and shaders: noise terrain, map contour lines, fog, a GPU budget on integrated graphics |
-| [rain-at-shono](rain-at-shono) | `animate_image` on a Hiroshige print: rain at the printed angle, mist, a cropped scan border |
-| [snow-at-kambara](snow-at-kambara) | `animate_image`: snow in three depths, fog colored like the paper |
-| [sierra-light](sierra-light) | `animate_image` on a Bierstadt painting: light rays, glowing dust, a rippling lake |
-| [moonlit-ruins](moonlit-ruins) | `animate_image` on Thomas Cole: fireflies in the ruins, moonlight on water, a night tint |
-| [pixel-castle](pixel-castle) | `animate_image` with transparent PNG layers: drifting clouds and an airship over pixel art |
+
+**Abstract**
+
+| Example | What it shows |
+| --- | --- |
+| [floating-ink](floating-ink) | Generative p5.js art with exact marbling math, eight palettes, a left-side calm zone |
 
 ## Adding an example
 
@@ -23,4 +37,4 @@ Hand-tuned wallpapers that show what Promptpaper can build. Each one is also a r
 2. Run `go test -tags e2e -count=1 -v ./cmd/promptpaper` and look at `out/e2e/examples/<name>.png`.
 3. Copy that capture to `examples/<name>/preview.jpg` (or keep the one the test saves in the project) and open a pull request.
 
-Examples must be original work (or pictures that are public domain or CC0, credited in the README), run offline and stay calm enough to live behind other windows all day.
+Pictures must be at least 3840 pixels wide (pixel art: drawn small and saved scaled up to 3840x2160). Examples must be original work or pictures under a free license (public domain, CC0, CC BY, CC BY-SA), credited in `credit` and the README, run offline and stay calm enough to live behind other windows all day.

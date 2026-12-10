@@ -1,11 +1,88 @@
 {
   "title": "Floating Ink",
-  "description": "Suminagashi marbling: ink dropped on slow water, folded by a quiet current.",
+  "description": "Suminagashi marbling: ink dropped on slow water, folded by a quiet current. Eight palettes, from dusk violet and ocean teal to sakura and ember.",
   "libraries": ["p5"],
   "tags": ["Abstract", "Relaxing"],
   "properties": {
-    "speed": { "order": 0, "text": "Speed", "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true },
-    "interval": { "order": 2, "text": "Seconds between drops", "type": "slider", "value": 6, "min": 2, "max": 20, "step": 1, "fraction": false },
-    "seed": { "order": 3, "text": "Composition seed", "type": "slider", "value": 7, "min": 1, "max": 999, "step": 1, "fraction": false }
+    "speed": {
+      "order": 0,
+      "text": "Speed",
+      "type": "slider",
+      "value": 1,
+      "min": 0.1,
+      "max": 3,
+      "step": 0.1,
+      "fraction": true
+    },
+    "palette": {
+      "order": 1,
+      "text": "Colors",
+      "type": "combo",
+      "value": "dusk",
+      "options": [
+        {
+          "label": "Dusk",
+          "value": "dusk"
+        },
+        {
+          "label": "Indigo",
+          "value": "indigo"
+        },
+        {
+          "label": "Ocean",
+          "value": "ocean"
+        },
+        {
+          "label": "Sakura",
+          "value": "sakura"
+        },
+        {
+          "label": "Ember",
+          "value": "ember"
+        },
+        {
+          "label": "Jade",
+          "value": "jade"
+        },
+        {
+          "label": "Aurora",
+          "value": "aurora"
+        },
+        {
+          "label": "Mono",
+          "value": "mono"
+        }
+      ]
+    },
+    "interval": {
+      "order": 2,
+      "text": "Seconds between drops",
+      "type": "slider",
+      "value": 6,
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "fraction": false
+    },
+    "seed": {
+      "order": 3,
+      "text": "Composition seed",
+      "type": "slider",
+      "value": 7,
+      "min": 1,
+      "max": 999,
+      "step": 1,
+      "fraction": false
+    },
+    "accent": {
+      "order": 4,
+      "text": "Accent drops",
+      "type": "slider",
+      "value": 0.07,
+      "min": 0,
+      "max": 0.5,
+      "step": 0.01,
+      "fraction": true
+    }
   }
 }

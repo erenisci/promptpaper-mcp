@@ -8,8 +8,8 @@ import (
 )
 
 // Window is not available outside Windows.
-func Window(ctx context.Context, opts Options) (*image.RGBA, error) {
-	return nil, ErrUnsupported
+func Window(ctx context.Context, opts Options) (*image.RGBA, *image.RGBA, error) {
+	return nil, nil, ErrUnsupported
 }
 
 // IsOpen always reports false outside Windows.

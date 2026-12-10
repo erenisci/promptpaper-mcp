@@ -1,7 +1,9 @@
 // Promptpaper FX (MIT). Generated: catalog followed by the engine.
-window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary":"Ken Burns: the image slowly zooms in and out around the focus point.","z":0,"options":{"zoom":{"type":"number","default":0.06,"min":0,"max":0.3,"help":"how far it zooms, 0.06 = 6 percent"},"period":{"type":"number","default":60,"min":10,"max":600,"help":"seconds for one zoom in and out"}}},"parallax":{"title":"Mouse parallax","summary":"The image and layers shift a little with the mouse; layers with more depth move more.","z":0,"options":{"strength":{"type":"number","default":0.015,"min":0,"max":0.06,"help":"fraction of the screen width the image may move"}}},"water":{"title":"Water ripples","summary":"Ripples the water in the picture (lakes, seas, rivers). Set area to where the water is on screen; the edges blend softly.","z":0,"options":{"area":{"type":"area","default":[0,0.7,1,1],"help":"where the water is on screen; the top is the far shore"},"feather":{"type":"number","default":0.04,"min":0,"max":0.3,"help":"width of the soft edge, fraction of the screen"},"strength":{"type":"number","default":1,"min":0,"max":4},"scale":{"type":"number","default":1,"min":0.3,"max":3,"help":"wave length"},"speed":{"type":"number","default":1,"min":0.1,"max":4}}},"stars":{"title":"Stars","summary":"Twinkling stars in a dark sky area.","z":5,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"twinkle":{"type":"number","default":1,"min":0,"max":2},"color":{"type":"color","default":"#ffffff"},"area":{"type":"area","default":[0,0,1,0.4]}}},"light_rays":{"title":"Light rays","summary":"Soft god rays fanning out from a light source, slowly breathing.","z":20,"options":{"x":{"type":"number","default":0.75,"min":-0.5,"max":1.5,"help":"light source, fraction of the screen width"},"y":{"type":"number","default":-0.1,"min":-0.5,"max":1.5,"help":"light source, fraction of the screen height"},"aim_x":{"type":"number","default":0.5,"min":-0.5,"max":1.5,"help":"where the middle ray points, fraction of the screen width"},"aim_y":{"type":"number","default":0.7,"min":-0.5,"max":1.5,"help":"where the middle ray points, fraction of the screen height"},"length":{"type":"number","default":0.8,"min":0.1,"max":2,"help":"how far the rays reach, as a fraction of the screen diagonal"},"amount":{"type":"number","default":0.6,"min":0,"max":2},"spread":{"type":"number","default":0.7,"min":0.1,"max":2,"help":"width of the fan in radians"},"count":{"type":"number","default":7,"min":2,"max":16},"speed":{"type":"number","default":1,"min":0.1,"max":4},"color":{"type":"color","default":"#fff1c9"}}},"fog":{"title":"Fog","summary":"Layers of soft fog drifting sideways through an area.","z":50,"options":{"amount":{"type":"number","default":0.6,"min":0,"max":2},"speed":{"type":"number","default":1,"min":0.1,"max":4},"scale":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#d7dee2"},"area":{"type":"area","default":[0,0.45,1,1]}}},"snow":{"title":"Snow","summary":"Snowflakes at several depths, swaying in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.2,"min":-2,"max":2},"color":{"type":"color","default":"#ffffff"},"area":{"type":"area","default":[0,0,1,1]}}},"rain":{"title":"Rain","summary":"Slanted rain streaks at three depths.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3,"help":"streak length"},"angle":{"type":"number","default":0.12,"min":-0.8,"max":0.8,"help":"slant, negative leans the other way"},"color":{"type":"color","default":"#c3d0dc"},"area":{"type":"area","default":[0,0,1,1]}}},"petals":{"title":"Petals","summary":"Cherry blossom petals tumbling down in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.4,"min":-2,"max":2},"color":{"type":"color","default":"#f6c4cf"},"area":{"type":"area","default":[0,0,1,1]}}},"leaves":{"title":"Autumn leaves","summary":"Red, orange and yellow leaves tumbling down in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.6,"min":-2,"max":2},"area":{"type":"area","default":[0,0,1,1]}}},"fireflies":{"title":"Fireflies","summary":"Glowing points wandering and blinking, for night scenes and fantasy.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#f4e27c"},"area":{"type":"area","default":[0,0.45,1,1]}}},"embers":{"title":"Embers","summary":"Sparks rising and flickering out, for fires, forges and battle scenes.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#ff8a3d"},"area":{"type":"area","default":[0,0.3,1,1]}}},"dust":{"title":"Dust motes","summary":"Tiny specks of light floating slowly, for sunbeams and quiet interiors.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#fff2d0"},"area":{"type":"area","default":[0,0,1,1]}}},"tint":{"title":"Color grade","summary":"A soft color wash over everything, optionally breathing slowly.","z":80,"options":{"color":{"type":"color","default":"#ffb36b"},"amount":{"type":"number","default":0.15,"min":0,"max":1},"breathe":{"type":"number","default":0,"min":0,"max":1,"help":"how much the strength rises and falls over about 40 seconds"}}},"vignette":{"title":"Vignette","summary":"Darker edges, plus an optional darker left side so desktop icons stay readable.","z":90,"options":{"amount":{"type":"number","default":0.45,"min":0,"max":1},"left":{"type":"number","default":0.2,"min":0,"max":1,"help":"extra darkening of the left third"}}}},"layer":{"summary":"A picture placed over the background, usually a PNG with transparency (a character, a cloud, a lantern, a logo). It can move.","options":{"x":{"type":"number","default":0.5,"min":-0.5,"max":1.5,"help":"center, fraction of the screen width"},"y":{"type":"number","default":0.5,"min":-0.5,"max":1.5,"help":"center, fraction of the screen height"},"width":{"type":"number","default":0.3,"min":0.01,"max":3,"help":"fraction of the screen width; height follows the picture"},"motion":{"type":"choice","default":"none","choices":["none","bob","float","sway","drift"],"help":"bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around"},"speed":{"type":"number","default":1,"min":-5,"max":5,"help":"negative drifts to the left"},"range":{"type":"number","default":0.02,"min":0,"max":0.5,"help":"size of the motion"},"depth":{"type":"number","default":0.3,"min":0,"max":1,"help":"how much more than the background it follows the mouse"},"opacity":{"type":"number","default":1,"min":0,"max":1},"flip":{"type":"bool","default":false,"help":"mirror horizontally"},"z":{"type":"number","default":40,"min":0,"max":100,"help":"drawing order: stars 5, light rays 20, layers 40, fog 50, particles 60, tint 80, vignette 90"}}}};
+window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary":"The camera slowly zooms in and out around the focus point.","z":0,"max":1,"options":{"zoom":{"type":"number","default":0.06,"min":0,"max":0.3,"help":"how far it zooms, 0.06 = 6 percent"},"period":{"type":"number","default":60,"min":10,"max":600,"help":"seconds for one zoom in and out"},"amount":{"type":"number","default":1,"min":0,"max":2}}},"parallax":{"title":"Mouse parallax","summary":"The picture and layers shift a little with the mouse; layers with more depth move more.","z":0,"max":1,"options":{"strength":{"type":"number","default":0.015,"min":0,"max":0.06,"help":"fraction of the screen width the image may move"},"amount":{"type":"number","default":1,"min":0,"max":2}}},"flow":{"title":"Flow","summary":"Makes part of the picture flow in place, like a cinemagraph: clouds drifting, waterfalls and rivers running, smoke and steam rising, a cape or hair streaming. Draw the area tightly around the thing that moves.","z":0,"max":4,"options":{"area":{"type":"area","default":[0,0,1,0.45],"help":"what flows; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"angle":{"type":"number","default":0,"min":-180,"max":180,"help":"direction in degrees: 0 right, 90 down (waterfalls), 180 left, -90 up (smoke, steam)"},"speed":{"type":"number","default":1,"min":0.05,"max":6,"help":"0.15 slow clouds, 1 river, 3 waterfall"},"amount":{"type":"number","default":1,"min":0,"max":1},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.02,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"sway":{"title":"Sway","summary":"Moves part of the picture gently as if in wind: tree crowns, grass, reeds, hair, cloth, flags. The anchor side stays still (bottom for trees and grass, top for hanging hair or banners).","z":0,"max":2,"options":{"area":{"type":"area","default":[0,0.4,1,1],"help":"what sways; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":1,"min":0,"max":3},"speed":{"type":"number","default":1,"min":0.1,"max":4},"anchor":{"type":"choice","default":"bottom","choices":["bottom","top","left","right"],"help":"the side that stays fixed"},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.02,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"water":{"title":"Water","summary":"Ripples on water (lakes, seas, rivers, puddles) with glints of light; with reflect it mirrors what is above the waterline, so stars, the moon and lights shine in the water. Draw the area on the water only, not on boats, people or animals standing in it.","z":0,"max":1,"options":{"area":{"type":"area","default":[0,0.7,1,1],"help":"the water; its top is the waterline; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":1,"min":0,"max":4,"help":"ripple strength"},"speed":{"type":"number","default":1,"min":0.1,"max":4},"scale":{"type":"number","default":1,"min":0.3,"max":3,"help":"wave length"},"reflect":{"type":"bool","default":false,"help":"mirror the picture above the waterline into the water; use it when the water does not already show a reflection (pixel art, flat colors)"},"mirror":{"type":"number","default":0.7,"min":0,"max":1,"help":"strength of that reflection"},"glints":{"type":"number","default":0.5,"min":0,"max":3,"help":"sparkles of light on the waves"},"color":{"type":"color","default":"#ffffff","help":"color of the glints"},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.015,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"stars":{"title":"Stars","summary":"Twinkling stars and shooting stars in the sky area. They only show where the picture is dark, and in the water when water reflects.","z":0,"max":1,"options":{"area":{"type":"area","default":[0,0,1,0.45],"help":"the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":1,"min":0,"max":4,"help":"density"},"size":{"type":"number","default":1,"min":0.3,"max":3},"twinkle":{"type":"number","default":1,"min":0,"max":2},"shooting":{"type":"number","default":2,"min":0,"max":30,"help":"shooting stars per minute; 0 = none"},"trail":{"type":"number","default":1,"min":0.3,"max":3,"help":"length of a shooting star"},"color":{"type":"color","default":"#ffffff"},"audio":{"type":"number","default":0,"min":0,"max":2,"help":"how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.03,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"lights":{"title":"Lights","summary":"Glowing lights at points of the picture: windows, lanterns, torches, candles, eyes, magic, a moon halo. flicker for fire, pulse for magic, blink for windows going on and off.","z":0,"max":2,"options":{"points":{"type":"points","default":[[0.5,0.5]],"help":"list of [x, y] or [x, y, size] in fractions of the picture"},"mode":{"type":"choice","default":"flicker","choices":["flicker","pulse","blink","steady"]},"color":{"type":"color","default":"#ffc56b"},"size":{"type":"number","default":1,"min":0.1,"max":10,"help":"radius, 1 = 3 percent of the picture height"},"amount":{"type":"number","default":1,"min":0,"max":3},"speed":{"type":"number","default":1,"min":0.1,"max":4},"audio":{"type":"number","default":0,"min":0,"max":2,"help":"how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}}},"light_rays":{"title":"Light rays","summary":"Volumetric light: beams stream from the bright parts of the picture around a light source (sun behind clouds or trees, the moon, a window), slowly shifting. Put x and y on the light source.","z":0,"max":1,"options":{"x":{"type":"number","default":0.75,"min":-0.5,"max":1.5,"help":"the light source, fraction of the picture width"},"y":{"type":"number","default":0.1,"min":-0.5,"max":1.5,"help":"the light source, fraction of the picture height"},"amount":{"type":"number","default":0.8,"min":0,"max":3},"threshold":{"type":"number","default":0.55,"min":0,"max":0.95,"help":"how bright a part must be to give rays; lower gives more"},"length":{"type":"number","default":0.6,"min":0.1,"max":1,"help":"how far the rays reach, 1 = all the way from the source"},"color":{"type":"color","default":"#fff1c9"},"audio":{"type":"number","default":0,"min":0,"max":2,"help":"how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}}},"bloom":{"title":"Bloom","summary":"A soft glow around the brightest parts (lamps, the moon, magic, neon), gently breathing.","z":0,"max":1,"options":{"amount":{"type":"number","default":0.6,"min":0,"max":3},"threshold":{"type":"number","default":0.6,"min":0,"max":0.95,"help":"how bright a part must be to glow"},"radius":{"type":"number","default":1,"min":0.2,"max":4},"breathe":{"type":"number","default":0.3,"min":0,"max":1},"audio":{"type":"number","default":0,"min":0,"max":2,"help":"how much it pulses with music (Wallpaper Engine's audio); 0 = not at all"}}},"haze":{"title":"Heat haze","summary":"The air shimmers over fire, deserts, hot roads, engines or magic.","z":0,"max":1,"options":{"area":{"type":"area","default":[0,0.5,1,1],"help":"where the air is hot; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":1,"min":0,"max":3},"speed":{"type":"number","default":1,"min":0.1,"max":4},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.03,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"aurora":{"title":"Aurora","summary":"Northern lights. mode add draws new curtains in a dark sky; mode animate brings an aurora already in the picture to life: its curtains wave and light runs along the rays. Draw the area around the aurora, not over mountains or trees.","z":0,"max":1,"options":{"area":{"type":"area","default":[0,0,1,0.45],"help":"the sky; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":1,"min":0,"max":3},"speed":{"type":"number","default":1,"min":0.1,"max":4},"color":{"type":"color","default":"#5cffb0","help":"lower edge"},"color2":{"type":"color","default":"#a070ff","help":"upper part"},"mode":{"type":"choice","default":"add","choices":["add","animate"],"help":"add: draw an aurora; animate: move the one in the picture (color and color2 are not used)"},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.05,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"cloud_shadows":{"title":"Cloud shadows","summary":"Shadows of passing clouds slide over the land.","z":0,"max":1,"options":{"area":{"type":"area","default":[0,0.45,1,1],"help":"the land; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},"amount":{"type":"number","default":0.8,"min":0,"max":2},"speed":{"type":"number","default":1,"min":0.1,"max":4},"scale":{"type":"number","default":1,"min":0.3,"max":3},"edges":{"type":"bool","default":true,"help":"snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},"feather":{"type":"number","default":0.05,"min":0,"max":0.2,"help":"soft edge, fraction of the picture width"}}},"lightning":{"title":"Lightning","summary":"A storm: the whole picture flashes now and then.","z":0,"max":1,"options":{"every":{"type":"number","default":12,"min":2,"max":120,"help":"average seconds between strikes"},"amount":{"type":"number","default":1,"min":0,"max":3},"color":{"type":"color","default":"#dfe8ff"}}},"glass_rain":{"title":"Rain on glass","summary":"The screen becomes a rainy window: drops sit on the glass and run down, each one a tiny lens that shows the picture sharp and upside down, with the glass between them misted. Whole screen; pairs well with rain, a dim city or a cosy interior.","z":0,"max":1,"options":{"amount":{"type":"number","default":1,"min":0,"max":2},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.4,"max":2.5,"help":"drop size"},"mist":{"type":"number","default":0.6,"min":0,"max":2,"help":"how blurred the picture is between the drops; 0 = clear glass"}}},"fog":{"title":"Fog","summary":"Layers of soft fog drifting sideways through an area.","z":50,"options":{"amount":{"type":"number","default":0.6,"min":0,"max":2},"speed":{"type":"number","default":1,"min":0.1,"max":4},"scale":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#d7dee2"},"area":{"type":"area","default":[0,0.45,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"snow":{"title":"Snow","summary":"Snowflakes at several depths, swaying in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.2,"min":-2,"max":2},"color":{"type":"color","default":"#ffffff"},"area":{"type":"area","default":[0,0,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"rain":{"title":"Rain","summary":"Slanted rain streaks at three depths.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3,"help":"streak length"},"angle":{"type":"number","default":0.12,"min":-0.8,"max":0.8,"help":"slant, negative leans the other way"},"color":{"type":"color","default":"#c3d0dc"},"area":{"type":"area","default":[0,0,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"petals":{"title":"Petals","summary":"Cherry blossom petals tumbling down in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.4,"min":-2,"max":2},"color":{"type":"color","default":"#f6c4cf"},"area":{"type":"area","default":[0,0,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"leaves":{"title":"Autumn leaves","summary":"Red, orange and yellow leaves tumbling down in the wind.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"wind":{"type":"number","default":0.6,"min":-2,"max":2},"area":{"type":"area","default":[0,0,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"fireflies":{"title":"Fireflies","summary":"Glowing points wandering and blinking, for night scenes and fantasy.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#f4e27c"},"area":{"type":"area","default":[0,0.45,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"embers":{"title":"Embers","summary":"Sparks rising and flickering out, for fires, forges and battle scenes.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#ff8a3d"},"area":{"type":"area","default":[0,0.3,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"dust":{"title":"Dust motes","summary":"Tiny specks of light floating slowly, for sunbeams and quiet interiors.","z":60,"options":{"amount":{"type":"number","default":1,"min":0,"max":4},"speed":{"type":"number","default":1,"min":0.1,"max":4},"size":{"type":"number","default":1,"min":0.3,"max":3},"color":{"type":"color","default":"#fff2d0"},"area":{"type":"area","default":[0,0,1,1],"help":"where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}}},"visualizer":{"title":"Music visualizer","summary":"Bars that dance to the music playing on the computer (Wallpaper Engine's audio): a row of bars, a ring around a point, or a line. With no music they rest as a thin line of dots. Place it where the picture is calm, often along the bottom or around a moon or sun.","z":84,"max":2,"audio":true,"options":{"style":{"type":"choice","default":"bars","choices":["bars","circle","line"],"help":"bars: a row standing on y; circle: a ring of bars around (x, y); line: a glowing curve"},"x":{"type":"number","default":0.5,"min":0,"max":1,"help":"center, fraction of the screen width"},"y":{"type":"number","default":0.92,"min":0,"max":1,"help":"the line the bars stand on, or the ring's center, fraction of the screen height"},"width":{"type":"number","default":0.5,"min":0.05,"max":1,"help":"fraction of the screen width; for circle the ring's diameter"},"height":{"type":"number","default":0.12,"min":0.02,"max":0.5,"help":"tallest bar, fraction of the screen height"},"count":{"type":"number","default":48,"min":8,"max":128,"help":"number of bars"},"color":{"type":"color","default":"#ffffff"},"amount":{"type":"number","default":0.85,"min":0,"max":1,"help":"opacity"}}},"clock":{"title":"Clock","summary":"The time, and the date below it, over the picture: thin and calm by default, a pixel font for pixel art. The user can switch the date, seconds and the 12-hour format in Wallpaper Engine.","z":85,"max":1,"user":["date","seconds","twelve_hour"],"options":{"amount":{"type":"number","default":0.9,"min":0,"max":1,"help":"opacity"},"x":{"type":"number","default":0.5,"min":0,"max":1,"help":"center of the text, fraction of the screen width"},"y":{"type":"number","default":0.38,"min":0,"max":1,"help":"middle of the time, fraction of the screen height; keep it off faces and the subject"},"size":{"type":"number","default":1,"min":0.3,"max":4,"help":"1 = the time is 11 percent of the screen height"},"color":{"type":"color","default":"#ffffff"},"font":{"type":"choice","default":"light","choices":["light","regular","bold","serif","mono","pixel"],"help":"pixel draws crisp square pixels, for pixel art"},"date":{"type":"bool","default":true,"label":"date","help":"weekday and date below the time, in the user's language"},"seconds":{"type":"bool","default":false,"label":"seconds"},"twelve_hour":{"type":"bool","default":false,"label":"12-hour"},"shadow":{"type":"number","default":0.5,"min":0,"max":1,"help":"soft shadow so it reads on any picture"}}},"tint":{"title":"Color grade","summary":"A soft color wash over everything, optionally breathing slowly.","z":80,"options":{"color":{"type":"color","default":"#ffb36b"},"amount":{"type":"number","default":0.15,"min":0,"max":1},"breathe":{"type":"number","default":0,"min":0,"max":1,"help":"how much the strength rises and falls over about 40 seconds"}}},"vignette":{"title":"Vignette","summary":"Darker edges, plus an optional darker left side so desktop icons stay readable.","z":90,"options":{"amount":{"type":"number","default":0.45,"min":0,"max":1},"left":{"type":"number","default":0.2,"min":0,"max":1,"help":"extra darkening of the left third"}}}},"layer":{"summary":"A picture placed over the background, usually a PNG with transparency (a character, a cloud, an airship, a lantern). It can move and play frames.","options":{"x":{"type":"number","default":0.5,"min":-0.5,"max":1.5,"help":"center, fraction of the picture width"},"y":{"type":"number","default":0.5,"min":-0.5,"max":1.5,"help":"center, fraction of the picture height"},"width":{"type":"number","default":0.3,"min":0.01,"max":3,"help":"fraction of the picture width; height follows the picture"},"motion":{"type":"choice","default":"none","choices":["none","bob","float","sway","drift","patrol"],"help":"bob: up and down; float: bob plus a little sideways; sway: rocks around its bottom; drift: crosses the screen and wraps around; patrol: flies back and forth over range, turning around"},"speed":{"type":"number","default":1,"min":-5,"max":5,"help":"negative drifts to the left"},"range":{"type":"number","default":0.02,"min":0,"max":0.5,"help":"size of the motion, fraction of the picture (for patrol: how far it goes each way)"},"depth":{"type":"number","default":0.3,"min":0,"max":1,"help":"how much more than the background it follows the mouse"},"opacity":{"type":"number","default":1,"min":0,"max":1},"flip":{"type":"bool","default":false,"help":"mirror horizontally"},"z":{"type":"number","default":40,"min":0,"max":100,"help":"drawing order among particles and layers: layers 40, fog 50, particles 60, tint 80, vignette 90; the picture and its picture effects are always below"},"frames":{"type":"number","default":1,"min":1,"max":64,"help":"the picture is a horizontal strip of this many animation frames (a turning propeller, a flickering torch)"},"fps":{"type":"number","default":10,"min":1,"max":60,"help":"frames per second of that animation"}}}};
 // Promptpaper FX: animates a still picture for Wallpaper Engine.
-// One Canvas 2D, no WebGL and no dependencies. Usage:
+// WebGL moves the picture itself (flowing clouds and waterfalls, swaying
+// trees, water with reflections, stars, lights, light rays); a Canvas 2D on
+// top draws particles, fog and picture layers. No dependencies. Usage:
 //
 //   <script src="lib/promptpaper-fx/fx.js"></script>
 //   <script>PromptpaperFX.start({ image: 'assets/photo.jpg', effects: [{ type: 'snow' }] });</script>
@@ -139,9 +141,73 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
   // resize(), update(dt, t) and draw(ctx, t). Particle effects rebuild their
   // particles in resize() and when the amount changes.
 
+  // Areas are fractions of the picture: a rectangle [left, top, right,
+  // bottom], one polygon [[x, y], ...] or a list of polygons. Particles live
+  // in the bounding box, where it lies on the screen.
+  function polygons(area) {
+    if (!area || !area.length) return [[[0, 0], [1, 0], [1, 1], [0, 1]]];
+    if (typeof area[0] === 'number') return [[[area[0], area[1]], [area[2], area[1]], [area[2], area[3]], [area[0], area[3]]]];
+    return typeof area[0][0] === 'number' ? [area] : area;
+  }
+
+  function bbox(area) {
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    polygons(area).forEach(function (poly) {
+      poly.forEach(function (pt) {
+        b[0] = Math.min(b[0], pt[0]); b[1] = Math.min(b[1], pt[1]);
+        b[2] = Math.max(b[2], pt[0]); b[3] = Math.max(b[3], pt[1]);
+      });
+    });
+    return b;
+  }
+
+  // Overlays spread over the bounding box of their area and are masked by the
+  // area itself, so fog traced around a deer never covers the deer and nothing
+  // drifts out of its rectangle. The mask is built once per screen size with a
+  // soft edge (hard in pixel art); edges on the picture's border are pushed
+  // out so the overlay does not fade at the screen edge.
+  function needsMask(area) {
+    if (!area || !area.length) return false;
+    if (typeof area[0] !== 'number') return true;
+    return area[0] > 0 || area[1] > 0 || area[2] < 1 || area[3] < 1;
+  }
+
+  function drawMasked(f, ctx, t, E) {
+    var m = f.mask;
+    if (!m || m.w !== E.W || m.h !== E.H) {
+      m = f.mask = { w: E.W, h: E.H, shape: canvas(E.W, E.H), layer: canvas(E.W, E.H) };
+      var V = E.rest, c = m.shape.getContext('2d');
+      var soft = E.pixelated ? 0 : Math.max(2, Math.min(V.w, V.h) * (f.o.feather || 0.012));
+      if (soft) c.filter = 'blur(' + soft.toFixed(1) + 'px)';
+      c.fillStyle = '#fff';
+      c.beginPath();
+      polygons(f.o.area).forEach(function (poly) {
+        poly.forEach(function (pt, i) {
+          var x = V.x + pt[0] * V.w, y = V.y + pt[1] * V.h, out = soft * 3 + 2;
+          if (pt[0] <= 0) x -= out; else if (pt[0] >= 1) x += out;
+          if (pt[1] <= 0) y -= out; else if (pt[1] >= 1) y += out;
+          if (i) c.lineTo(x, y); else c.moveTo(x, y);
+        });
+        c.closePath();
+      });
+      c.fill();
+      m.ctx = m.layer.getContext('2d');
+    }
+    var l = m.ctx;
+    l.clearRect(0, 0, E.W, E.H);
+    l.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+    f.draw(l, t, E);
+    l.globalCompositeOperation = 'destination-in';
+    l.drawImage(m.shape, 0, 0);
+    l.globalCompositeOperation = 'source-over';
+    ctx.drawImage(m.layer, 0, 0);
+  }
+
   function areaPx(o, E) {
-    var a = o.area || [0, 0, 1, 1];
-    return { x: a[0] * E.W, y: a[1] * E.H, w: (a[2] - a[0]) * E.W, h: (a[3] - a[1]) * E.H };
+    var a = bbox(o.area), V = E.rest;
+    var x0 = Math.max(0, V.x + a[0] * V.w), y0 = Math.max(0, V.y + a[1] * V.h);
+    var x1 = Math.min(E.W, V.x + a[2] * V.w), y1 = Math.min(E.H, V.y + a[3] * V.h);
+    return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
   }
 
   function countFor(base, o, A, E) {
@@ -184,6 +250,53 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
 
   var EFFECTS = {};
 
+  // Screen pixels per picture texel when the picture is pixel art, else 0.
+  // Overlays then draw square texels on the picture's own grid, so a snow
+  // flake or a firefly looks like part of the art.
+  function texel(E) {
+    if (!E.pixelated || !E.imageReady) return 0;
+    return E.view.w / Math.max(1, (E.crop[2] - E.crop[0]) * E.image.naturalWidth / E.pixelSize);
+  }
+
+  // How many image pixels one pixel of the art covers: pixel art is often
+  // saved scaled up (4x, 8x) so it stays crisp. Color changes in sampled
+  // rows and columns all fall on multiples of that size; a photo or a JPEG
+  // gives 1.
+  function detectPixelSize(img) {
+    var w = img.naturalWidth, h = img.naturalHeight, n = 24, rows, cols;
+    try {
+      var c = canvas(w, n), g = c.getContext('2d', { willReadFrequently: true });
+      var c2 = canvas(n, h), g2 = c2.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingEnabled = g2.imageSmoothingEnabled = false;
+      for (var i = 0; i < n; i++) {
+        g.drawImage(img, 0, Math.floor((i + 0.5) * h / n), w, 1, 0, i, w, 1);
+        g2.drawImage(img, Math.floor((i + 0.5) * w / n), 0, 1, h, i, 0, 1, h);
+      }
+      rows = g.getImageData(0, 0, w, n).data; cols = g2.getImageData(0, 0, n, h).data;
+    } catch (err) { return 1; }
+    function differs(d, a, b) { return d[a] !== d[b] || d[a + 1] !== d[b + 1] || d[a + 2] !== d[b + 2] || d[a + 3] !== d[b + 3]; }
+    var xs = [], ys = [], k, x, y;
+    for (k = 0; k < n; k++) {
+      for (x = 1; x < w; x++) if (differs(rows, (k * w + x) * 4, (k * w + x - 1) * 4)) xs.push(x);
+      for (y = 1; y < h; y++) if (differs(cols, (y * n + k) * 4, ((y - 1) * n + k) * 4)) ys.push(y);
+    }
+    if (xs.length + ys.length < 20) return 1;
+    for (var N = 32; N >= 2; N--) {
+      if (w % N || h % N) continue;
+      var bad = 0;
+      for (k = 0; k < xs.length; k++) if (xs[k] % N) bad++;
+      for (k = 0; k < ys.length; k++) if (ys[k] % N) bad++;
+      if (bad <= (xs.length + ys.length) * 0.002) return N;
+    }
+    return 1;
+  }
+  function texelRect(ctx, E, tx, x, y, w, h) {
+    var V = E.view;
+    ctx.fillRect(V.x + Math.floor((x - V.x) / tx) * tx, V.y + Math.floor((y - V.y) / tx) * tx, w * tx, h * tx);
+  }
+  // pixel art fades in steps, not smoothly
+  function stepped(a) { return Math.ceil(clamp(a, 0, 1) * 3) / 3; }
+
   EFFECTS.snow = function (o, E) {
     var sprite = glowSprite(parseColor(o.color), true);
     return falling(o, E, 220, function (rnd, A) {
@@ -193,8 +306,15 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       p.y += p.vy * o.speed * dt;
       p.x += (o.wind * 45 * (0.3 + p.z) * E.scale + Math.cos(t * 0.8 + p.ph) * p.sw * 0.5 * E.scale) * dt;
     }, function (ctx, parts) {
+      var tx = texel(E);
+      if (tx) ctx.fillStyle = o.color;
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
+        if (tx) {
+          ctx.globalAlpha = stepped(0.35 + 0.6 * p.z);
+          texelRect(ctx, E, tx, p.x, p.y, p.z > 0.75 ? 2 : 1, p.z > 0.75 ? 2 : 1);
+          continue;
+        }
         ctx.globalAlpha = 0.35 + 0.6 * p.z;
         ctx.drawImage(sprite, p.x - p.r * 1.6, p.y - p.r * 1.6, p.r * 3.2, p.r * 3.2);
       }
@@ -212,7 +332,18 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       p.y += d;
       p.x += d * o.angle;
     }, function (ctx, parts) {
-      var alpha = [0.1, 0.2, 0.34], width = [0.8, 1.1, 1.5];
+      var alpha = [0.1, 0.2, 0.34], width = [0.8, 1.1, 1.5], tx = texel(E);
+      if (tx) {
+        // pixel art: drops are short columns of texels
+        ctx.fillStyle = rgba(rgb, 1);
+        for (var k = 0; k < parts.length; k++) {
+          var q = parts[k], n = Math.max(2, Math.round(q.len / tx * 0.6));
+          ctx.globalAlpha = stepped(alpha[q.layer] * 1.6);
+          for (var c = 0; c < n; c++) texelRect(ctx, E, tx, q.x - q.len * o.angle * c / n, q.y - c * tx, 1, 1);
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
       for (var l = 0; l < 3; l++) {
         ctx.strokeStyle = rgba(rgb, alpha[l]);
         ctx.lineWidth = width[l] * E.scale;
@@ -270,7 +401,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
   // Glowing points that live inside the area: fireflies, embers, dust.
   function glowing(o, E, base, make, move, alphaOf) {
     var parts = [], A, rnd = mulberry32(E.seed + base * 7);
-    var sprite = glowSprite(parseColor(o.color), false);
+    var sprite = glowSprite(parseColor(o.color), false), rgb = parseColor(o.color);
     var fx = {
       resize: function (keep) {
         A = areaPx(o, E);
@@ -285,9 +416,24 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       },
       draw: function (ctx, t) {
         ctx.globalCompositeOperation = 'lighter';
+        var tx = texel(E);
+        if (tx) ctx.fillStyle = rgba(rgb, 1);
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i], a = alphaOf(p, t);
           if (a <= 0.01) continue;
+          if (tx) {
+            // pixel art: one bright texel, a dim cross around the big ones
+            var s = stepped(a);
+            if (s <= 0) continue;
+            ctx.globalAlpha = s;
+            texelRect(ctx, E, tx, p.x, p.y, 1, 1);
+            if (p.r > 12 * E.scale && s > 0.5) {
+              ctx.globalAlpha = s * 0.3;
+              texelRect(ctx, E, tx, p.x - tx, p.y, 1, 1); texelRect(ctx, E, tx, p.x + tx, p.y, 1, 1);
+              texelRect(ctx, E, tx, p.x, p.y - tx, 1, 1); texelRect(ctx, E, tx, p.x, p.y + tx, 1, 1);
+            }
+            continue;
+          }
           ctx.globalAlpha = Math.min(1, a);
           ctx.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
         }
@@ -353,35 +499,6 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     });
   };
 
-  EFFECTS.stars = function (o, E) {
-    var parts = [], rgb = parseColor(o.color), rnd = mulberry32(E.seed + 5);
-    var sprite = glowSprite(rgb, true);
-    var fx = {
-      resize: function (keep) {
-        var A = areaPx(o, E);
-        var n = countFor(160, o, A, E);
-        if (!keep || parts.length > n) parts.length = keep ? n : 0;
-        for (var i = parts.length; i < n; i++) {
-          var big = Math.pow(rnd(), 4);
-          parts.push({ x: A.x + rnd() * A.w, y: A.y + rnd() * A.h, r: (0.7 + 2.2 * big) * o.size * E.scale, a: 0.35 + 0.65 * rnd(), f: 0.1 + rnd() * 0.5, ph: rnd() * TAU });
-        }
-      },
-      draw: function (ctx, t) {
-        ctx.globalCompositeOperation = 'lighter';
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          var tw = 1 - o.twinkle * 0.5 * (0.5 + 0.5 * Math.sin(t * p.f * TAU + p.ph));
-          ctx.globalAlpha = p.a * tw;
-          ctx.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
-        }
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-      },
-      setAmount: function (v) { o.amount = v; fx.resize(true); },
-    };
-    return fx;
-  };
-
   EFFECTS.fog = function (o, E) {
     var rgb = parseColor(o.color), tex = null, A;
     function build() {
@@ -418,50 +535,147 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     };
   };
 
-  EFFECTS.light_rays = function (o, E) {
-    var rgb = parseColor(o.color), tex = null, ox, oy, pad;
-    function build() {
-      pad = 0.3;
-      var w = E.W * (1 + pad * 2), h = E.H * (1 + pad * 2);
-      tex = canvas(w, h);
-      var g = tex.getContext('2d');
-      ox = o.x * E.W + E.W * pad;
-      oy = o.y * E.H + E.H * pad;
-      var base = Math.atan2(E.H * pad + o.aim_y * E.H - oy, E.W * pad + o.aim_x * E.W - ox);
-      var reach = Math.hypot(E.W, E.H) * o.length;
-      var rnd = mulberry32(E.seed + 31);
-      g.filter = 'blur(' + Math.round(22 * E.scale) + 'px)';
-      for (var i = 0; i < o.count; i++) {
-        var a = base + o.spread * (i / Math.max(1, o.count - 1) - 0.5) + (rnd() - 0.5) * o.spread * 0.15;
-        var half = (0.02 + rnd() * 0.035) * (0.5 + o.spread);
-        var grad = g.createRadialGradient(ox, oy, 0, ox, oy, reach * (0.6 + rnd() * 0.4));
-        grad.addColorStop(0, rgba(rgb, 0.45));
-        grad.addColorStop(0.3, rgba(rgb, 0.2));
-        grad.addColorStop(0.65, rgba(rgb, 0.06));
-        grad.addColorStop(1, rgba(rgb, 0));
-        g.fillStyle = grad;
-        g.beginPath();
-        g.moveTo(ox, oy);
-        g.lineTo(ox + Math.cos(a - half) * reach, oy + Math.sin(a - half) * reach);
-        g.lineTo(ox + Math.cos(a + half) * reach, oy + Math.sin(a + half) * reach);
-        g.fill();
+  // Bars that follow the music. Wallpaper Engine sends 128 levels (64 per
+  // ear, lows first) about 30 times a second; E.audio keeps the latest.
+  // Each bar rises at once and falls back slowly, as on a hi-fi.
+  EFFECTS.visualizer = function (o, E) {
+    var n = Math.round(clamp(o.count, 8, 128)), level = new Float32Array(n), rgb = parseColor(o.color);
+    var active = 0; // eases to 1 while music plays, so silence leaves only a faint trace
+    function sample() {
+      var a = E.audio;
+      for (var i = 0; i < n; i++) {
+        var v = 0;
+        if (a) {
+          // the left half of the row is the left ear, mirrored around the middle
+          var half = n / 2, k = i < half ? half - 1 - i : i - half, ear = i < half ? 0 : 64;
+          var lo = Math.floor(k / half * 48), hi = Math.max(lo + 1, Math.floor((k + 1) / half * 48));
+          for (var j = lo; j < hi; j++) v = Math.max(v, a[ear + j] || 0);
+          v = Math.min(1, v * (1 + k / half * 1.5));
+        }
+        level[i] = v > level[i] ? v : Math.max(v, level[i] - 0.025);
       }
+      var peak = 0;
+      for (var i = 0; i < n; i++) peak = Math.max(peak, level[i]);
+      active += ((peak > 0.02 ? 1 : 0) - active) * (peak > 0.02 ? 0.2 : 0.01);
     }
     return {
-      resize: build,
-      draw: function (ctx, t) {
-        var s = t * o.speed;
-        ctx.globalCompositeOperation = 'screen';
-        var parts = [[0.6, 0.11, 0.018], [0.4, -0.07, 0.026]];
-        for (var i = 0; i < parts.length; i++) {
-          var breathe = 0.7 + 0.3 * Math.sin(s * parts[i][1] * TAU / 2 + i * 2);
-          ctx.globalAlpha = Math.min(1, o.amount * parts[i][0] * breathe);
-          var ang = Math.sin(s * parts[i][1]) * parts[i][2];
-          ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), o.x * E.W, o.y * E.H);
-          ctx.drawImage(tex, -ox, -oy);
+      update: function () { sample(); },
+      draw: function (ctx) {
+        var tx = texel(E), alpha = clamp(o.amount, 0, 1) * (0.25 + 0.75 * active);
+        var W = o.width * E.W, H = o.height * E.H, cx = o.x * E.W, cy = o.y * E.H;
+        var min = Math.max(2, E.H * 0.004);
+        ctx.fillStyle = rgba(rgb, alpha);
+        ctx.strokeStyle = rgba(rgb, alpha);
+        if (o.style === 'circle') {
+          var R = W / 2, bw = Math.max(1.5, TAU * R / n * 0.45);
+          ctx.lineWidth = bw; ctx.lineCap = tx ? 'butt' : 'round';
+          ctx.beginPath();
+          for (var i = 0; i < n; i++) {
+            var ang = -Math.PI / 2 + (i + 0.5) / n * TAU, h = min + level[i] * H;
+            var c = Math.cos(ang), s = Math.sin(ang);
+            ctx.moveTo(cx + c * R, cy + s * R);
+            ctx.lineTo(cx + c * (R + h), cy + s * (R + h));
+          }
+          ctx.stroke();
+        } else if (o.style === 'line') {
+          ctx.lineWidth = Math.max(2, E.H * 0.003); ctx.lineJoin = 'round';
+          ctx.shadowColor = rgba(rgb, alpha * 0.8); ctx.shadowBlur = E.H * 0.01;
+          ctx.beginPath();
+          // a smooth curve through the bar tops: midpoints joined by quadratics
+          var px = cx - W / 2, py = cy - level[0] * H;
+          ctx.moveTo(px, py);
+          for (var i = 1; i < n; i++) {
+            var x = cx - W / 2 + i / (n - 1) * W, y = cy - level[i] * H;
+            ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+            px = x; py = y;
+          }
+          ctx.lineTo(px, py);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          var step = W / n, bw = step * 0.55;
+          for (var i = 0; i < n; i++) {
+            var h = min + level[i] * H, x = cx - W / 2 + i * step + (step - bw) / 2;
+            if (tx) texelRect(ctx, E, tx, x, cy - h, Math.max(1, Math.round(bw / tx)), Math.max(1, Math.round(h / tx)));
+            else if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, cy - h, bw, h, bw / 2); ctx.fill(); }
+            else ctx.fillRect(x, cy - h, bw, h);
+          }
         }
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
+      },
+      setAmount: function (v) { o.amount = v; },
+    };
+  };
+
+  // The time and the date. The text is drawn once into its own canvas when
+  // it changes (once a second or a minute) and stamped every frame.
+  var CLOCK_FONTS = {
+    light: '300 {px}px "Segoe UI Light", "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    regular: '400 {px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    bold: '700 {px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    serif: '400 {px}px Georgia, "Times New Roman", serif',
+    mono: '400 {px}px Consolas, "Courier New", monospace',
+    pixel: '700 {px}px Consolas, "Courier New", monospace',
+  };
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  EFFECTS.clock = function (o, E) {
+    var key = '', img = null, day = null, date = '';
+    var dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    function render(time, date) {
+      var H = E.H * 0.11 * o.size, pixel = o.font === 'pixel';
+      // pixel: draw small and hard-edged, then scale up without smoothing
+      // pixel: on the art's own pixel grid when the picture is pixel art
+      var tx = texel(E), k = pixel ? Math.max(2, Math.round(tx || H / 14)) : 1, th = H / k;
+      var dh = pixel ? Math.max(th * 0.32, 9) : th * 0.26;
+      var font = CLOCK_FONTS[o.font] || CLOCK_FONTS.light;
+      var m = canvas(8, 8).getContext('2d');
+      m.font = font.replace('{px}', th);
+      var w = m.measureText(time).width;
+      if (date) { m.font = font.replace('{px}', dh).replace(/^\d+/, pixel ? '700' : '400'); w = Math.max(w, m.measureText(date).width); }
+      var pad = pixel ? 2 : Math.ceil(th * 0.25);
+      var c = canvas(w + pad * 2, th * 1.15 + (date ? dh * 1.6 : 0) + pad * 2), g = c.getContext('2d');
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = o.color;
+      if (!pixel && o.shadow > 0) { g.shadowColor = 'rgba(0,0,0,' + (0.6 * o.shadow) + ')'; g.shadowBlur = th * 0.08; g.shadowOffsetY = th * 0.02; }
+      g.font = font.replace('{px}', th);
+      g.fillText(time, c.width / 2, pad + th * 0.55);
+      if (date) {
+        g.font = font.replace('{px}', dh).replace(/^\d+/, pixel ? '700' : '400');
+        g.fillText(date, c.width / 2, pad + th * 1.15 + dh * 0.7);
+      }
+      if (pixel) {
+        // hard edges: every pixel either fully on or off
+        var d = g.getImageData(0, 0, c.width, c.height);
+        for (var i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+        g.putImageData(d, 0, 0);
+        var big = canvas(c.width * k, c.height * k), bg = big.getContext('2d');
+        bg.imageSmoothingEnabled = false;
+        if (o.shadow > 0) {
+          // a pixel shadow: the same shape one pixel down and right, dark
+          var sh = canvas(c.width, c.height), sg = sh.getContext('2d');
+          sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in';
+          sg.fillStyle = 'rgba(0,0,0,' + (0.7 * o.shadow) + ')'; sg.fillRect(0, 0, c.width, c.height);
+          bg.drawImage(sh, k, k, big.width, big.height);
+        }
+        bg.drawImage(c, 0, 0, big.width, big.height);
+        c = big;
+      }
+      return c;
+    }
+    return {
+      draw: function (ctx) {
+        var now = new Date(), h = now.getHours();
+        var hh = o.twelve_hour ? (h + 11) % 12 + 1 : pad2(h);
+        var time = hh + ':' + pad2(now.getMinutes()) + (o.seconds ? ':' + pad2(now.getSeconds()) : '') + (o.twelve_hour ? (h < 12 ? ' AM' : ' PM') : '');
+        // the date string changes once a day (or when the switch flips)
+        var d = o.date ? now.getDate() : -1;
+        if (d !== day) { day = d; date = o.date ? dateFormat.format(now) : ''; }
+        var k = time + '|' + date + '|' + E.W + 'x' + E.H + '|' + texel(E);
+        if (k !== key) { key = k; img = render(time, date); }
+        ctx.globalAlpha = clamp(o.amount, 0, 1);
+        var smooth = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = o.font !== 'pixel';
+        ctx.drawImage(img, Math.round(o.x * E.W - img.width / 2), Math.round(o.y * E.H - E.H * 0.11 * o.size * 0.6));
+        ctx.imageSmoothingEnabled = smooth;
         ctx.globalAlpha = 1;
       },
       setAmount: function (v) { o.amount = v; },
@@ -514,11 +728,891 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     };
   };
 
-  // drift, parallax and water change how the background is drawn; the
-  // engine reads their options directly.
-  EFFECTS.drift = EFFECTS.parallax = EFFECTS.water = function () {
-    return { base: true, setAmount: function () {} };
-  };
+  // ---- the picture (WebGL) -------------------------------------------------
+  // The picture and every effect that moves its pixels are drawn by WebGL in
+  // three passes: the scene (sway, haze, flow, cloud shadows, aurora, stars,
+  // shooting stars, lights, lightning), a half-size glow pass (light rays
+  // from the bright parts of the picture, bloom) and the final pass (water
+  // with ripples, reflections and glints, plus the glow). Areas become mask
+  // textures in picture space, so an effect stays on the thing it belongs to
+  // whatever the shape of the screen, the zoom or the parallax.
+
+  var GLSL_COMMON = [
+    'precision highp float;',
+    'varying vec2 vUv;',
+    'float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }',
+    'float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }',
+    'float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }',
+    // 2x2 ordered dither threshold for a texel: pixel art shades in steps
+    'float bayer(vec2 t) { vec2 m = mod(floor(t), 2.0); return (mod(2.0 * m.x + 3.0 * m.y, 4.0) + 0.5) / 4.0; }',
+  ].join('\n');
+
+  var GLSL_VERTEX = 'attribute vec2 a; varying vec2 vUv;\n' +
+    'void main() { vUv = vec2(a.x * 0.5 + 0.5, 0.5 - a.y * 0.5); gl_Position = vec4(a, 0.0, 1.0); }';
+
+  var GLSL_SCENE = GLSL_COMMON + [
+    'uniform sampler2D uImg, uA, uB, uC;',
+    'uniform vec2 uScale, uOffset, uPx, uTex;',
+    'uniform vec4 uCrop;',
+    'uniform float uT, uPix;',
+    'uniform vec2 uFlow[4];',
+    'uniform vec4 uFlowK;',
+    'uniform float uFlowP;',
+    'uniform vec4 uSway;',      // strength and speed of sway 1 and 2
+    'uniform vec4 uHaze;',      // strength, speed
+    'uniform vec4 uStars;',     // density, size in px, twinkle, strength
+    'uniform vec3 uStarC;',
+    'uniform vec4 uShoot;',     // per minute, on, length
+    'uniform vec4 uStarBox;',
+    'uniform vec4 uShadow;',    // strength, speed, scale
+    'uniform vec4 uAur;',       // strength, speed, animate (1) or add (0)
+    'uniform vec3 uAurC1, uAurC2;',
+    'uniform vec4 uAurBox;',
+    'uniform vec4 uL[32];',     // light: x, y, radius, intensity
+    'uniform vec3 uLC[32];',
+    'uniform int uLN;',         // lights in use; the loop stops there
+    'uniform float uFlash;',
+    'uniform vec3 uFlashC;',
+    'vec2 snap(vec2 p) { return uPix > 0.5 ? (floor(p * uTex) + 0.5) / uTex : p; }',
+    'vec3 pic(vec2 p) { return texture2D(uImg, mix(uCrop.xy, uCrop.zw, snap(clamp(p, 0.0, 1.0)))).rgb; }',
+    'vec2 swayAt(vec2 p, float s) {',
+    '  return vec2(0.006 * (0.6 * sin(s * 1.1 + p.y * 7.0 + p.x * 5.0) + 0.3 * sin(s * 1.9 + p.x * 13.0 + p.y * 3.0) + 0.35 * (noise(p * 9.0 + s * 0.35) - 0.5)),',
+    '              0.0015 * sin(s * 1.5 + p.x * 9.0));',
+    '}',
+    'void main() {',
+    '  vec2 p = snap(vUv * uScale + uOffset);',
+    '  vec4 ma = texture2D(uA, p), mb = texture2D(uB, p), mc = texture2D(uC, p);',
+    '  float t = uT;',
+    '  vec2 d = vec2(0.0);',
+    '  if (mb.r * uSway.x > 0.001) d += mb.r * uSway.x * swayAt(p, t * uSway.y);',
+    '  if (mb.g * uSway.z > 0.001) d += mb.g * uSway.z * swayAt(p + 3.7, t * uSway.w);',
+    '  float hw = mc.r * uHaze.x;',
+    '  if (hw > 0.001) { float s = t * uHaze.y;',
+    '    d += hw * 0.003 * vec2(noise(p * vec2(50.0, 30.0) + vec2(0.0, s * 2.0)) - 0.5, noise(p * vec2(30.0, 60.0) + vec2(s * 1.7, 9.0)) - 0.5); }',
+    '  float aw = mc.g * uAur.x, s = t * uAur.y, ax = p.x * uPx.x / uPx.y;',
+    '  if (uAur.z > 0.5 && aw > 0.001)',
+    '    d += aw * vec2(0.005 * (fbm(vec2(ax * 2.5 + s * 0.035, p.y * 1.2 - s * 0.02)) - 0.5), 0.003 * (noise(vec2(ax * 5.0 - s * 0.04, s * 0.03)) - 0.5));',
+    // a pixel only moves if the pixel it shows also belongs to a moving
+    // area, so nothing is dragged in from outside the mask
+    '  vec2 q = p - d;',
+    '  if (dot(d, d) > 0.0) { vec4 sb = texture2D(uB, snap(q)), sc = texture2D(uC, snap(q));',
+    '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x);',
+    '    q = p - d * smoothstep(0.0, 0.5, inside); }',
+    '  vec3 col = pic(q);',
+    '  for (int i = 0; i < 4; i++) {',
+    '    float w = ma[i] * uFlowK[i];',
+    '    if (w > 0.002) {',
+    '      float ph = fract(t / uFlowP + noise(p * 5.0 + float(i) * 3.0) * 0.5);',
+    '      vec2 v = uFlow[i] * uFlowP;',
+    '      float k = 1.0 - abs(2.0 * ph - 1.0);',
+    '      vec2 s1 = q - v * ph, s2 = q - v * fract(ph + 0.5);',
+    '      vec3 c1 = mix(col, pic(s1), texture2D(uA, snap(s1))[i]), c2 = mix(col, pic(s2), texture2D(uA, snap(s2))[i]);',
+    '      vec3 c = c1 * k + c2 * (1.0 - k);',
+    '      col = mix(col, c, min(1.0, w));',
+    '    }',
+    '  }',
+    '  float L = lum(col);',
+    '  float sh = mc.b * uShadow.x;',
+    '  if (sh > 0.001) {',
+    '    vec2 sp = p * vec2(uPx.x / uPx.y, 1.0) * 2.2 / uShadow.z + vec2(t * 0.012, t * 0.004) * uShadow.y;',
+    '    col *= 1.0 - sh * 0.5 * smoothstep(0.42, 0.68, fbm(sp));',
+    '  }',
+    '  if (aw > 0.001 && uAur.z > 0.5) {',
+    // the aurora in the picture: light runs along its rays and breathes
+    // judged on a small neighbourhood, so grain and faintly tinted clouds
+    // do not flicker
+    '    vec2 o = 3.0 / uPx; vec3 av = (pic(q) + pic(q + vec2(o.x, 0.0)) + pic(q - vec2(o.x, 0.0)) + pic(q + vec2(0.0, o.y)) + pic(q - vec2(0.0, o.y))) / 5.0;',
+    '    float glowing = smoothstep(0.1, 0.4, lum(av)) * smoothstep(0.1, 0.3, max(av.r, max(av.g, av.b)) - min(av.r, min(av.g, av.b)));',
+    // soft surges of light travel along it; fine rays only shimmer, so a
+    // diffuse aurora does not turn into stripes
+    '    float rays = noise(vec2(ax * 30.0 + fbm(vec2(ax * 2.0, s * 0.05)) * 6.0, p.y * 2.0 + s * 0.25));',
+    '    float surge = fbm(vec2(ax * 1.6 - s * 0.05, p.y * 1.2 + s * 0.015));',
+    '    col *= 1.0 + aw * glowing * (0.07 * (rays - 0.5) + 0.45 * (surge - 0.5));',
+    '  } else if (aw > 0.001) {',
+    '    float h = clamp((p.y - uAurBox.y) / max(0.001, uAurBox.w - uAurBox.y), 0.0, 1.0);',
+    '    float yb = 0.7 + 0.45 * (fbm(vec2(ax * 1.3 + s * 0.02, s * 0.01)) - 0.5);',
+    '    float up = yb - h;',
+    '    float inten = up > 0.0 ? exp(-up * 3.5) * smoothstep(0.0, 0.03, up) : 0.0;',
+    '    float r = 0.4 + 0.6 * noise(vec2(ax * 28.0 + fbm(vec2(ax * 3.0, s * 0.05)) * 8.0, s * 0.2));',
+    '    col += mix(uAurC1, uAurC2, clamp(up * 1.8, 0.0, 1.0)) * aw * inten * r * smoothstep(0.65, 0.15, L);',
+    '  }',
+    '  float stw = mb.a * uStars.w;',
+    '  if (stw > 0.01) {',
+    '    float dark = smoothstep(0.55, 0.15, L);',
+    '    if (uPix > 0.5) {',
+    '      float cell = floor(11.0 / sqrt(uStars.x) + 1.0);',
+    '      vec2 tp = floor(p * uTex), id = floor(tp / cell);',
+    '      vec2 rel = tp - id * cell - floor(vec2(hash(id), hash(id + 7.1)) * cell);',
+    '      float big = step(0.85, hash(id + 3.3));',
+    '      float on = (rel.x == 0.0 && rel.y == 0.0) ? 1.0 : (big > 0.0 && abs(rel.x) + abs(rel.y) == 1.0 ? 0.45 : 0.0);',
+    '      float tw = 1.0 - uStars.z * 0.5 * (0.5 + 0.5 * sin(t * (0.6 + 2.0 * hash(id + 1.7)) + hash(id) * 30.0));',
+    '      tw = floor(tw * 3.0 + 0.5) / 3.0;',
+    '      col += uStarC * on * tw * stw * dark * step(0.25, hash(id + 5.0)) * (0.5 + 0.5 * hash(id + 9.0));',
+    '    } else {',
+    '      float cellPx = 26.0 / sqrt(uStars.x);',
+    '      vec2 qp = p * uPx / cellPx, id = floor(qp);',
+    '      vec2 dp = (fract(qp) - 0.15 - 0.7 * vec2(hash(id), hash(id + 7.1))) * cellPx;',
+    '      float big = pow(hash(id + 3.3), 6.0);',
+    '      float r = (0.6 + 2.0 * big) * uStars.y;',
+    '      float b = exp(-dot(dp, dp) / (r * r));',
+    '      float tw = 1.0 - uStars.z * 0.5 * (0.5 + 0.5 * sin(t * (0.6 + 2.0 * hash(id + 1.7)) + hash(id) * 30.0));',
+    '      col += uStarC * b * tw * stw * dark * step(0.2, hash(id + 5.0)) * (0.35 + 0.65 * hash(id + 9.0));',
+    '    }',
+    '  }',
+    '  if (uShoot.y > 0.5 && mb.a > 0.01) {',
+    '    float period = 180.0 / max(0.1, uShoot.x);',
+    '    vec2 pp = p * uPx;',
+    '    for (int i = 0; i < 3; i++) {',
+    '      float fi = float(i), k = t / period + fi * 0.37, c = floor(k);',
+    '      float a = (fract(k) * period - hash(vec2(c, fi)) * (period - 1.1)) / 1.1;',
+    '      if (a > 0.0 && a < 1.0) {',
+    '        vec2 st = mix(uStarBox.xy, uStarBox.zw, vec2(hash(vec2(c, fi + 11.0)), 0.6 * hash(vec2(c, fi + 23.0))));',
+    '        float ang = radians(20.0 + 20.0 * hash(vec2(c, fi + 41.0)));',
+    '        vec2 dir = vec2(cos(ang) * (hash(vec2(c, fi + 31.0)) < 0.5 ? -1.0 : 1.0), sin(ang));',
+    '        float fade = smoothstep(0.0, 0.1, a) * smoothstep(1.0, 0.6, a), b;',
+    '        if (uPix > 0.5) {',
+    // pixel art: a 2:1 staircase of texels, the head moving a texel at a
+    // time, the tail fading in steps
+    '          vec2 tp = floor(p * uTex), st0 = floor(st * uTex);',
+    '          float sx = dir.x < 0.0 ? -1.0 : 1.0, n = floor(a * uTex.y * 0.5 * uShoot.z);',
+    '          vec2 head = st0 + vec2(sx * n, floor(n * 0.5));',
+    '          float dx = (head.x - tp.x) * sx, dy = head.y - tp.y, len = max(4.0, floor(uTex.y * 0.04 * uShoot.z));',
+    '          float on = step(0.0, dx) * step(dx, len) * step(abs(dy - floor(dx * 0.5)), 0.1);',
+    '          b = on * (dx < 0.5 ? 1.0 : (floor((1.0 - dx / len) * 3.0) + 1.0) / 4.0) * 1.2;',
+    '          fade = floor(fade * 3.0 + 0.5) / 3.0;',
+    '        } else {',
+    '          vec2 rel = pp - (st * uPx + dir * uPx.y * 0.35 * uShoot.z * a);',
+    '          float along = -dot(rel, dir), across = abs(dot(rel, vec2(-dir.y, dir.x)));',
+    '          b = step(-1.3, along) * smoothstep(uPx.y * 0.12 * uShoot.z, 0.0, along) * exp(-across * across / 1.69) * 1.6;',
+    '        }',
+    '        col += uStarC * b * fade * mb.a;',
+    '      }',
+    '    }',
+    '  }',
+    '  vec2 asp = vec2(uPx.x / uPx.y, 1.0);',
+    '  for (int i = 0; i < 32; i++) {',
+    '    if (i >= uLN) break;',
+    '    vec4 l = uL[i];',
+    '    if (l.w > 0.001) {',
+    '      float g;',
+    '      if (uPix > 0.5) {',
+    // pixel art: the light's own texel shines, around it a diamond (small
+    // lights) or a disc of texels in dithered steps
+    '        vec2 tv = floor(p * uTex) - floor(l.xy * uTex);',
+    '        float R = max(1.5, l.z * uTex.y), dist = R < 5.0 ? abs(tv.x) + abs(tv.y) : length(tv);',
+    '        g = dist < 0.5 ? 1.0 : floor(clamp(1.0 - dist / R, 0.0, 1.0) * 3.0 + bayer(tv)) / 3.0 * 0.5;',
+    '      } else {',
+    '        vec2 v = (p - l.xy) * asp;',
+    '        float d2 = dot(v, v) / (l.z * l.z);',
+    '        g = exp(-d2 * 3.0) * 0.55 + exp(-d2 * 30.0) * 0.8;',
+    '      }',
+    '      col += uLC[i] * g * l.w;',
+    '    }',
+    '  }',
+    '  col += uFlash * (col * 1.2 + uFlashC * 0.12);',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}',
+  ].join('\n');
+
+  var GLSL_GLOW = GLSL_COMMON + [
+    'uniform sampler2D uScene;',
+    'uniform vec2 uLight;',
+    'uniform vec4 uRay;',     // amount, threshold, length, on
+    'uniform vec3 uRayC;',
+    'uniform vec4 uBloom;',   // amount, threshold, radius, on
+    'uniform float uT, uAspect;',
+    'vec3 sc(vec2 u) { return texture2D(uScene, vec2(u.x, 1.0 - u.y)).rgb; }',
+    'void main() {',
+    '  vec3 o = vec3(0.0);',
+    '  if (uRay.w > 0.5) {',
+    '    vec2 dl = (vUv - uLight) * (uRay.z / 40.0), c = vUv;',
+    '    float dec = 1.0, ws = 0.0;',
+    '    vec3 acc = vec3(0.0);',
+    '    for (int i = 0; i < 40; i++) {',
+    '      c -= dl;',
+    '      vec3 s = sc(c);',
+    '      acc += s * max(0.0, lum(s) - uRay.y) / (1.0 - uRay.y + 0.001) * dec;',
+    '      ws += dec;',
+    '      dec *= 0.955;',
+    '    }',
+    '    vec2 r = (vUv - uLight) * vec2(uAspect, 1.0);',
+    '    float ang = atan(r.y, r.x);',
+    '    float shafts = 0.5 + 0.5 * noise(vec2(ang * 9.0 + uT * 0.04, uT * 0.07));',
+    '    o += acc / ws * uRay.x * shafts * uRayC * 0.9;',
+    '  }',
+    '  if (uBloom.w > 0.5) {',
+    '    vec3 acc = vec3(0.0);',
+    '    for (int i = 0; i < 12; i++) {',
+    '      float a = float(i) * 2.39996, rr = uBloom.z * (0.3 + 0.7 * fract(float(i) * 0.618));',
+    '      vec3 s = sc(vUv + vec2(cos(a) / uAspect, sin(a)) * rr);',
+    '      acc += s * max(0.0, lum(s) - uBloom.y);',
+    '    }',
+    '    o += acc / 12.0 * uBloom.x * 1.2;',
+    '  }',
+    '  gl_FragColor = vec4(o, 1.0);',
+    '}',
+  ].join('\n');
+
+  // Misted glass for glass_rain: the scene blurred once at a quarter of the
+  // screen, which costs a sixteenth of doing it per screen pixel.
+  var GLSL_MIST = GLSL_COMMON + [
+    'uniform sampler2D uScene;',
+    'uniform float uR, uAspect;',
+    'void main() {',
+    '  vec3 c = vec3(0.0);',
+    '  for (int i = 0; i < 12; i++) { float an = float(i) * 2.39996, rr = uR * sqrt((float(i) + 0.5) / 12.0);',
+    '    vec2 u = vUv + vec2(cos(an) / uAspect, sin(an)) * rr;',
+    '    c += texture2D(uScene, vec2(u.x, 1.0 - u.y)).rgb; }',
+    '  gl_FragColor = vec4(c / 12.0, 1.0);',
+    '}',
+  ].join('\n');
+
+  var GLSL_FINAL = GLSL_COMMON + [
+    'uniform sampler2D uScene, uGlow, uB, uMist;',
+    'uniform vec2 uScale, uOffset, uTex;',
+    'uniform float uPix, uT, uGlowOn;',
+    'uniform vec4 uWater;',     // strength, speed, wave length, reflect
+    'uniform vec4 uWater2;',    // glints, reflection strength
+    'uniform vec4 uWaterBox;',
+    'uniform vec3 uGlint;',
+    'uniform vec4 uGlass;',     // amount, speed, drop size, mist
+    'uniform float uAspect;',
+    'vec3 sc(vec2 u) { return texture2D(uScene, vec2(u.x, 1.0 - u.y)).rgb; }',
+    // Drops resting on the glass: one per cell, they form, sit and dry up.
+    // Returns the direction from the drop's center (scaled by its radius) and
+    // how much of the pixel the drop covers.
+    'vec3 beads(vec2 q, float n, float t) {',
+    '  vec2 g = q * n, id = floor(g), f = fract(g) - 0.5;',
+    '  float h = hash(id), h2 = hash(id + 17.3);',
+    '  vec2 d = f - (vec2(h, h2) - 0.5) * 0.6;',
+    '  float life = fract(t * 0.025 + h * 9.1);',
+    // sizes vary a lot, and many cells stay empty, so it never looks like a grid
+    '  float r = (0.05 + 0.3 * h2 * h2) * step(0.3, fract(h * 13.7)) * smoothstep(0.0, 0.05, life) * (1.0 - smoothstep(0.55, 1.0, life));',
+    '  return vec3(d / max(r, 0.001), smoothstep(r, r * 0.75, length(d)));',
+    '}',
+    // Drops running down: tall cells, one drop each that slips in jerks along
+    // a wavy path and wipes a clear trail dotted with droplets behind it.
+    // Returns direction, drop cover, droplet cover, clear trail.
+    'vec4 runs(vec2 q, float n, float t, out float trail) {',
+    '  vec2 g = vec2(q.x * n, q.y * n / 4.0), id = floor(g), f = fract(g);',
+    '  float h = hash(id), h2 = hash(id + 31.7);',
+    '  if (h2 < 0.35) { trail = 0.0; return vec4(0.0); }',
+    '  float ph = fract(t * (0.05 + 0.06 * h2) + h * 7.3);',
+    '  float y = ph + 0.035 * sin(ph * 37.0 + h * 9.0);',
+    '  float x = 0.5 + (h - 0.5) * 0.5 + 0.06 * sin(f.y * 13.0 + h * 40.0);',
+    '  float r = 0.15 + 0.1 * h2;',
+    '  vec2 d = vec2(f.x - x, (f.y - y) * 4.0 * 0.8);',
+    '  float drop = smoothstep(r, r * 0.75, length(d)) * smoothstep(0.0, 0.03, ph);',
+    '  float behind = step(f.y, y) * smoothstep(y - 0.55, y, f.y);',
+    '  trail = smoothstep(r * 0.7, r * 0.25, abs(f.x - x)) * behind;',
+    '  float k = floor(f.y * 22.0), hk = hash(vec2(k, id.x + h));',
+    '  vec2 dd = vec2(f.x - x - (hk - 0.5) * r * 0.6, (fract(f.y * 22.0) - 0.5) * 4.0 / 22.0);',
+    '  float rr = r * (0.2 + 0.3 * hk) * step(0.4, hk);',
+    '  float dots = smoothstep(rr, rr * 0.6, length(dd)) * behind;',
+    '  vec2 nrm = drop > dots ? d / r : dd / max(rr, 0.001);',
+    '  return vec4(nrm, max(drop, dots), 0.0);',
+    '}',
+    'void main() {',
+    '  vec3 col = sc(vUv);',
+    '  vec2 p = vUv * uScale + uOffset;',
+    '  if (uPix > 0.5) p = (floor(p * uTex) + 0.5) / uTex;',
+    '  float w = uWater.x > 0.001 ? texture2D(uB, p).b : 0.0;',
+    '  if (w > 0.002) {',
+    '    vec2 su = (p - uOffset) / uScale;',
+    '    float depth = clamp((p.y - uWaterBox.y) / max(0.001, uWaterBox.w - uWaterBox.y), 0.0, 1.0);',
+    '    float s = uT * uWater.y, fr = mix(300.0, 70.0, depth) / uWater.z, amp = uWater.x * (0.3 + 1.5 * depth);',
+    '    vec2 r = vec2(0.0022 * amp * (sin(p.y * fr + s * 1.6 + noise(p * vec2(6.0, 40.0) + s * 0.2) * 4.0) + 0.5 * sin(p.y * fr * 0.37 - s + p.x * 7.0)),',
+    '                  0.0012 * amp * sin(p.y * fr * 0.5 + p.x * 11.0 + s * 1.1));',
+    '    if (uPix > 0.5) r = floor(r * uTex + 0.5) / uTex;',
+    '    vec3 wc = sc(su + r / uScale);',
+    '    if (uWater.w > 0.5) {',
+    '      vec2 m = vec2(p.x, 2.0 * uWaterBox.y - p.y) + r * vec2(1.0, 2.5);',
+    '      wc = mix(wc, sc((m - uOffset) / uScale) * vec3(0.78, 0.84, 0.95), uWater2.y * mix(0.85, 0.55, depth));',
+    '    }',
+    '    float g = pow(noise(vec2(p.x * 140.0, p.y * mix(900.0, 250.0, depth)) + vec2(s * 0.6, -s * 0.25)), 10.0);',
+    '    wc += uGlint * g * uWater2.x * (0.25 + 2.0 * lum(wc));',
+    '    col = mix(col, wc, w);',
+    '  }',
+    '  if (uGlass.x > 0.001) {',
+    '    vec2 q = vec2(vUv.x * uAspect, vUv.y);',
+    '    float n = 6.0 / uGlass.z, t = uT * uGlass.y, trail;',
+    '    vec3 b1 = beads(q, n * 1.8, t), b2 = beads(q + 0.37, n * 5.0, t + 5.0);',
+    '    vec4 rn = runs(q, n, t, trail);',
+    '    vec2 nrm = rn.z > 0.0 ? rn.xy : (b1.z > 0.0 ? b1.xy : b2.xy);',
+    '    float m = max(rn.z, max(b1.z, b2.z)), a = min(1.0, uGlass.x);',
+    // the glass between drops is misted; trails wiped by running drops are clear
+    '    if (uGlass.w > 0.001) {',
+    '      vec3 bl = texture2D(uMist, vec2(vUv.x, 1.0 - vUv.y)).rgb * 0.92 + 0.03;',
+    '      col = mix(col, bl, a * min(1.0, uGlass.w * 1.5) * (1.0 - trail));',
+    '    }',
+    // each drop is a small lens: the picture behind it, sharp and flipped
+    '    float e = length(nrm);',
+    '    vec3 dc = sc(vUv - vec2(nrm.x / uAspect, nrm.y) * 0.03 * uGlass.z * min(1.0, uGlass.x + 0.3));',
+    '    dc *= 1.0 - 0.35 * smoothstep(0.55, 1.0, e);',
+    '    dc += 0.35 * pow(max(0.0, dot(nrm, vec2(-0.45, -0.6))), 6.0);',
+    '    col = mix(col, dc, m * a);',
+    '  }',
+    '  if (uGlowOn > 0.5) {',
+    '    if (uPix > 0.5) {',
+    // pixel art: the glow per texel, posterized with a dither
+    '      vec2 su = (p - uOffset) / uScale;',
+    '      col += floor(texture2D(uGlow, vec2(su.x, 1.0 - su.y)).rgb * 4.0 + bayer(p * uTex)) / 4.0;',
+    '    } else col += texture2D(uGlow, vec2(vUv.x, 1.0 - vUv.y)).rgb;',
+    '  }',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}',
+  ].join('\n');
+
+  // How many of each picture effect one wallpaper may have: they share mask
+  // channels and uniform slots. The server checks the same limits.
+  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1 };
+
+  function compile(gl, vs, fs) {
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    var p = gl.createProgram();
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'a');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < n; i++) {
+      var name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, '');
+      u[name] = gl.getUniformLocation(p, name);
+    }
+    return { p: p, u: u };
+  }
+
+  function texture(gl, nearest) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    var f = nearest ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+
+  function target(gl, w, h) {
+    var tex = texture(gl, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    var fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fb: fb, w: w, h: h };
+  }
+
+  // A grey mask of the areas in picture space, softened by feather (a
+  // fraction of the picture width). Sway masks grow from 0 at their anchor
+  // to 1 at the far side, so a tree moves at its crown and not at its root.
+  function maskOf(area, mw, mh, feather, anchor) {
+    var c = canvas(mw, mh), g = c.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, mw, mh);
+    g.filter = feather > 0 ? 'blur(' + Math.max(0.5, feather * mw) + 'px)' : 'none';
+    polygons(area).forEach(function (poly) {
+      var b = bbox(poly);
+      var x0 = b[0] * mw, y0 = b[1] * mh, x1 = b[2] * mw, y1 = b[3] * mh;
+      if (anchor) {
+        var gr = anchor === 'top' ? g.createLinearGradient(0, y0, 0, y1) :
+          anchor === 'left' ? g.createLinearGradient(x0, 0, x1, 0) :
+          anchor === 'right' ? g.createLinearGradient(x1, 0, x0, 0) : g.createLinearGradient(0, y1, 0, y0);
+        gr.addColorStop(0, '#000');
+        gr.addColorStop(0.35, '#555');
+        gr.addColorStop(1, '#fff');
+        g.fillStyle = gr;
+      } else {
+        g.fillStyle = '#fff';
+      }
+      g.beginPath();
+      poly.forEach(function (pt, i) { if (i) g.lineTo(pt[0] * mw, pt[1] * mh); else g.moveTo(pt[0] * mw, pt[1] * mh); });
+      g.closePath();
+      g.fill();
+    });
+    var d = g.getImageData(0, 0, mw, mh).data, out = new Float32Array(mw * mh);
+    for (var i = 0; i < out.length; i++) out[i] = d[i * 4] / 255;
+    return out;
+  }
+
+  // Mean over a (2r+1) square around every pixel, clamped at the borders.
+  function boxMean(src, w, h, r) {
+    var tmp = new Float32Array(w * h), out = new Float32Array(w * h), x, y, s, n;
+    for (y = 0; y < h; y++) {
+      var row = y * w;
+      s = 0; n = 0;
+      for (x = 0; x <= Math.min(r, w - 1); x++) { s += src[row + x]; n++; }
+      for (x = 0; x < w; x++) {
+        tmp[row + x] = s / n;
+        var add = x + r + 1, sub = x - r;
+        if (add < w) { s += src[row + add]; n++; }
+        if (sub >= 0) { s -= src[row + sub]; n--; }
+      }
+    }
+    // vertical pass a whole row at a time, so memory is read in order
+    var col = new Float64Array(w), k;
+    n = 0;
+    function addRow(y, sign) { var o = y * w; for (var i = 0; i < w; i++) col[i] += sign * tmp[o + i]; }
+    for (y = 0; y <= Math.min(r, h - 1); y++) { addRow(y, 1); n++; }
+    for (y = 0; y < h; y++) {
+      k = y * w;
+      for (x = 0; x < w; x++) out[k + x] = col[x] / n;
+      if (y + r + 1 < h) { addRow(y + r + 1, 1); n++; }
+      if (y - r >= 0) { addRow(y - r, -1); n--; }
+    }
+    return out;
+  }
+
+  // Edge-aware refinement of masks: a color guided filter (He, Sun and Tang)
+  // with the picture as the guide. A mask traced roughly along a ridge ends
+  // up following the ridge pixel by pixel, while flat parts keep their soft
+  // edge. The coefficients are computed at a quarter of the size and applied
+  // at full size (the fast variant), so a 2048-pixel mask takes a moment
+  // once at load.
+  //
+  // Building it takes a few steps, each a few tens of milliseconds, so the
+  // page runs them between frames (see picture's load).
+  function guideSteps(img, crop, mw, mh, done) {
+    var G = { w: mw, h: mh, I: null, low: null, stats: {} }, d;
+    var s = mw > 256 ? 4 : 1;
+    G.lw = Math.max(1, Math.round(mw / s)); G.lh = Math.max(1, Math.round(mh / s));
+    return [
+      function () {
+        var c = canvas(mw, mh), g = c.getContext('2d', { willReadFrequently: true });
+        var iw = img.naturalWidth, ih = img.naturalHeight;
+        g.drawImage(img, crop[0] * iw, crop[1] * ih, (crop[2] - crop[0]) * iw, (crop[3] - crop[1]) * ih, 0, 0, mw, mh);
+        // a picture from another origin cannot be read: masks stay as traced
+        try { d = g.getImageData(0, 0, mw, mh).data; } catch (err) { G = null; }
+      },
+      function () {
+        if (!G) return;
+        var n = mw * mh, I = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+        for (var i = 0; i < n; i++) { I[0][i] = d[i * 4] / 255; I[1][i] = d[i * 4 + 1] / 255; I[2][i] = d[i * 4 + 2] / 255; }
+        d = null;
+        G.I = I;
+      },
+      // photo grain and JPEG blocks are not edges: smooth them out of the guide
+      function () { if (G && mw > 256) G.I[0] = boxMean(G.I[0], mw, mh, 1); },
+      function () { if (G && mw > 256) G.I[1] = boxMean(G.I[1], mw, mh, 1); },
+      function () { if (G && mw > 256) G.I[2] = boxMean(G.I[2], mw, mh, 1); },
+      function () {
+        if (G) G.low = G.I.map(function (ch) { return shrink(ch, mw, mh, G.lw, G.lh); });
+        done(G);
+      }
+    ];
+  }
+
+  function shrink(src, w, h, lw, lh) {
+    var out = new Float32Array(lw * lh), cnt = new Float32Array(lw * lh);
+    for (var y = 0; y < h; y++) {
+      var ly = Math.min(lh - 1, Math.floor(y * lh / h));
+      for (var x = 0; x < w; x++) {
+        var k = ly * lw + Math.min(lw - 1, Math.floor(x * lw / w));
+        out[k] += src[y * w + x]; cnt[k]++;
+      }
+    }
+    for (var i = 0; i < out.length; i++) out[i] /= cnt[i] || 1;
+    return out;
+  }
+
+  // Box statistics of the guide for one radius: means and the inverse of
+  // the regularized color covariance, shared by every mask.
+  function guideStats(G, r, eps) {
+    var key = r + ':' + eps;
+    if (G.stats[key]) return G.stats[key];
+    var L = G.low, w = G.lw, h = G.lh, n = w * h;
+    var m = L.map(function (ch) { return boxMean(ch, w, h, r); });
+    function prod(a, b) { var o = new Float32Array(n); for (var i = 0; i < n; i++) o[i] = L[a][i] * L[b][i]; return boxMean(o, w, h, r); }
+    var rr = prod(0, 0), rg = prod(0, 1), rb = prod(0, 2), gg = prod(1, 1), gb = prod(1, 2), bb = prod(2, 2);
+    var inv = [0, 1, 2, 3, 4, 5].map(function () { return new Float32Array(n); });
+    for (var i = 0; i < n; i++) {
+      var a = rr[i] - m[0][i] * m[0][i] + eps, b = rg[i] - m[0][i] * m[1][i], c = rb[i] - m[0][i] * m[2][i];
+      var e = gg[i] - m[1][i] * m[1][i] + eps, f = gb[i] - m[1][i] * m[2][i], k = bb[i] - m[2][i] * m[2][i] + eps;
+      var A = e * k - f * f, B = c * f - b * k, C = b * f - c * e;
+      var det = a * A + b * B + c * C || 1e-9;
+      inv[0][i] = A / det; inv[1][i] = B / det; inv[2][i] = C / det;
+      inv[3][i] = (a * k - c * c) / det; inv[4][i] = (b * c - a * f) / det; inv[5][i] = (a * e - b * b) / det;
+    }
+    return (G.stats[key] = { m: m, inv: inv });
+  }
+
+  function snapMask(G, p, radius) {
+    var w = G.lw, h = G.lh, n = w * h, L = G.low;
+    var r = Math.max(1, Math.round(radius * w)), eps = 0.01;
+    var S = guideStats(G, r, eps), m = S.m, inv = S.inv;
+    var pl = shrink(p, G.w, G.h, w, h), mp = boxMean(pl, w, h, r);
+    var ip = [0, 1, 2].map(function (k) { var o = new Float32Array(n); for (var i = 0; i < n; i++) o[i] = L[k][i] * pl[i]; return boxMean(o, w, h, r); });
+    var A = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], B = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var c0 = ip[0][i] - m[0][i] * mp[i], c1 = ip[1][i] - m[1][i] * mp[i], c2 = ip[2][i] - m[2][i] * mp[i];
+      var a0 = inv[0][i] * c0 + inv[1][i] * c1 + inv[2][i] * c2;
+      var a1 = inv[1][i] * c0 + inv[3][i] * c1 + inv[4][i] * c2;
+      var a2 = inv[2][i] * c0 + inv[4][i] * c1 + inv[5][i] * c2;
+      A[0][i] = a0; A[1][i] = a1; A[2][i] = a2;
+      B[i] = mp[i] - a0 * m[0][i] - a1 * m[1][i] - a2 * m[2][i];
+    }
+    A = A.map(function (ch) { return boxMean(ch, w, h, r); });
+    B = boxMean(B, w, h, r);
+    // apply at full size, the coefficients interpolated bilinearly
+    var W = G.w, H = G.h, I = G.I, out = new Float32Array(W * H);
+    for (var y = 0; y < H; y++) {
+      var fy = Math.max(0, Math.min(h - 1, (y + 0.5) * h / H - 0.5)), y0 = Math.floor(fy), y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
+      for (var x = 0; x < W; x++) {
+        var fx = Math.max(0, Math.min(w - 1, (x + 0.5) * w / W - 0.5)), x0 = Math.floor(fx), x1 = Math.min(w - 1, x0 + 1), tx = fx - x0;
+        var i00 = y0 * w + x0, i01 = y0 * w + x1, i10 = y1 * w + x0, i11 = y1 * w + x1;
+        var k00 = (1 - tx) * (1 - ty), k01 = tx * (1 - ty), k10 = (1 - tx) * ty, k11 = tx * ty;
+        var j = y * W + x, q = B[i00] * k00 + B[i01] * k01 + B[i10] * k10 + B[i11] * k11;
+        for (var ch = 0; ch < 3; ch++) {
+          var a = A[ch];
+          q += (a[i00] * k00 + a[i01] * k01 + a[i10] * k10 + a[i11] * k11) * I[ch][j];
+        }
+        // the filter's soft band, tightened so the edge is crisp
+        out[j] = Math.max(0, Math.min(1, (q - 0.15) / 0.7));
+      }
+    }
+    return out;
+  }
+
+  function lightLevel(mode, t, ph, speed) {
+    var s = t * speed;
+    if (mode === 'pulse') return 0.6 + 0.4 * Math.sin(s * 1.5 + ph * TAU);
+    if (mode === 'blink') {
+      // windows that are lit for a while, then dark: a random pattern per light
+      var k = s / 7 + ph * 13, n = Math.floor(k), f = k - n;
+      var on = mulberry32(n * 7919 + Math.floor(ph * 1e6))() > 0.3 ? 1 : 0;
+      var next = mulberry32((n + 1) * 7919 + Math.floor(ph * 1e6))() > 0.3 ? 1 : 0;
+      var m = clamp((f - 0.9) / 0.1, 0, 1);
+      return 0.06 + 0.94 * (on + (next - on) * m);
+    }
+    if (mode === 'flicker') {
+      var a = Math.sin(s * 7.3 + ph * 40) * 0.5 + Math.sin(s * 11.7 + ph * 17) * 0.3 + Math.sin(s * 23.1 + ph * 5) * 0.2;
+      return 0.78 + 0.22 * a;
+    }
+    return 1;
+  }
+
+  // Shaders get time modulo this many seconds: float32 loses precision as
+  // time grows (after days noise would step and lights jitter). 16384 s is a
+  // multiple of the 4 s flow period, so flows continue seamlessly; anything
+  // else changes phase once every four and a half hours.
+  var SHADER_PERIOD = 16384;
+
+  function picture(cfg, E, gl) {
+    var px = !!cfg.pixelated;
+    var progs;
+    try {
+      progs = {
+        scene: compile(gl, GLSL_VERTEX, GLSL_SCENE),
+        glow: compile(gl, GLSL_VERTEX, GLSL_GLOW),
+        fin: compile(gl, GLSL_VERTEX, GLSL_FINAL),
+        mist: compile(gl, GLSL_VERTEX, GLSL_MIST),
+      };
+    } catch (err) {
+      console.error('Promptpaper FX: WebGL shader failed: ' + err.message);
+      return null;
+    }
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    var imgTex = texture(gl, px), masks = [texture(gl, px), texture(gl, px), texture(gl, px)];
+    var scene = null, glow = null, mist = null, ready = false, building = 0, readyAt = -1;
+    function now() { return window.performance ? performance.now() : Date.now(); }
+    var boxes = { water: [0, 0.7, 1, 1], stars: [0, 0, 1, 0.5], aurora: [0, 0, 1, 0.5] };
+    var byType = {};
+    E.effects.forEach(function (f) { if (f.picture) (byType[f.type] = byType[f.type] || []).push(f); });
+    function first(type) { return byType[type] ? byType[type][0] : null; }
+    function live(f) { return f && f.on ? f.o : null; }
+
+    // Masks: A = flow 1-4, B = sway 1-2, water, stars, C = haze, aurora,
+    // cloud shadows.
+    // The work is a list of steps; load runs them between frames.
+    function maskSteps() {
+      var img = E.image;
+      var iw = (E.crop[2] - E.crop[0]) * img.naturalWidth / E.pixelSize, ih = (E.crop[3] - E.crop[1]) * img.naturalHeight / E.pixelSize;
+      // Masks are as sharp as the picture: one mask pixel per picture pixel
+      // up to 2048 (pixel art: exactly one per texel).
+      var k = Math.min(1, 2048 / Math.max(iw, ih));
+      var mw = Math.max(16, Math.round(iw * k)), mh = Math.max(16, Math.round(ih * k));
+      var G = null, steps = [], snap = false;
+      var chans = [[null, null, null, null], [null, null, null, null], [null, null, null, null]];
+      function mask(c, j, f, anchor) {
+        steps.push(function () { chans[c][j] = maskOf(f.o.area, mw, mh, f.o.feather, anchor); });
+        if (f.o.edges === false) return;
+        snap = true;
+        // pixel art has crisp edges already: a short reach is enough
+        steps.push(function () { if (G) chans[c][j] = snapMask(G, chans[c][j], px ? 0.004 : 0.008); });
+      }
+      (byType.flow || []).forEach(function (f, i) { mask(0, i, f); });
+      (byType.sway || []).forEach(function (f, i) { mask(1, i, f, f.o.anchor); });
+      var w = first('water'), s = first('stars'), h = first('haze'), a = first('aurora'), c = first('cloud_shadows');
+      if (w) { mask(1, 2, w); boxes.water = bbox(w.o.area); }
+      if (s) { mask(1, 3, s); boxes.stars = bbox(s.o.area); }
+      if (h) mask(2, 0, h);
+      if (a) { mask(2, 1, a); boxes.aurora = bbox(a.o.area); }
+      if (c) mask(2, 2, c);
+      if (snap) steps = guideSteps(img, E.crop, mw, mh, function (g) { G = g; }).concat(steps);
+      steps.push(function () {
+        chans.forEach(function (ch, k) {
+          var data = new Uint8Array(mw * mh * 4);
+          for (var j = 0; j < 4; j++) {
+            if (!ch[j]) continue;
+            for (var i = 0; i < mw * mh; i++) data[i * 4 + j] = Math.round(ch[j][i] * 255);
+          }
+          gl.bindTexture(gl.TEXTURE_2D, masks[k]);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        });
+      });
+      return steps;
+    }
+
+    function load() {
+      gl.bindTexture(gl.TEXTURE_2D, imgTex);
+      // a picture larger than the GPU allows would sample as black: scale
+      // it down first (crop and areas are fractions, so they still fit)
+      var img = E.image, max = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+      var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      if (k < 1) {
+        var c = canvas(Math.floor(img.naturalWidth * k), Math.floor(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        img = c;
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      // Masks take a moment for a large picture. Build them a step at a
+      // time between frames; the plain picture shows meanwhile and the
+      // effects fade in once they are ready.
+      var steps = maskSteps(), run = ++building;
+      ready = false;
+      (function next() {
+        if (run !== building || gl.isContextLost()) return;
+        var t0 = now();
+        while (steps.length && now() - t0 < 12) steps.shift()();
+        if (steps.length) return setTimeout(next, 0);
+        ready = true;
+        readyAt = -1;
+      })();
+    }
+
+    function resize() {
+      [scene, glow, mist].forEach(function (r) { if (r) { gl.deleteTexture(r.tex); gl.deleteFramebuffer(r.fb); } });
+      scene = target(gl, E.W, E.H);
+      glow = target(gl, Math.max(1, E.W >> 1), Math.max(1, E.H >> 1));
+      mist = target(gl, Math.max(1, E.W >> 2), Math.max(1, E.H >> 2));
+    }
+
+    var lightsU = new Float32Array(128), lightsC = new Float32Array(96);
+    var flowU = new Float32Array(8), flowK = new Float32Array(4);
+    var flash = { next: 0, start: -10 }, strikes = mulberry32(E.seed + 7919);
+
+    function rgb01(c) { var r = parseColor(c); return [r[0] / 255, r[1] / 255, r[2] / 255]; }
+
+    function draw(t) {
+      var V = E.view, img = E.image, A = E.audioLevel || 0;
+      gl.viewport(0, 0, E.W, E.H);
+      gl.clearColor(0, 0, 0, 1);
+      if (!ready) return 0;
+      if (readyAt < 0) readyAt = now();
+      // pixel art is measured in its own pixels, however much it was scaled up
+      var iw = (E.crop[2] - E.crop[0]) * img.naturalWidth / E.pixelSize, ih = (E.crop[3] - E.crop[1]) * img.naturalHeight / E.pixelSize;
+      var scale = [E.W / V.w, E.H / V.h], offset = [-V.x / V.w, -V.y / V.h];
+
+      // ---- scene
+      var P = progs.scene, u = P.u;
+      gl.useProgram(P.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, masks[0]);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, masks[1]);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, masks[2]);
+      gl.uniform1i(u.uImg, 0); gl.uniform1i(u.uA, 1); gl.uniform1i(u.uB, 2); gl.uniform1i(u.uC, 3);
+      gl.uniform2f(u.uScale, scale[0], scale[1]);
+      gl.uniform2f(u.uOffset, offset[0], offset[1]);
+      gl.uniform2f(u.uPx, V.w, V.h);
+      gl.uniform2f(u.uTex, iw, ih);
+      gl.uniform4f(u.uCrop, E.crop[0], E.crop[1], E.crop[2], E.crop[3]);
+      gl.uniform1f(u.uT, t % SHADER_PERIOD);
+      gl.uniform1f(u.uPix, px ? 1 : 0);
+
+      flowK.fill(0);
+      (byType.flow || []).forEach(function (f, i) {
+        var o = live(f);
+        if (!o) return;
+        var ang = o.angle * Math.PI / 180, sp = 0.02 * o.speed;
+        // picture fractions per second; the y speed is scaled so an angle
+        // means the same direction on a wide picture
+        flowU[i * 2] = Math.cos(ang) * sp * ih / iw;
+        flowU[i * 2 + 1] = Math.sin(ang) * sp;
+        flowK[i] = o.amount;
+      });
+      gl.uniform2fv(u.uFlow, flowU);
+      gl.uniform4fv(u.uFlowK, flowK);
+      gl.uniform1f(u.uFlowP, 4);
+
+      var sw = byType.sway || [], s0 = live(sw[0]), s1 = live(sw[1]);
+      gl.uniform4f(u.uSway, s0 ? s0.amount : 0, s0 ? s0.speed : 1, s1 ? s1.amount : 0, s1 ? s1.speed : 1);
+      var hz = live(first('haze'));
+      gl.uniform4f(u.uHaze, hz ? hz.amount : 0, hz ? hz.speed : 1, 0, 0);
+
+      var st = live(first('stars'));
+      if (st) {
+        var sc = rgb01(st.color);
+        gl.uniform4f(u.uStars, Math.max(0.05, st.amount), st.size * Math.max(0.6, E.scale), st.twinkle * (1 + A * (st.audio || 0)), 1);
+        gl.uniform3f(u.uStarC, sc[0], sc[1], sc[2]);
+        gl.uniform4f(u.uShoot, st.shooting, st.shooting > 0 ? 1 : 0, st.trail, 0);
+        gl.uniform4f(u.uStarBox, boxes.stars[0], boxes.stars[1], boxes.stars[2], boxes.stars[3]);
+      } else {
+        gl.uniform4f(u.uStars, 1, 1, 0, 0);
+        gl.uniform4f(u.uShoot, 0, 0, 0, 0);
+      }
+
+      var cs = live(first('cloud_shadows'));
+      gl.uniform4f(u.uShadow, cs ? cs.amount : 0, cs ? cs.speed : 1, cs ? cs.scale : 1, 0);
+      var au = live(first('aurora'));
+      if (au) {
+        var c1 = rgb01(au.color), c2 = rgb01(au.color2);
+        gl.uniform4f(u.uAur, au.amount, au.speed, au.mode === 'animate' ? 1 : 0, 0);
+        gl.uniform3f(u.uAurC1, c1[0], c1[1], c1[2]);
+        gl.uniform3f(u.uAurC2, c2[0], c2[1], c2[2]);
+        gl.uniform4f(u.uAurBox, boxes.aurora[0], boxes.aurora[1], boxes.aurora[2], boxes.aurora[3]);
+      } else {
+        gl.uniform4f(u.uAur, 0, 1, 0, 0);
+      }
+
+      lightsU.fill(0);
+      var n = 0;
+      (byType.lights || []).forEach(function (f) {
+        var o = live(f);
+        if (!o) return;
+        var c = rgb01(o.color), pts = o.points || [];
+        for (var i = 0; i < pts.length && n < 32; i++, n++) {
+          var pt = pts[i], ph = ((i * 0.6180339) % 1 + (E.seed % 97) / 97) % 1;
+          lightsU[n * 4] = pt[0];
+          lightsU[n * 4 + 1] = pt[1];
+          lightsU[n * 4 + 2] = 0.03 * o.size * (pt[2] || 1);
+          lightsU[n * 4 + 3] = o.amount * lightLevel(o.mode, t, ph, o.speed) * (1 + A * (o.audio || 0) * 2);
+          lightsC[n * 3] = c[0]; lightsC[n * 3 + 1] = c[1]; lightsC[n * 3 + 2] = c[2];
+        }
+      });
+      gl.uniform4fv(u.uL, lightsU);
+      gl.uniform3fv(u.uLC, lightsC);
+      gl.uniform1i(u.uLN, n);
+
+      var lt = live(first('lightning')), fl = 0;
+      if (lt) {
+        // the first strike waits like every other one, not at the start
+        if (!flash.next) flash.next = t + lt.every * (0.5 + strikes());
+        if (t > flash.next) {
+          flash.start = t;
+          flash.next = t + lt.every * (0.5 + strikes());
+        }
+        var k = t - flash.start;
+        // a strike: two or three quick flashes, then darkness
+        if (k < 0.9) fl = Math.max(0, Math.sin(k * 26)) * Math.exp(-k * 4) + (k > 0.25 && k < 0.45 ? 0.5 : 0) * Math.exp(-k * 3);
+        var lc = rgb01(lt.color);
+        gl.uniform3f(u.uFlashC, lc[0], lc[1], lc[2]);
+        fl *= lt.amount;
+      }
+      gl.uniform1f(u.uFlash, fl);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // ---- glow: light rays and bloom at half size
+      var ray = live(first('light_rays')), bl = live(first('bloom'));
+      var glowOn = !!(ray || bl);
+      if (glowOn) {
+        P = progs.glow; u = P.u;
+        gl.useProgram(P.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, glow.fb);
+        gl.viewport(0, 0, glow.w, glow.h);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex);
+        gl.uniform1i(u.uScene, 0);
+        gl.uniform1f(u.uT, t % SHADER_PERIOD);
+        gl.uniform1f(u.uAspect, E.W / E.H);
+        if (ray) {
+          var rc = rgb01(ray.color);
+          gl.uniform2f(u.uLight, (ray.x - offset[0]) / scale[0], (ray.y - offset[1]) / scale[1]);
+          gl.uniform4f(u.uRay, ray.amount * (1 + A * (ray.audio || 0) * 2), ray.threshold, ray.length, 1);
+          gl.uniform3f(u.uRayC, rc[0], rc[1], rc[2]);
+        } else {
+          gl.uniform4f(u.uRay, 0, 0, 0, 0);
+        }
+        if (bl) {
+          var breathe = 1 + bl.breathe * 0.35 * Math.sin(t * TAU / 9);
+          gl.uniform4f(u.uBloom, bl.amount * breathe * (1 + A * (bl.audio || 0) * 2), bl.threshold, bl.radius * 0.03, 1);
+        } else {
+          gl.uniform4f(u.uBloom, 0, 0, 0, 0);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.viewport(0, 0, E.W, E.H);
+      }
+
+      // ---- mist: the scene blurred at a quarter size, for glass_rain
+      var gr = live(first('glass_rain'));
+      if (gr && gr.mist > 0) {
+        P = progs.mist; u = P.u;
+        gl.useProgram(P.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, mist.fb);
+        gl.viewport(0, 0, mist.w, mist.h);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex);
+        gl.uniform1i(u.uScene, 0);
+        gl.uniform1f(u.uR, gr.mist * 0.007);
+        gl.uniform1f(u.uAspect, E.W / E.H);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.viewport(0, 0, E.W, E.H);
+      }
+
+      // ---- final: water and glow onto the screen
+      P = progs.fin; u = P.u;
+      gl.useProgram(P.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glow.tex);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, masks[1]);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, mist.tex);
+      gl.uniform1i(u.uScene, 0); gl.uniform1i(u.uGlow, 1); gl.uniform1i(u.uB, 2); gl.uniform1i(u.uMist, 3);
+      gl.uniform2f(u.uScale, scale[0], scale[1]);
+      gl.uniform2f(u.uOffset, offset[0], offset[1]);
+      gl.uniform2f(u.uTex, iw, ih);
+      gl.uniform1f(u.uPix, px ? 1 : 0);
+      gl.uniform1f(u.uT, t % SHADER_PERIOD);
+      gl.uniform1f(u.uGlowOn, glowOn ? 1 : 0);
+      var wa = live(first('water'));
+      if (wa) {
+        var gc = rgb01(wa.color);
+        gl.uniform4f(u.uWater, wa.amount, wa.speed, wa.scale, wa.reflect ? 1 : 0);
+        gl.uniform4f(u.uWater2, wa.glints, wa.mirror, 0, 0);
+        gl.uniform4f(u.uWaterBox, boxes.water[0], boxes.water[1], boxes.water[2], boxes.water[3]);
+        gl.uniform3f(u.uGlint, gc[0], gc[1], gc[2]);
+      } else {
+        gl.uniform4f(u.uWater, 0, 1, 1, 0);
+      }
+      gl.uniform4f(u.uGlass, gr ? gr.amount : 0, gr ? gr.speed : 1, gr ? gr.size : 1, gr ? gr.mist : 0);
+      gl.uniform1f(u.uAspect, E.W / E.H);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // how far the effects have faded in over the plain picture
+      return Math.min(1, (now() - readyAt) / 800);
+    }
+
+    return { load: load, resize: resize, draw: draw };
+  }
+
+  // Effects that change the picture itself are drawn by WebGL; the engine
+  // only keeps their options, toggles and amounts.
+  Object.keys(PICTURE_SLOTS).concat(['drift', 'parallax']).forEach(function (type) {
+    EFFECTS[type] = function (o) {
+      return { picture: true, setAmount: function (v) { o.amount = v; } };
+    };
+  });
 
   // ---- layers --------------------------------------------------------------
 
@@ -529,6 +1623,9 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     return String(p).split('/').map(encodeURIComponent).join('/');
   }
 
+  // A picture on top of the background, placed in picture fractions so it
+  // stays on the spot it was put on. A horizontal strip of frames plays as
+  // an animation (a turning propeller, a flickering torch).
   function makeLayer(spec, E) {
     var o = withDefaults(spec, CATALOG.layer.options);
     var img = new Image();
@@ -538,23 +1635,35 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     img.src = fileURL(o.image);
     L.draw = function (ctx, t) {
       if (!L.ready) return;
-      var w = o.width * E.W, h = w * img.naturalHeight / img.naturalWidth;
-      var cx = o.x * E.W, cy = o.y * E.H, rot = 0, s = t * o.speed;
-      if (o.motion === 'bob') cy += Math.sin(s * 0.8) * o.range * E.H;
-      else if (o.motion === 'float') { cy += Math.sin(s * 0.6) * o.range * E.H; cx += Math.sin(s * 0.37 + 1) * o.range * E.W * 0.6; }
+      var V = E.view, frames = Math.max(1, Math.round(o.frames));
+      var fw = img.naturalWidth / frames, fh = img.naturalHeight;
+      var w = o.width * V.w, h = w * fh / fw;
+      var cx = V.x + o.x * V.w, cy = V.y + o.y * V.h, rot = 0, s = t * o.speed, face = 1;
+      if (o.motion === 'bob') cy += Math.sin(s * 0.8) * o.range * V.h;
+      else if (o.motion === 'float') { cy += Math.sin(s * 0.6) * o.range * V.h; cx += Math.sin(s * 0.37 + 1) * o.range * V.w * 0.6; }
       else if (o.motion === 'sway') rot = Math.sin(s * 0.7) * o.range * 2;
       else if (o.motion === 'drift') {
         var span = E.W + w;
-        cx = ((o.x * E.W + w / 2 + t * o.speed * E.W * 0.01) % span + span) % span - w / 2;
+        cx = ((cx + w / 2 + t * o.speed * E.W * 0.01) % span + span) % span - w / 2;
+      } else if (o.motion === 'patrol') {
+        // back and forth over range, turning to face the way it goes
+        var om = 0.01 * Math.abs(o.speed) / Math.max(0.02, o.range);
+        cx += Math.sin(t * om) * o.range * V.w;
+        cy += Math.sin(t * 0.8) * 0.004 * V.h;
+        face = Math.cos(t * om) >= 0 ? 1 : -1;
       }
       var par = E.parallax;
-      if (par) { cx -= E.mouse.x * par * E.W * (1 + o.depth * 2); cy -= E.mouse.y * par * E.H * (1 + o.depth * 2); }
+      if (par) { cx -= E.mouse.x * par * E.W * o.depth * 2; cy -= E.mouse.y * par * E.H * o.depth * 2; }
+      // pixel art moves a whole texel at a time
+      var tx = texel(E);
+      if (tx) { cx = V.x + Math.round((cx - V.x) / tx) * tx; cy = V.y + Math.round((cy - V.y) / tx) * tx; }
+      var frame = frames > 1 ? Math.floor(t * o.fps) % frames : 0;
       ctx.globalAlpha = o.opacity;
-      var c = Math.cos(rot), sn = Math.sin(rot), fl = o.flip ? -1 : 1;
+      var c = Math.cos(rot), sn = Math.sin(rot), fl = (o.flip ? -1 : 1) * face;
       // sway rocks around the bottom center, everything else around the center
-      var px = cx, py = o.motion === 'sway' ? cy + h / 2 : cy, dy = o.motion === 'sway' ? -h : -h / 2;
-      ctx.setTransform(c * fl, sn * fl, -sn, c, px, py);
-      ctx.drawImage(img, -w / 2, dy, w, h);
+      var py = o.motion === 'sway' ? cy + h / 2 : cy, dy = o.motion === 'sway' ? -h : -h / 2;
+      ctx.setTransform(c * fl, sn * fl, -sn, c, cx, py);
+      ctx.drawImage(img, frame * fw, 0, fw, fh, -w / 2, dy, w, h);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
     };
@@ -565,26 +1674,23 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
 
   function start(cfg) {
     cfg = cfg || {};
-    var view = document.createElement('canvas');
-    view.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:block';
+    var glView = document.createElement('canvas'), view = document.createElement('canvas');
+    glView.style.cssText = view.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:block';
+    if (cfg.pixelated) glView.style.imageRendering = view.style.imageRendering = 'pixelated';
+    document.body.appendChild(glView);
     document.body.appendChild(view);
-    var ctx = view.getContext('2d', { alpha: false });
-    if (cfg.pixelated) view.style.imageRendering = 'pixelated';
+    var gl = glView.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
+    var ctx = view.getContext('2d');
 
     var E = {
       W: 0, H: 0, scale: 1, seed: cfg.seed || 1, speed: 1, frameInterval: 1000 / 30,
-      mouse: { x: 0, y: 0, tx: 0, ty: 0 }, parallax: 0,
+      mouse: { x: 0, y: 0, tx: 0, ty: 0 }, parallax: 0, audioLevel: 0,
       focus: cfg.focus || [0.5, 0.5], background: cfg.background || '#0b0f12', crop: cfg.crop || [0, 0, 1, 1],
       image: null, imageReady: false, effects: [], layers: [], drawables: [], stats: { frames: 0 },
+      pixelated: !!cfg.pixelated, pixelSize: 1,
+      view: { x: 0, y: 0, w: 1, h: 1 }, rest: { x: 0, y: 0, w: 1, h: 1 },
     };
     var base = {};
-
-    if (cfg.image) {
-      E.image = new Image();
-      E.image.onload = function () { E.imageReady = true; };
-      E.image.onerror = function () { console.error('Promptpaper FX: cannot load ' + cfg.image); };
-      E.image.src = fileURL(cfg.image);
-    }
 
     var seen = {};
     (cfg.effects || []).forEach(function (spec) {
@@ -600,15 +1706,44 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       fx.z = o.z !== undefined ? o.z : (def ? def.z : 60);
       fx.on = true;
       E.effects.push(fx);
-      if (fx.base) base[spec.type] = fx;
+      if (fx.picture && !base[spec.type]) base[spec.type] = fx;
     });
     (cfg.layers || []).forEach(function (spec, i) {
       var L = makeLayer(spec, E);
       if (!spec.id) L.id = 'layer_' + (i + 1);
       E.layers.push(L);
     });
-    E.drawables = E.effects.filter(function (f) { return !f.base; }).concat(E.layers);
+    E.drawables = E.effects.filter(function (f) { return !f.picture; }).concat(E.layers);
     E.drawables.sort(function (a, b) { return a.z - b.z; });
+
+    var pic = gl ? picture(cfg, E, gl) : null;
+    if (!pic) {
+      // no WebGL: the picture is drawn plainly under the 2D effects
+      glView.remove();
+      console.error('Promptpaper FX: WebGL is not available; picture effects are off.');
+    } else {
+      // After sleep, a driver update or a GPU reset every WebGL object is
+      // gone: draw the plain picture meanwhile and rebuild when it is back.
+      glView.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); pic = null; });
+      glView.addEventListener('webglcontextrestored', function () {
+        pic = picture(cfg, E, gl);
+        if (!pic) return;
+        if (E.imageReady) pic.load();
+        pic.resize();
+      });
+    }
+
+    if (cfg.image) {
+      E.image = new Image();
+      E.image.onload = function () {
+        E.pixelSize = cfg.pixelated ? detectPixelSize(E.image) : 1;
+        E.imageReady = true;
+        if (pic) pic.load();
+        resize();
+      };
+      E.image.onerror = function () { console.error('Promptpaper FX: cannot load ' + cfg.image); };
+      E.image.src = fileURL(cfg.image);
+    }
 
     // Wallpaper Engine settings: global speed, FPS limit, and per effect a
     // toggle named like the effect id plus <id>_amount.
@@ -619,6 +1754,10 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         E.effects.forEach(function (f) {
           if (p[f.id]) f.on = !!p[f.id].value;
           if (p[f.id + '_amount'] && f.setAmount) f.setAmount(p[f.id + '_amount'].value);
+          // switches the user has for this effect (clock_date)
+          ((CATALOG.effects[f.type] || {}).user || []).forEach(function (name) {
+            if (p[f.id + '_' + name]) f.o[name] = !!p[f.id + '_' + name].value;
+          });
         });
         if (prev.applyUserProperties) prev.applyUserProperties(p);
       },
@@ -629,91 +1768,69 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       setPaused: function (paused) { if (prev.setPaused) prev.setPaused(paused); },
     };
 
+    // Music: effects with an audio option pulse with the low end, and
+    // visualizers read every level. Wallpaper Engine sends 128 levels (64 per
+    // ear, lows first) about 30 times a second.
+    if (window.wallpaperRegisterAudioListener && E.effects.some(function (f) { return f.o.audio > 0 || (CATALOG.effects[f.type] || {}).audio; })) {
+      window.wallpaperRegisterAudioListener(function (a) {
+        E.audio = a;
+        var s = 0;
+        for (var i = 0; i < 6; i++) s += (a[i] || 0) + (a[64 + i] || 0);
+        var v = Math.min(1, s / 12 * 1.6);
+        E.audioLevel += (v - E.audioLevel) * (v > E.audioLevel ? 0.6 : 0.15);
+      });
+    }
+
     addEventListener('mousemove', function (e) {
       E.mouse.tx = (e.clientX / innerWidth) * 2 - 1;
       E.mouse.ty = (e.clientY / innerHeight) * 2 - 1;
     });
 
+    function on(type) { return base[type] && base[type].on ? base[type].o : null; }
+
+    // Where the picture lies on the screen: covering it, around the focus
+    // point, zoomed by drift and shifted by the mouse.
+    function place(t, moving) {
+      var V = { x: 0, y: 0, w: E.W, h: E.H };
+      if (!E.imageReady) return V;
+      var img = E.image;
+      var iw = (E.crop[2] - E.crop[0]) * img.naturalWidth, ih = (E.crop[3] - E.crop[1]) * img.naturalHeight;
+      var drift = on('drift'), par = on('parallax');
+      E.parallax = par ? par.strength * par.amount : 0;
+      var zoom = 1 + E.parallax * 2.2;
+      if (moving && drift) zoom *= 1 + drift.zoom * drift.amount * (0.5 - 0.5 * Math.cos(TAU * t / drift.period));
+      var k = Math.max(E.W / iw, E.H / ih) * zoom;
+      V.w = iw * k;
+      V.h = ih * k;
+      V.x = clamp((E.W - V.w) * E.focus[0] - (moving ? E.mouse.x * E.parallax * E.W : 0), E.W - V.w, 0);
+      V.y = clamp((E.H - V.h) * E.focus[1] - (moving ? E.mouse.y * E.parallax * E.H : 0), E.H - V.h, 0);
+      return V;
+    }
+
     function resize() {
       // render at most 1920 wide: 4K screens cost the same as 1080p
       E.scale = Math.min(1, 1920 / Math.max(innerWidth, innerHeight * 16 / 9));
-      E.W = view.width = Math.max(1, Math.round(innerWidth * E.scale));
-      E.H = view.height = Math.max(1, Math.round(innerHeight * E.scale));
+      E.W = view.width = glView.width = Math.max(1, Math.round(innerWidth * E.scale));
+      E.H = view.height = glView.height = Math.max(1, Math.round(innerHeight * E.scale));
+      E.rest = E.view = place(0, false);
+      if (pic) pic.resize();
       E.effects.forEach(function (f) { if (f.resize) f.resize(); });
     }
     addEventListener('resize', resize);
     resize();
 
-    function on(type) { return base[type] && base[type].on ? base[type].o : null; }
-
-    function drawBackground(t) {
-      ctx.imageSmoothingEnabled = !cfg.pixelated; // keep pixel art crisp
-      ctx.fillStyle = E.background;
-      ctx.fillRect(0, 0, E.W, E.H);
-      var drift = on('drift'), par = on('parallax'), water = on('water');
-      E.parallax = par ? par.strength : 0;
-      var img = E.image;
+    function drawPlain() {
+      ctx.clearRect(0, 0, E.W, E.H);
+      // while fading, the WebGL frame below already has the background
+      if (ctx.globalAlpha === 1) {
+        ctx.fillStyle = E.background;
+        ctx.fillRect(0, 0, E.W, E.H);
+      }
       if (!E.imageReady) return;
-      // crop: the part of the picture to use, e.g. without a scanned border
-      var cx0 = E.crop[0] * img.naturalWidth, cy0 = E.crop[1] * img.naturalHeight;
-      var iw = (E.crop[2] - E.crop[0]) * img.naturalWidth, ih = (E.crop[3] - E.crop[1]) * img.naturalHeight;
-      var zoom = 1 + E.parallax * 2.2 + (water ? 0.02 : 0);
-      if (drift) zoom *= 1 + drift.zoom * (0.5 - 0.5 * Math.cos(TAU * t / drift.period));
-      var k = Math.max(E.W / iw, E.H / ih) * zoom, dw = iw * k, dh = ih * k;
-      var x = (E.W - dw) * E.focus[0] - E.mouse.x * E.parallax * E.W;
-      var y = (E.H - dh) * E.focus[1] - E.mouse.y * E.parallax * E.H;
-      x = clamp(x, E.W - dw, 0);
-      y = clamp(y, E.H - dh, 0);
-      ctx.drawImage(img, cx0, cy0, iw, ih, x, y, dw, dh);
-      if (water) drawWater(img, x, y, k, water, t, cx0, cy0, iw, ih);
-    }
-
-    // Redraw the water as thin horizontal strips, each shifted by a sum of
-    // waves that grow toward the viewer, into a buffer whose edges are then
-    // faded out so the ripples blend into the shore.
-    var waterBuf = null, waterCtx = null;
-    function drawWater(img, x, y, k, w, t, cx0, cy0, iw, ih) {
-      var a = w.area || [0, 0.7, 1, 1];
-      var top = Math.round(a[1] * E.H), bottom = Math.round(a[3] * E.H);
-      var left = Math.round(a[0] * E.W), right = Math.round(a[2] * E.W);
-      var bw = Math.max(1, right - left), bh = Math.max(1, bottom - top);
-      if (!waterBuf || waterBuf.width !== bw || waterBuf.height !== bh) {
-        waterBuf = canvas(bw, bh);
-        waterCtx = waterBuf.getContext('2d');
-      }
-      var g = waterCtx;
-      g.imageSmoothingEnabled = !cfg.pixelated; // same as the picture around it
-      g.globalCompositeOperation = 'source-over';
-      g.clearRect(0, 0, bw, bh);
-      var strip = Math.max(2, Math.round(2 * E.scale)), s = t * w.speed;
-      for (var sy = top; sy < bottom; sy += strip) {
-        var d = (sy - top) / Math.max(1, bottom - top);
-        var amp = w.strength * (0.6 + 4.5 * d) * E.scale;
-        var len = w.scale * (0.6 + 2.2 * d);
-        var dx = amp * (0.6 * Math.sin(sy * 0.11 / len - s * 1.4) + 0.4 * Math.sin(sy * 0.037 / len + s * 0.8));
-        var dy = amp * 0.35 * Math.sin(sy * 0.07 / len + s * 1.1);
-        var srcX = cx0 + clamp((left - x - dx) / k, 0, iw - bw / k);
-        var srcY = cy0 + clamp((sy - y + dy) / k, 0, ih - strip / k);
-        g.drawImage(img, srcX, srcY, bw / k, strip / k, 0, sy - top, bw, strip);
-      }
-      // soft edges: fade the sides and the far shore
-      var f = Math.max(1, (w.feather || 0) * E.W);
-      g.globalCompositeOperation = 'destination-in';
-      var hx = g.createLinearGradient(0, 0, bw, 0);
-      var fx0 = a[0] > 0 ? Math.min(0.5, f / bw) : 0, fx1 = a[2] < 1 ? Math.min(0.5, f / bw) : 0;
-      hx.addColorStop(0, fx0 ? 'rgba(0,0,0,0)' : '#000');
-      hx.addColorStop(fx0, '#000');
-      hx.addColorStop(1 - fx1, '#000');
-      hx.addColorStop(1, fx1 ? 'rgba(0,0,0,0)' : '#000');
-      g.fillStyle = hx;
-      g.fillRect(0, 0, bw, bh);
-      var vy = g.createLinearGradient(0, 0, 0, bh);
-      vy.addColorStop(0, 'rgba(0,0,0,0)');
-      vy.addColorStop(Math.min(0.5, f / bh), '#000');
-      vy.addColorStop(1, '#000');
-      g.fillStyle = vy;
-      g.fillRect(0, 0, bw, bh);
-      ctx.drawImage(waterBuf, left, top);
+      var img = E.image, V = E.view;
+      ctx.imageSmoothingEnabled = !cfg.pixelated;
+      ctx.drawImage(img, E.crop[0] * img.naturalWidth, E.crop[1] * img.naturalHeight,
+        (E.crop[2] - E.crop[0]) * img.naturalWidth, (E.crop[3] - E.crop[1]) * img.naturalHeight, V.x, V.y, V.w, V.h);
     }
 
     var last = 0, prevT = 0, t = 0;
@@ -727,12 +1844,24 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       t += dt;
       E.mouse.x += (E.mouse.tx - E.mouse.x) * Math.min(1, dt * 2);
       E.mouse.y += (E.mouse.ty - E.mouse.y) * Math.min(1, dt * 2);
-      drawBackground(t);
+      E.view = place(t, true);
+      var shown = pic ? pic.draw(t) : 0;
+      if (shown < 1) {
+        // effects not ready (or no WebGL): the plain picture, fading out
+        ctx.globalAlpha = 1 - shown;
+        drawPlain();
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.clearRect(0, 0, E.W, E.H);
+      }
+      ctx.imageSmoothingEnabled = !cfg.pixelated;
       for (var i = 0; i < E.drawables.length; i++) {
         var f = E.drawables[i];
         if (!f.on) continue;
         if (f.update) f.update(dt, t);
-        if (f.draw) f.draw(ctx, t, E);
+        if (!f.draw) continue;
+        if (f.o && needsMask(f.o.area)) drawMasked(f, ctx, t, E);
+        else f.draw(ctx, t, E);
       }
       E.stats.frames++;
     }
@@ -740,5 +1869,5 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     return E;
   }
 
-  window.PromptpaperFX = { start: start, effects: Object.keys(EFFECTS), version: 1 };
+  window.PromptpaperFX = { start: start, effects: Object.keys(EFFECTS), version: 2 };
 })();

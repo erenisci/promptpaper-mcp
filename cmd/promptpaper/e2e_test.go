@@ -330,6 +330,15 @@ func (e *e2e) testPhoto(t *testing.T) {
 	}
 	thumb := imageOf(t, res, "image/jpeg")
 	os.WriteFile(filepath.Join(outDir, "photo-inspect-preview.jpg"), thumb, 0o644)
+	res = e.mustCall("inspect_media", inspectIn{Path: photo, Grid: true}, nil)
+	os.WriteFile(filepath.Join(outDir, "photo-inspect-grid.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	res = e.mustCall("inspect_media", inspectIn{Path: photo, Grid: true, Zoom: []float64{0.4, 0.4, 0.6, 0.5}}, nil)
+	os.WriteFile(filepath.Join(outDir, "photo-inspect-zoom.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	e.mustFail("inspect_media", inspectIn{Path: photo, Grid: true, Zoom: []float64{0.6, 0.4, 0.4, 0.5}}, "left < right")
+	var lo inspectOut
+	res = e.mustCall("inspect_media", inspectIn{Path: photo, Lights: true}, &lo)
+	os.WriteFile(filepath.Join(outDir, "photo-inspect-lights.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	e.logf("  lights: %d found", len(lo.Lights))
 	e.logf("  inspect: %dx%d, preview %d KB", info.Width, info.Height, len(thumb)/1024)
 
 	html, err := os.ReadFile("testdata/photo.html")
@@ -426,6 +435,9 @@ func (e *e2e) testErrors(t *testing.T) {
 	e.mustFail("write_wallpaper_file", writeIn{Project: "../x", Path: "a.txt"}, "invalid name")
 	e.mustFail("capture_wallpaper", captureIn{Project: "promptpaper-does-not-exist"}, "list_wallpapers")
 	e.mustFail("inspect_media", inspectIn{Path: abs(t, "testdata/missing.png")}, "")
+	e.mustFail("animate_image", animateIn{Title: "x", Effects: []map[string]any{{"type": "water"}, {"type": "water"}}}, "at most 1 water")
+	e.mustFail("animate_image", animateIn{Title: "x", Effects: []map[string]any{{"type": "flow", "area": []any{[]any{0.1, 0.1}, []any{0.2, 0.2}}}}}, "3 to 64 points")
+	e.mustFail("animate_image", animateIn{Project: "promptpaper-no-such-project", Effects: []map[string]any{{"type": "snow"}}}, "list_wallpapers")
 	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Bad", Source: abs(t, "testdata/photo.jpg")}, "not a video")
 	e.mustFail("create_video_wallpaper", videoIn{Title: "E2E Rel", Source: "loop.mp4"}, "find_media")
 	e.mustFail("add_library", libraryIn{Project: "x", Name: "p5"}, "project not found")
@@ -466,12 +478,26 @@ func (e *e2e) testAnimate(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out animateOut
-	e.mustCall("animate_image", animateIn{
+	res := e.mustCall("animate_image", animateIn{
 		Title: "E2E Animate", Image: photo,
-		Effects: []map[string]any{{"type": "snow"}, {"type": "snow", "size": 0.5}, {"type": "vignette"}},
+		Effects: []map[string]any{
+			{"type": "snow"}, {"type": "snow", "size": 0.5}, {"type": "vignette"},
+			{"type": "flow", "area": []any{[]any{0.0, 0.0}, []any{1.0, 0.0}, []any{1.0, 0.3}, []any{0.0, 0.4}}, "speed": 0.3},
+			{"type": "water", "area": []any{0.0, 0.75, 1.0, 1.0}, "reflect": true},
+			{"type": "lights", "points": []any{[]any{0.3, 0.6}, []any{0.7, 0.6, 2.0}}, "mode": "blink"},
+			{"type": "light_rays", "x": 0.5, "y": 0.1},
+			{"type": "glass_rain", "amount": 0.6}, {"type": "clock", "seconds": true}, {"type": "visualizer", "style": "circle", "width": 0.2},
+		},
 	}, &out)
 	e.projects = append(e.projects, out.Path)
-	want := map[string]bool{"speed": false, "snow": false, "snow_amount": false, "snow_2": false, "vignette": false}
+	// the test photo is 1600x900: the model must be told it will look soft
+	if !strings.Contains(out.Next, "only 1600x900 pixels") {
+		t.Errorf("no warning about the small picture in %q", out.Next)
+	}
+	// the map of where each effect acts comes back as a picture
+	os.WriteFile(filepath.Join(outDir, "animate-map.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	want := map[string]bool{"speed": false, "snow": false, "snow_amount": false, "snow_2": false, "vignette": false,
+		"glass_rain": false, "clock_date": false, "clock_seconds": false, "visualizer": false}
 	for _, p := range out.Properties {
 		if _, ok := want[p.Name]; ok {
 			want[p.Name] = true
@@ -488,6 +514,36 @@ func (e *e2e) testAnimate(t *testing.T) {
 	// background drew because the photo's URL broke at '#'.
 	if co.Contrast < 20 {
 		t.Errorf("contrast %.1f: the photo did not load", co.Contrast)
+	}
+
+	// adjusting: rebuild the same project in place with other effects; the
+	// picture already in it is given by its project path
+	var again animateOut
+	e.mustCall("animate_image", animateIn{
+		Project: out.Project, Image: out.Image,
+		Effects: []map[string]any{{"type": "rain"}, {"type": "sway", "area": []any{0.0, 0.5, 0.4, 1.0}}},
+	}, &again)
+	if !again.Rebuilt || again.Path != out.Path || again.Image != out.Image {
+		t.Fatalf("rebuild = %+v, first %+v", again, out)
+	}
+	names := map[string]bool{}
+	for _, p := range again.Properties {
+		names[p.Name] = true
+	}
+	if !names["rain"] || !names["sway"] || names["snow"] || names["snow_2"] || names["water"] {
+		t.Errorf("properties after rebuild: %+v", again.Properties)
+	}
+	co = e.capture(captureIn{Project: again.Project, WaitMS: 5000, Motion: true}, "animate-rebuilt.png")
+	e.logf("  rebuilt: contrast %.1f, moving %.3f, visible %.3f", co.Contrast, co.Moving, co.Visible)
+	if co.Contrast < 20 {
+		t.Errorf("rebuilt: contrast %.1f", co.Contrast)
+	}
+	// rain falls everywhere, the sway is a corner: something moves, not everything
+	if co.Moving <= 0.001 || co.Moving >= 0.9 {
+		t.Errorf("motion map: %.3f of the frame moved", co.Moving)
+	}
+	if co.Visible > co.Moving {
+		t.Errorf("visible motion %.3f cannot exceed the pixels that moved %.3f", co.Visible, co.Moving)
 	}
 }
 
@@ -554,7 +610,20 @@ func (e *e2e) testExamples(t *testing.T) {
 			}
 			e.mustCall("update_project", u, nil)
 		}
-		co := e.capture(captureIn{Project: proj.Project, WaitMS: 3000, SaveAsPreview: true}, filepath.Join("examples", name+".png"))
+		// animated pictures fade their effects in over the first seconds
+		wait := 3000
+		if ex.Animate != nil {
+			wait = 5000
+		}
+		co := e.capture(captureIn{Project: proj.Project, WaitMS: wait, SaveAsPreview: true, Motion: ex.Animate != nil}, filepath.Join("examples", name+".png"))
+		if ex.Animate != nil {
+			// animated pictures should move like popular scenic wallpapers:
+			// visibly, but far from everywhere (see capture.JudgeMotion)
+			e.logf("  %s: visible motion %.3f", name, co.Visible)
+			if co.Visible > 0.25 {
+				t.Errorf("%s: %.0f%% of the frame moves visibly; popular scenic wallpapers stay under 8%%", name, co.Visible*100)
+			}
+		}
 		if co.Preview == "" {
 			t.Errorf("%s: no preview saved", name)
 			continue

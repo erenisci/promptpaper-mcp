@@ -1,6 +1,9 @@
-// Package fx is Promptpaper's effect engine for animating still pictures:
-// falling snow, rain and petals, fireflies, embers, fog, light rays, water
-// ripples, slow zoom, mouse parallax and moving picture layers.
+// Package fx is Promptpaper's effect engine for animating still pictures.
+// Picture effects move the picture's own pixels with WebGL (flowing clouds
+// and waterfalls, swaying trees, water with reflections, stars, lights,
+// light rays, aurora, cloud shadows, heat haze, lightning, bloom); overlay
+// effects draw on top (snow, rain, petals, leaves, fireflies, embers, dust,
+// fog, tint, vignette), and picture layers move over it all.
 //
 // The engine is one JavaScript file (fx.js) that runs inside the wallpaper.
 // catalog.json describes every effect and its options; this package validates
@@ -13,9 +16,11 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"math"
+	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -37,19 +42,25 @@ const ScriptPath = "lib/promptpaper-fx/fx.js"
 
 // Option describes one setting of an effect or layer.
 type Option struct {
-	Type    string   `json:"type"` // number, color, area, bool, choice
+	Type    string   `json:"type"` // number, color, area, points, bool, choice
 	Default any      `json:"default"`
 	Min     *float64 `json:"min,omitempty"`
 	Max     *float64 `json:"max,omitempty"`
 	Choices []string `json:"choices,omitempty"`
 	Help    string   `json:"help,omitempty"`
+	Label   string   `json:"label,omitempty"` // the switch's name in Wallpaper Engine, for options in Effect.User
 }
 
 // Effect describes one effect.
 type Effect struct {
-	Title   string            `json:"title"`
-	Summary string            `json:"summary"`
-	Z       float64           `json:"z"`
+	Title   string  `json:"title"`
+	Summary string  `json:"summary"`
+	Z       float64 `json:"z"`
+	Max     int     `json:"max,omitempty"`   // how many one wallpaper may have; 0 = any
+	Audio   bool    `json:"audio,omitempty"` // needs Wallpaper Engine's audio data
+	// User lists bool options the user can switch in Wallpaper Engine's
+	// settings, as <id>_<option> (clock_date).
+	User    []string          `json:"user,omitempty"`
 	Options map[string]Option `json:"options"`
 }
 
@@ -107,6 +118,22 @@ type Config struct {
 	Layers     []Spec    `json:"layers"`
 }
 
+// MinCrop is the smallest part of a picture, as a fraction of each side,
+// that a crop may keep.
+const MinCrop = 0.05
+
+// CheckRect checks an optional rectangle of a picture ([left, top, right,
+// bottom] fractions; empty for none) that keeps at least minSpan of each side.
+func CheckRect(name string, r []float64, minSpan float64) error {
+	if len(r) == 0 {
+		return nil
+	}
+	if len(r) != 4 || !in01(r[0]) || !in01(r[1]) || !in01(r[2]) || !in01(r[3]) || r[2]-r[0] < minSpan || r[3]-r[1] < minSpan {
+		return fmt.Errorf("%s must be [left, top, right, bottom] as fractions of the picture from 0 to 1, with left < right and top < bottom, keeping at least %g of each side; got %v", name, minSpan, r)
+	}
+	return nil
+}
+
 // Normalize validates every effect and layer, fills in defaults and gives
 // each effect a unique id (snow, snow_2, ...) used for its settings.
 func (c *Catalog) Normalize(cfg *Config) error {
@@ -116,11 +143,8 @@ func (c *Catalog) Normalize(cfg *Config) error {
 	if len(cfg.Focus) != 2 || !in01(cfg.Focus[0]) || !in01(cfg.Focus[1]) {
 		return fmt.Errorf("focus must be [x, y] with values from 0 to 1, got %v", cfg.Focus)
 	}
-	if len(cfg.Crop) > 0 {
-		if len(cfg.Crop) != 4 || !in01(cfg.Crop[0]) || !in01(cfg.Crop[1]) || !in01(cfg.Crop[2]) || !in01(cfg.Crop[3]) ||
-			cfg.Crop[2]-cfg.Crop[0] < 0.05 || cfg.Crop[3]-cfg.Crop[1] < 0.05 {
-			return fmt.Errorf("crop must be [left, top, right, bottom] as fractions of the picture, with left < right and top < bottom, got %v", cfg.Crop)
-		}
+	if err := CheckRect("crop", cfg.Crop, MinCrop); err != nil {
+		return err
 	}
 	if cfg.Background == "" {
 		cfg.Background = "#0b0f12"
@@ -131,12 +155,23 @@ func (c *Catalog) Normalize(cfg *Config) error {
 		cfg.Seed = 1
 	}
 	used := map[string]int{}
+	points := 0
 	for i, spec := range cfg.Effects {
 		out, err := c.effect(spec, used)
 		if err != nil {
 			return fmt.Errorf("effects[%d]: %w", i, err)
 		}
+		typ := out["type"].(string)
+		if max := c.Effects[typ].Max; max > 0 && used[typ] > max {
+			return fmt.Errorf("effects[%d]: at most %d %s effect%s per wallpaper; give one effect several areas instead (a list of polygons)", i, max, typ, plural(max))
+		}
+		if pts, ok := out["points"].([]any); ok {
+			points += len(pts)
+		}
 		cfg.Effects[i] = out
+	}
+	if points > maxPoints {
+		return fmt.Errorf("lights: %d points in all, at most %d", points, maxPoints)
 	}
 	for i, spec := range cfg.Layers {
 		out, err := normalize(spec, c.Layer.Options, map[string]bool{"image": true, "id": true})
@@ -202,10 +237,26 @@ func normalize(spec Spec, options map[string]Option, extra map[string]bool) (Spe
 	}
 	for k, opt := range options {
 		if _, ok := out[k]; !ok {
-			out[k] = opt.Default
+			// through check too, so a default has the same Go types as a
+			// value the caller gave (areas as []float64, points as lists)
+			val, err := check(k, opt, opt.Default)
+			if err != nil {
+				return nil, fmt.Errorf("catalog default of %s: %w", k, err)
+			}
+			out[k] = val
 		}
 	}
 	return out, nil
+}
+
+// maxPoints is how many light points the engine draws (uniform slots).
+const maxPoints = 32
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
 }
 
 var colorRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
@@ -242,15 +293,30 @@ func check(name string, opt Option, v any) (any, error) {
 		}
 		return nil, fmt.Errorf("%s must be one of %s, got %v", name, strings.Join(opt.Choices, ", "), v)
 	case "area":
-		list, ok := v.([]any)
-		if !ok || len(list) != 4 {
-			return nil, fmt.Errorf("%s must be [left, top, right, bottom] as fractions of the screen", name)
+		return area(name, v)
+	case "points":
+		return pointList(name, v)
+	}
+	return nil, fmt.Errorf("%s: unknown option type %q", name, opt.Type)
+}
+
+// area accepts a rectangle [left, top, right, bottom], one polygon
+// [[x, y], ...] or a list of polygons, in fractions of the picture. Points
+// may lie a little outside it so a shape can run off the edge.
+func area(name string, v any) (any, error) {
+	list, ok := v.([]any)
+	if !ok || len(list) == 0 {
+		return nil, fmt.Errorf("%s must be a rectangle [left, top, right, bottom], a polygon [[x, y], ...] or a list of polygons, in fractions of the picture", name)
+	}
+	if _, isNum := number(list[0]); isNum {
+		if len(list) != 4 {
+			return nil, fmt.Errorf("%s as a rectangle needs 4 numbers [left, top, right, bottom], got %d", name, len(list))
 		}
 		a := make([]float64, 4)
 		for i, x := range list {
 			f, ok := number(x)
 			if !ok || !in01(f) {
-				return nil, fmt.Errorf("%s values must be from 0 to 1", name)
+				return nil, fmt.Errorf("%s rectangle values must be from 0 to 1", name)
 			}
 			a[i] = f
 		}
@@ -259,7 +325,79 @@ func check(name string, opt Option, v any) (any, error) {
 		}
 		return a, nil
 	}
-	return nil, fmt.Errorf("%s: unknown option type %q", name, opt.Type)
+	if first, ok := list[0].([]any); ok && len(first) > 0 {
+		if _, isNum := number(first[0]); isNum {
+			poly, err := polygon(name, list)
+			if err != nil {
+				return nil, err
+			}
+			return poly, nil
+		}
+	}
+	polys := make([]any, 0, len(list))
+	for i, p := range list {
+		pl, ok := p.([]any)
+		if !ok {
+			return nil, fmt.Errorf("%s[%d] must be a polygon [[x, y], ...]", name, i)
+		}
+		poly, err := polygon(fmt.Sprintf("%s[%d]", name, i), pl)
+		if err != nil {
+			return nil, err
+		}
+		polys = append(polys, poly)
+	}
+	return polys, nil
+}
+
+func polygon(name string, list []any) ([]any, error) {
+	if len(list) < 3 || len(list) > 64 {
+		return nil, fmt.Errorf("%s: a polygon needs 3 to 64 points [x, y], got %d", name, len(list))
+	}
+	out := make([]any, len(list))
+	for i, pt := range list {
+		xy, ok := pt.([]any)
+		if !ok || len(xy) != 2 {
+			return nil, fmt.Errorf("%s: point %d must be [x, y]", name, i)
+		}
+		x, okx := number(xy[0])
+		y, oky := number(xy[1])
+		if !okx || !oky || x < -0.5 || x > 1.5 || y < -0.5 || y > 1.5 {
+			return nil, fmt.Errorf("%s: point %d must be [x, y] with values from about 0 to 1 (fractions of the picture), got %v", name, i, pt)
+		}
+		out[i] = []float64{x, y}
+	}
+	return out, nil
+}
+
+// pointList accepts [[x, y], ...] or [[x, y, size], ...].
+func pointList(name string, v any) (any, error) {
+	list, ok := v.([]any)
+	if !ok || len(list) == 0 || len(list) > maxPoints {
+		return nil, fmt.Errorf("%s must be a list of 1 to %d points [x, y] or [x, y, size] in fractions of the picture", name, maxPoints)
+	}
+	out := make([]any, len(list))
+	for i, pt := range list {
+		p, ok := pt.([]any)
+		if !ok || (len(p) != 2 && len(p) != 3) {
+			return nil, fmt.Errorf("%s[%d] must be [x, y] or [x, y, size]", name, i)
+		}
+		vals := make([]float64, len(p))
+		for j, x := range p {
+			f, ok := number(x)
+			if !ok {
+				return nil, fmt.Errorf("%s[%d] must hold numbers", name, i)
+			}
+			vals[j] = f
+		}
+		if vals[0] < -0.5 || vals[0] > 1.5 || vals[1] < -0.5 || vals[1] > 1.5 {
+			return nil, fmt.Errorf("%s[%d]: x and y are fractions of the picture, from about 0 to 1, got %v", name, i, vals)
+		}
+		if len(vals) == 3 && (vals[2] < 0.05 || vals[2] > 20) {
+			return nil, fmt.Errorf("%s[%d]: size must be from 0.05 to 20, got %v", name, i, vals[2])
+		}
+		out[i] = vals
+	}
+	return out, nil
 }
 
 func number(v any) (float64, bool) {
@@ -338,6 +476,33 @@ PromptpaperFX.start(` + string(data) + `);
 `, nil
 }
 
+// pageMarker starts the configuration in a page HTML wrote; ReadConfig only
+// trusts pages that have it, so hand-written pages are never taken for ours.
+const pageMarker = "// Promptpaper FX. Edit this configuration to change the wallpaper;"
+
+// ReadConfig reads the configuration back from a page that HTML wrote.
+func ReadConfig(path string) (Config, error) {
+	var cfg Config
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return cfg, err
+	}
+	page := string(data)
+	i := strings.Index(page, pageMarker)
+	if i < 0 {
+		return cfg, errors.New("its page was not written by animate_image")
+	}
+	j := strings.Index(page[i:], "PromptpaperFX.start(")
+	if j < 0 {
+		return cfg, errors.New("its page has no PromptpaperFX.start call")
+	}
+	dec := json.NewDecoder(strings.NewReader(page[i+j+len("PromptpaperFX.start("):]))
+	if err := dec.Decode(&cfg); err != nil {
+		return cfg, fmt.Errorf("its configuration does not parse: %w", err)
+	}
+	return cfg, nil
+}
+
 // ProjectFiles returns the engine as it is copied into a project, with the
 // catalog prepended so the page knows every default.
 func ProjectFiles() (map[string][]byte, error) {
@@ -379,8 +544,28 @@ func (c *Catalog) Properties(cfg Config) map[string]json.RawMessage {
 			v, _ := number(spec["amount"])
 			add(id+"_amount", map[string]any{"type": "slider", "text": text + " strength", "value": v, "min": 0, "max": *opt.Max, "step": 0.05, "fraction": true})
 		}
+		for _, name := range def.User {
+			v, _ := spec[name].(bool)
+			add(id+"_"+name, map[string]any{"type": "bool", "text": text + ": " + def.Options[name].Label, "value": v})
+		}
 	}
 	return out
+}
+
+// UsesAudio reports whether any effect reacts to music (a visualizer, or an
+// effect with an audio option above 0), so the project must ask Wallpaper
+// Engine for audio data.
+func (c *Catalog) UsesAudio(cfg Config) bool {
+	for _, e := range cfg.Effects {
+		typ, _ := e["type"].(string)
+		if c.Effects[typ].Audio {
+			return true
+		}
+		if f, ok := number(e["audio"]); ok && f > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // Guide is a compact description of every effect and the layer options for

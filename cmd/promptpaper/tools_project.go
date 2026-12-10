@@ -110,6 +110,7 @@ type captureIn struct {
 	WaitMS  int    `json:"wait_ms,omitempty" jsonschema:"milliseconds to let the page render before capturing, default 2500"`
 	// SaveAsPreview stores the frame as the thumbnail Wallpaper Engine shows in its library.
 	SaveAsPreview bool `json:"save_as_preview,omitempty" jsonschema:"also save this frame as preview.jpg, the thumbnail shown in Wallpaper Engine's library; use it on the final version"`
+	Motion        bool `json:"motion,omitempty" jsonschema:"also return a map of what moves: a second frame is taken 0.6 s later and every pixel that changed is painted red over a grey copy; use it to check that only what should move moves"`
 }
 
 type captureOut struct {
@@ -118,6 +119,8 @@ type captureOut struct {
 	Blank    bool    `json:"blank" jsonschema:"true if the frame is a nearly flat color: not rendered yet or a script error"`
 	Contrast float64 `json:"contrast" jsonschema:"luminance standard deviation 0-255; under 2 is blank, quiet wallpapers are around 8-25"`
 	Preview  string  `json:"preview,omitempty" jsonschema:"path of the saved preview image"`
+	Moving   float64 `json:"moving,omitempty" jsonschema:"with motion: the share of the frame that moved, 0-1"`
+	Visible  float64 `json:"visible,omitempty" jsonschema:"with motion: the share of the frame whose motion is visible at a glance (measured on a 160x90 grid, as in the Workshop research), 0-1"`
 	Note     string  `json:"note,omitempty"`
 }
 
@@ -248,7 +251,8 @@ func registerProjectTools(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "capture_wallpaper",
 		Description: "Render a project off screen and return a screenshot of it, so you can check your own work. " +
-			"Use it after every visible change. Nothing stays open on the user's screen and the desktop wallpaper is not touched.",
+			"Use it after every visible change; with motion: true it also returns a map of what moves, to prove that only what should move does. " +
+			"Nothing stays open on the user's screen and the desktop wallpaper is not touched.",
 		// not read-only: save_as_preview writes preview.jpg and project.json
 		Annotations: writes("Capture wallpaper", false, true, false),
 	}, captureWallpaper)
@@ -326,13 +330,18 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 	if _, err := we.Apply(ctx, inst, dir, 0, win); err != nil {
 		return nil, captureOut{}, err
 	}
-	img, err := capture.Window(ctx, capture.Options{
+	var again time.Duration
+	if in.Motion {
+		again = 600 * time.Millisecond
+	}
+	img, second, err := capture.Window(ctx, capture.Options{
 		Title:   we.PreviewTitle,
 		Timeout: 15 * time.Second,
 		Delay:   time.Duration(orDefault(in.WaitMS, 2500)) * time.Millisecond,
 		// The user did not ask to see this window: keep it out of the way and close it.
 		Offscreen: true,
 		Close:     true,
+		Again:     again,
 	})
 	if err != nil {
 		return nil, captureOut{}, err
@@ -365,10 +374,27 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 	if out.Note != "" {
 		summary += " Warning: " + out.Note + "."
 	}
-	return &mcp.CallToolResult{Content: []mcp.Content{
-		&mcp.ImageContent{Data: data, MIMEType: "image/png"},
-		&mcp.TextContent{Text: summary},
-	}}, out, nil
+	content := []mcp.Content{&mcp.ImageContent{Data: data, MIMEType: "image/png"}}
+	if second != nil {
+		// a failed motion map still leaves the screenshot worth returning
+		if motion, share, err := capture.Motion(img, second); err != nil {
+			summary += " No motion map: " + err.Error() + ". Capture again for one."
+		} else {
+			jpg, err := capture.EncodeJPEG(motion, 85)
+			if err != nil {
+				return nil, captureOut{}, err
+			}
+			visible, left := capture.VisibleMotion(img, second)
+			out.Moving, out.Visible = math.Round(share*1000)/1000, math.Round(visible*1000)/1000
+			content = append(content, &mcp.ImageContent{Data: jpg, MIMEType: "image/jpeg"})
+			summary += fmt.Sprintf(" The second picture is the motion map: red pixels moved in 0.6 s (%.0f%% of the frame). "+
+				"Check that "+stillThings+" are grey; a thin red outline on every edge is the slow drift zoom, "+
+				"a filled red area is real motion. If something moves that should stay still, tighten that effect's area or keep edges on. "+
+				"Visible at a glance: %.1f%% of the frame. %s", share*100, visible*100, capture.JudgeMotion(visible, left))
+		}
+	}
+	content = append(content, &mcp.TextContent{Text: summary})
+	return &mcp.CallToolResult{Content: content}, out, nil
 }
 
 // savePreview stores img as the project's library thumbnail. project.json is

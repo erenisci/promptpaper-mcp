@@ -1,0 +1,29 @@
+{
+  "title": "Rainy Night",
+  "description": "A side street in Tokyo in the rain, seen through a café window: drops gather on the glass and run down, each a small lens, the glass between them misted; rain ripples the reflections on the wet street, the signs glow, and bars along the bottom move with your music.",
+  "tags": ["Landscape"],
+  "credit": "Alone, by Romain Guy (2014), CC0, via Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Alone_(16974639801).jpg",
+  "animate": {
+    "image": "source.jpg",
+    "focus": [0.5, 0.5],
+    "effects": [
+      {"type": "parallax", "strength": 0.008},
+      {
+        "type": "water",
+        "area": [
+          [[0, 0.64], [0.22, 0.48], [0.45, 0.4], [0.455, 0.72], [0, 0.74]],
+          [[0.555, 0.4], [0.68, 0.4], [0.95, 0.62], [1, 0.68], [1, 0.74], [0.545, 0.72]],
+          [[0, 0.75], [1, 0.75], [1, 1], [0, 1]]
+        ],
+        "amount": 0.45,
+        "glints": 0.2,
+        "speed": 1.4,
+        "scale": 0.7
+      },
+      {"type": "bloom", "amount": 0.45, "threshold": 0.72},
+      {"type": "glass_rain", "amount": 1, "mist": 0.45},
+      {"type": "visualizer", "y": 0.95, "width": 0.4, "height": 0.08, "count": 40, "color": "#ffd9a8", "amount": 0.6},
+      {"type": "vignette", "amount": 0.35, "left": 0.15}
+    ]
+  }
+}

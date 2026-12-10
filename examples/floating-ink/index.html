@@ -18,16 +18,40 @@
 
 const P = {
   seed: 7,        // composition seed
+  palette: 'dusk',
+  accent: 0.07,   // share of drops in the accent color
   speed: 1,       // time scale for current and growth
   interval: 6,    // seconds between drops
   maxDrops: 22,
 };
 
-const GROUND = '#111318';
-const CLEAR = '#14171d';                  // "clear water" rings
-// weighted: deep indigo and slate most of the time, mist as highlight
-const INKS = ['#1b2433', '#202b3d', '#253246', '#2c3b51', '#33445b', '#3d5068', '#0c0e12', '#56677c'];
-const OCHRE = '#a88f66';                  // rare warm drop
+// Palettes: the water, the "clear water" rings, the inks (deep tones most
+// of the time, light ones as highlights) and a rare accent drop. Each keeps
+// the quiet left third dark so desktop icons stay readable.
+const PALETTES = {
+  dusk:   { ground: '#121220', clear: '#16162a', accent: '#e8b15c',
+            inks: ['#2a2346', '#3a2c5c', '#4c3570', '#6b3f73', '#8c4d70', '#b4646e', '#0d0c18', '#d98a6a'] },
+  indigo: { ground: '#111318', clear: '#14171d', accent: '#a88f66',
+            inks: ['#1b2433', '#202b3d', '#253246', '#2c3b51', '#33445b', '#3d5068', '#0c0e12', '#56677c'] },
+  ocean:  { ground: '#0b1519', clear: '#0f1c21', accent: '#f0d49a',
+            inks: ['#0f3340', '#14495a', '#1a6070', '#227a86', '#3a9a9c', '#6cc0b4', '#071014', '#a8e0d0'] },
+  sakura: { ground: '#1a1216', clear: '#21171c', accent: '#f6e6c8',
+            inks: ['#4a2434', '#6a3148', '#8d4460', '#b45c7a', '#d98aa0', '#f0b8c4', '#120a0e', '#fbe0e4'] },
+  ember:  { ground: '#140d0b', clear: '#1b120f', accent: '#ffd27a',
+            inks: ['#3a1410', '#5a1c14', '#7e2a18', '#a8401c', '#d0602a', '#ec8c3c', '#0a0605', '#f6b46a'] },
+  jade:   { ground: '#0d1411', clear: '#111b16', accent: '#e6c9a0',
+            inks: ['#163428', '#1d4635', '#265b44', '#2f7254', '#4a8e6a', '#7fb08c', '#070d0a', '#b8d8b8'] },
+  aurora: { ground: '#0a0f1a', clear: '#0e1422', accent: '#f4f0b0',
+            inks: ['#14304a', '#1a4a5c', '#1d6a62', '#2a8f6a', '#4cb87a', '#7a5ab8', '#05080f', '#a88ee0'] },
+  mono:   { ground: '#101010', clear: '#151515', accent: '#c8302a',
+            inks: ['#222222', '#2e2e2e', '#3c3c3c', '#4c4c4c', '#606060', '#7a7a7a', '#060606', '#a0a0a0'] },
+};
+let GROUND, CLEAR, INKS, OCHRE;
+function usePalette(name) {
+  const pal = PALETTES[name] || PALETTES.dusk;
+  GROUND = pal.ground; CLEAR = pal.clear; INKS = pal.inks; OCHRE = pal.accent;
+}
+usePalette('dusk');
 
 const CELL = 40;           // flow grid cell size in pixels
 const MAX_SEG = 14;        // resample: split longer segments
@@ -46,6 +70,13 @@ window.wallpaperPropertyListener = {
   applyUserProperties(p) {
     if (p.speed) P.speed = p.speed.value;
     if (p.interval) P.interval = p.interval.value;
+    if (p.accent) P.accent = p.accent.value;
+    if (p.palette && p.palette.value !== P.palette) {
+      P.palette = p.palette.value;
+      usePalette(P.palette);
+      clearTimeout(reseedTimer);
+      reseedTimer = setTimeout(() => { if (grain) reset(); }, 400);
+    }
     // Dragging a slider sends every value on the way; start the new
     // composition only once the seed has stopped changing.
     if (p.seed && p.seed.value !== P.seed) {
@@ -108,7 +139,7 @@ function addDrop(instant) {
     widths.push(w);
     total += w;
   }
-  const ink = random() < 0.07 ? OCHRE : random(INKS);
+  const ink = random() < P.accent ? OCHRE : random(INKS);
   const ink2 = random() < 0.35 ? random(INKS) : ink;
   const rings = [];
   let acc = total;
@@ -301,10 +332,11 @@ function buildVeil() {
   veil = createGraphics(width, height);
   veil.pixelDensity(1);
   const g = veil.drawingContext.createLinearGradient(0, 0, width * 0.55, 0);
-  g.addColorStop(0, 'rgba(17,19,24,0.92)');
-  g.addColorStop(0.3, 'rgba(17,19,24,0.75)');
-  g.addColorStop(0.65, 'rgba(17,19,24,0.3)');
-  g.addColorStop(1, 'rgba(17,19,24,0)');
+  const c = color(GROUND), rgb = red(c) + ',' + green(c) + ',' + blue(c);
+  g.addColorStop(0, 'rgba(' + rgb + ',0.92)');
+  g.addColorStop(0.3, 'rgba(' + rgb + ',0.75)');
+  g.addColorStop(0.65, 'rgba(' + rgb + ',0.3)');
+  g.addColorStop(1, 'rgba(' + rgb + ',0)');
   veil.drawingContext.fillStyle = g;
   veil.drawingContext.fillRect(0, 0, width * 0.55, height);
 }

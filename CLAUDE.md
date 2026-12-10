@@ -61,6 +61,21 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Smooth recordings of wallpapers: replace `performance.now`, `Date.now` and `requestAnimationFrame` with a virtual clock in headless Edge and screenshot each step; Playwright's own video recording needs a separate ffmpeg download. Animated WebP is about a third of a GIF's size and GitHub READMEs play it.
 - Public domain sources: Wikimedia Commons API `prop=imageinfo&iiprop=extmetadata` gives `LicenseShortName`; OpenGameArt answers automated fetches with 403. Anime art is almost never free to share; ukiyo-e from museums with CC0 is the substitute.
 
+## Verified on this machine (2026-12-10)
+
+- `animate_image` effects that move parts of the picture (flow, sway, water, stars, lights, light rays, bloom, haze, aurora, cloud shadows, lightning) run in WebGL inside WE: a scene pass with masks in picture space, a half-resolution glow pass, a final water and reflection pass. Overlays (snow, rain, fog, ...) stay on a Canvas 2D on top. All seven examples render in WE (e2e) at under 1 ms CPU per frame.
+- Effects placed on screen rectangles moved whole regions (Moonlit Ruins rippled the buildings, Sierra's deer moved). Areas are now polygons in picture fractions, `inspect_media grid:true` gives the coordinates and `animate_image` returns a map of every area; a motion map (two virtual-clock frames 0.5 s apart, `blend=difference`) proves what moves.
+- `flow` (two phases crossfaded, cinemagraph style) only suits textures that can slide; on mist over rock it smears the rock.
+- Light rays by radial blur must be normalized by the weight sum, otherwise the sky blows out.
+- Rebuilding a project in place must not remove settings WE needs (`schemecolor`); only settings an effect made are removed.
+- Wikimedia Commons answers fast repeated API calls with empty bodies; wait between calls. CC BY-SA pictures make the example CC BY-SA too; say so in its README.
+- Masks for 4K+ pictures took 1.3 to 1.5 s in one go and the 3 s capture caught nothing. They are now built in 12 ms slices between frames; the plain picture shows at about 0.9 s and the effects fade in by about 2.1 s. That is in Edge; in Wallpaper Engine's preview window Sierra's light rays were still fading in at 3.6 s (visible motion 0.05 to 0.08 instead of 0.00, gone by 8 s; queueing slices with MessageChannel instead of setTimeout did not help). Motion checks of animated pictures therefore wait 5 s.
+- Pixel art saved scaled up (8x) made "pixel" lights round: the engine now detects the art's own pixel size from the color changes along sampled rows and columns, and every effect works on that grid.
+- Wallpaper Engine pauses web wallpapers while a full-screen game runs: every `animate_image` capture in an e2e run came out flat (contrast 0) while simple pages still drew. Run the e2e only when no game is running.
+- A 5604x4003 picture (Kirkjufell) was still blank in WE after 3 s; `animate_image` now scales the project copy to 3840 on its longest side (pixel art excepted) and the e2e renders it in time. `glass_rain` is the heaviest effect: Rainy Night reached about 36 fps on the Intel UHD in headless Edge; the bimodal harness could not isolate the shader's own cost.
+- Overlays (fog, snow, dust, ...) used to spread over their area's bounding box, and fog tiles ran past it (a fog rectangle at the bottom right covered half the screen). Every overlay whose area is smaller than the picture is now drawn through a soft mask of that area. Rebuilding with `animate_image` keeps crop, focus, pixel mode, background and seed unless given, and puts `index.html` and `project.json` back if it fails.
+- Workshop study (`research/workshop.md`): 5,253 popular items in 18 tags, 2,232 animated previews measured. Scenic tags move 1 to 4 percent of the frame (median), anime, music and abstract about 15; `capture.JudgeMotion` uses these ranges. Rain on glass, a music visualizer and a clock were the most common features the engine lacked; all three render in Wallpaper Engine.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).
@@ -86,15 +101,16 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 - `cmd/promptpaper`: MCP layer only. `main.go` setup and helpers, `tools_project.go` (create, edit, apply, capture), `tools_media.go` (find, inspect, import, libraries). `e2e_test.go` behind the `e2e` tag; fixtures in `testdata/` (`photo.jpg` and `loop.mp4` were generated with ffmpeg, which the server does not need).
 - `internal/we`: Wallpaper Engine logic, standard library only.
-- `internal/media`: the user's files (find in Desktop/Downloads/Pictures/Videos/Music, inspect, JPEG preview, http(s) download with a 1 GB cap). Uses `golang.org/x/image` for webp/bmp and scaling.
+- `internal/media`: the user's files (find in Desktop/Downloads/Pictures/Videos/Music, inspect, JPEG preview, grid and region overlays, light spots for `inspect_media lights`, http(s) download with a 1 GB cap). Uses `golang.org/x/image` for webp/bmp and scaling.
 - `internal/libs`: libraries pinned in `libs.json`, files in `dist/` embedded with `go:embed`. Refresh with `go run ./tools/fetchlibs` (checks npm's sha512 integrity). CI fails if `dist/` drifts from `libs.json`.
-- `examples/`: hand-tuned wallpapers, each with `example.json`, `README.md` and `preview.jpg`. Code examples have an `index.html` and are built with `create_web_wallpaper`; animated pictures have an `animate` section in `example.json` (arguments of `animate_image`, paths relative to the example) plus their source pictures. The e2e `examples` subtest builds each one through the tools and fails on a blank frame.
-- `internal/capture`: window screenshot. Win32 calls in `capture_windows.go` (std `syscall`, no x/sys), stub in `capture_other.go`, pixel helpers testable anywhere.
+- `examples/`: hand-tuned wallpapers grouped by Workshop tag, each with `example.json`, `README.md` and `preview.jpg`. Pictures are at least 3840 wide and freely licensed. `.github/readme/` holds the README's hero, the example recordings (WebP) and the mask figures. Code examples have an `index.html` and are built with `create_web_wallpaper`; animated pictures have an `animate` section in `example.json` (arguments of `animate_image`, paths relative to the example) plus their source pictures. The e2e `examples` subtest builds each one through the tools and fails on a blank frame.
+- `internal/capture`: window screenshot. Win32 calls in `capture_windows.go` (std `syscall`, no x/sys), stub in `capture_other.go`, pixel helpers testable anywhere (blank check, motion map, visible motion judged against the Workshop study).
 - `internal/guide`: embedded authoring guide returned by `wallpaper_guide`.
-- `internal/fx`: the effect engine behind `animate_image`. `catalog.json` is the single source of truth for effects and options (validated in Go, prepended to `fx.js` as `PromptpaperFXCatalog`); `fx.js` draws everything on one Canvas 2D. A test checks that every catalog effect exists in the engine.
+- `internal/fx`: the effect engine behind `animate_image`. `catalog.json` is the single source of truth for effects and options (validated in Go, prepended to `fx.js` as `PromptpaperFXCatalog`); `fx.js` moves the picture's own pixels in WebGL (scene, glow and final passes, masks in picture space snapped to the picture's edges) and draws overlays (snow, rain, layers) on a Canvas 2D on top. A test checks that every catalog effect exists in the engine.
 - `tools/fxpreview`: builds an example with an `animate` section into `out/preview/<name>` for a browser.
-- `tools/generate`: writes everything derived from other files: the skill's `references/` and `assets/` (from the guide, the fx catalog and engine) and `docs/examples.js` (from the examples). Run it after changing any of those; CI fails on drift.
+- `tools/generate`: writes the skill's `references/` and `assets/` from the guide, the fx catalog and engine; CI fails on drift. With `-site` it also writes `docs/examples.js` from the examples.
 - `skill/wallpaper-engine-design`: the design guide as a Claude skill for claude.ai users without the server. `SKILL.md` is hand-written; it explains the import by hand. The release attaches it as a zip.
+- `research/workshop.md`: the Workshop study behind the motion check and the new effects.
 - `docs/`: GitHub Pages site (static, no build). `docs/examples.js` is generated by `tools/generate`; `docs/media` holds the recordings (MP4 for the site, WebP for the README) and before/after frames.
 
 ## Open source setup
@@ -106,6 +122,6 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Next steps
 
-1. Ship the guide as a Claude skill too (skill-creator), for claude.ai users who want the design advice without the tools.
+1. Update the website (`docs/`, `go run ./tools/generate -site`) for the new examples, once the owner has checked it.
 2. Scene wallpapers.
 3. Enable GitHub Pages from `docs/` on `main` (owner action in the repo settings, or `gh api`).

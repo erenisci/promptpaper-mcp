@@ -7,10 +7,12 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -175,5 +177,137 @@ func TestDownload(t *testing.T) {
 	}
 	if _, _, err := Download(ctx, "file:///c:/windows/win.ini", dir); err == nil {
 		t.Fatal("file URL was accepted")
+	}
+}
+
+func TestGridAndRegionMap(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "p.png")
+	img := image.NewRGBA(image.Rect(0, 0, 400, 200))
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(f, img); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	for name, make := range map[string]func() ([]byte, error){
+		"grid": func() ([]byte, error) { return GridThumbnail(path, nil, nil, 300) },
+		"map": func() ([]byte, error) {
+			return RegionMap(path, []float64{0, 0, 0.5, 1}, 300, []Shape{
+				{Label: "water", Polygons: [][][2]float64{{{0.1, 0.5}, {0.9, 0.5}, {0.5, 0.9}}}},
+				{Label: "lights", Points: [][2]float64{{0.5, 0.2}}},
+			})
+		},
+	} {
+		data, err := make()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		got, err := jpeg.Decode(bytes.NewReader(data))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		want := 300
+		if name == "map" {
+			want = 200 // the crop is square: 200x200
+		}
+		if got.Bounds().Dx() != want {
+			t.Errorf("%s: width %d, want %d", name, got.Bounds().Dx(), want)
+		}
+	}
+}
+
+func TestLightSpots(t *testing.T) {
+	// a dark night with two small lamps and one broad bright area
+	img := image.NewRGBA(image.Rect(0, 0, 400, 200))
+	for i := range img.Pix {
+		img.Pix[i] = 20
+		if i%4 == 3 {
+			img.Pix[i] = 255
+		}
+	}
+	paint := func(x0, y0, x1, y1 int, c color.RGBA) {
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				img.Set(x, y, c)
+			}
+		}
+	}
+	paint(0, 150, 400, 200, color.RGBA{230, 230, 235, 255}) // snow: bright but broad
+	paint(99, 49, 102, 52, color.RGBA{255, 200, 120, 255})  // a warm lamp
+	paint(300, 80, 302, 82, color.RGBA{200, 220, 255, 255}) // a cold one
+	spots := lightSpots(img, 10)
+	if len(spots) != 2 {
+		t.Fatalf("want the 2 lamps, got %v", spots)
+	}
+	for _, s := range spots {
+		if s.Y > 0.7 {
+			t.Errorf("snow taken for a light: %v", s)
+		}
+	}
+	warm := spots[0]
+	if warm.X > 0.5 {
+		warm = spots[1]
+	}
+	if math.Abs(warm.X-0.25) > 0.02 || math.Abs(warm.Y-0.25) > 0.02 {
+		t.Errorf("warm lamp at %v, want about 0.25, 0.25", warm)
+	}
+	if warm.Color != "#ffc878" {
+		t.Errorf("warm lamp color %s, want its own #ffc878", warm.Color)
+	}
+	if got := lightSpots(img, 1); len(got) != 1 {
+		t.Errorf("limit 1 gave %d", len(got))
+	}
+}
+
+func TestShrink(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, w, h int) string {
+		img := image.NewRGBA(image.Rect(0, 0, w, h))
+		for i := range img.Pix {
+			img.Pix[i] = uint8(i)
+		}
+		p := filepath.Join(dir, name)
+		var buf bytes.Buffer
+		if strings.HasSuffix(name, ".png") {
+			png.Encode(&buf, img)
+		} else {
+			jpeg.Encode(&buf, img, nil)
+		}
+		if err := os.WriteFile(p, buf.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	size := func(p string) (int, int) {
+		f, _ := os.Open(p)
+		defer f.Close()
+		c, _, err := image.DecodeConfig(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Width, c.Height
+	}
+	big := write("big.jpg", 400, 300)
+	if changed, err := Shrink(big, nil, 200); err != nil || !changed {
+		t.Fatalf("Shrink = %v, %v", changed, err)
+	}
+	if w, h := size(big); w != 200 || h != 150 {
+		t.Errorf("shrunk to %dx%d, want 200x150", w, h)
+	}
+	// only the cropped half counts: 200 wide is already small enough
+	half := write("half.png", 400, 100)
+	if changed, _ := Shrink(half, []float64{0, 0, 0.5, 1}, 200); changed {
+		t.Error("a crop within the limit must not shrink the picture")
+	}
+	if changed, _ := Shrink(half, []float64{0, 0, 0.5, 1}, 100); !changed {
+		t.Error("a crop over the limit must shrink")
+	} else if w, h := size(half); w != 200 || h != 50 {
+		t.Errorf("png shrunk to %dx%d, want 200x50", w, h)
+	}
+	small := write("small.jpg", 100, 50)
+	if changed, _ := Shrink(small, nil, 200); changed {
+		t.Error("a small picture must be left alone")
 	}
 }

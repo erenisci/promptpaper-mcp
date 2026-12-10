@@ -4,10 +4,8 @@
 package media
 
 import (
-	"bytes"
 	"fmt"
 	"image"
-	"image/jpeg"
 	"os"
 	"path/filepath"
 	"sort"
@@ -19,7 +17,6 @@ import (
 	_ "image/png"
 
 	_ "golang.org/x/image/bmp"
-	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
 
@@ -89,33 +86,37 @@ const maxDecodePixels = 80_000_000
 // Thumbnail decodes an image and returns a JPEG no larger than maxSide on
 // its longest side. JPEG keeps photos small enough to send to the model.
 func Thumbnail(path string, maxSide int) ([]byte, error) {
-	f, err := os.Open(path)
+	src, err := decodeLimited(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	cfg, _, err := image.DecodeConfig(f)
-	if err != nil {
-		return nil, fmt.Errorf("not a supported image (png, jpeg, gif, webp, bmp): %w", err)
+	return encodeJPEG(scaled(src, nil, maxSide))
+}
+
+// SharpSide is the longest side, in pixels, a picture needs on screen to
+// look sharp on a 1080p screen.
+const SharpSide = 1920
+
+// CroppedSize is the size of the part of a w x h picture inside crop
+// ([left, top, right, bottom] fractions; nil for all of it).
+func CroppedSize(w, h int, crop []float64) (float64, float64) {
+	cw, ch := float64(w), float64(h)
+	if len(crop) == 4 {
+		cw *= crop[2] - crop[0]
+		ch *= crop[3] - crop[1]
 	}
-	if cfg.Width*cfg.Height > maxDecodePixels {
-		return nil, fmt.Errorf("image is too large to preview (%dx%d)", cfg.Width, cfg.Height)
+	return cw, ch
+}
+
+// SoftWarning returns advice for the user when the part of a w x h picture
+// inside crop is too small to look sharp as a wallpaper, or "".
+func SoftWarning(w, h int, crop []float64) string {
+	cw, ch := CroppedSize(w, h, crop)
+	if max(cw, ch) >= SharpSide {
+		return ""
 	}
-	if _, err := f.Seek(0, 0); err != nil {
-		return nil, err
-	}
-	src, _, err := image.Decode(f)
-	if err != nil {
-		return nil, err
-	}
-	w, h := fit(cfg.Width, cfg.Height, maxSide)
-	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
-	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 82}); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return fmt.Sprintf("Warning: the picture on screen is only %.0fx%.0f pixels, so it will look soft on a 1080p screen and blurry on 4K. "+
+		"Tell the user and offer to find a larger version (3840 pixels wide or more).", cw, ch)
 }
 
 // fit scales w x h down so the longest side is at most maxSide.

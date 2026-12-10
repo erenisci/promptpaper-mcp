@@ -61,7 +61,7 @@ jobs:
         run: git diff --exit-code -- internal/libs/dist
 
   generated:
-    name: Skill and website data match their sources
+    name: Skill matches its sources
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -70,4 +70,4 @@ jobs:
           go-version-file: go.mod
       - run: go run ./tools/generate
       - name: No drift
-        run: git diff --exit-code -- skill docs/examples.js
+        run: git diff --exit-code -- skill

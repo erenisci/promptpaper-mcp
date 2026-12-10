@@ -6,13 +6,16 @@
 // In skill/wallpaper-engine-design (the claude.ai skill) it writes
 // references/guide.md (the authoring guide), references/effects.md (the
 // effect catalog) and assets/promptpaper-fx/fx.js (the effect engine); the
-// skill's SKILL.md is written by hand. For the website it writes
-// docs/examples.js from examples/*/example.json. CI runs this and fails on a
-// diff.
+// skill's SKILL.md is written by hand. CI runs this and fails on a diff.
+//
+// With -site it also writes the website's docs/examples.js from
+// examples/*/example.json. The site is updated on purpose, together with
+// its recordings, so this is a separate step.
 package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,7 +29,13 @@ import (
 const root = "skill/wallpaper-engine-design"
 
 func main() {
-	for _, step := range []func() error{skill, site} {
+	withSite := flag.Bool("site", false, "also write docs/examples.js for the website")
+	flag.Parse()
+	steps := []func() error{skill}
+	if *withSite {
+		steps = append(steps, site)
+	}
+	for _, step := range steps {
 		if err := step(); err != nil {
 			fmt.Fprintln(os.Stderr, "generate:", err)
 			os.Exit(1)

@@ -2,7 +2,10 @@ package fx
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,9 +30,24 @@ func TestCatalogMatchesEngine(t *testing.T) {
 	for _, m := range regexp.MustCompile(`EFFECTS\.([a-z_]+) =`).FindAllStringSubmatch(js, -1) {
 		defined[m[1]] = true
 	}
+	// picture effects are drawn by WebGL; their slots must match "max"
+	slots := regexp.MustCompile(`var PICTURE_SLOTS = \{([^}]*)\}`).FindStringSubmatch(js)
+	if slots == nil {
+		t.Fatal("fx.js has no PICTURE_SLOTS")
+	}
+	slot := map[string]int{"drift": 1, "parallax": 1}
+	for _, m := range regexp.MustCompile(`([a-z_]+): (\d+)`).FindAllStringSubmatch(slots[1], -1) {
+		n, _ := strconv.Atoi(m[2])
+		slot[m[1]] = n
+		defined[m[1]] = true
+	}
+	defined["drift"], defined["parallax"] = true, true
 	for name, e := range c.Effects {
 		if !defined[name] {
 			t.Errorf("effect %q is in catalog.json but not in fx.js", name)
+		}
+		if n, ok := slot[name]; ok && e.Max != n {
+			t.Errorf("effect %q: catalog max %d, engine has %d slots", name, e.Max, n)
 		}
 		if e.Title == "" || e.Summary == "" {
 			t.Errorf("effect %q needs a title and a summary", name)
@@ -37,6 +55,11 @@ func TestCatalogMatchesEngine(t *testing.T) {
 		for opt, o := range e.Options {
 			if _, err := check(opt, o, roundTrip(t, o.Default)); err != nil {
 				t.Errorf("%s.%s default: %v", name, opt, err)
+			}
+		}
+		for _, u := range e.User {
+			if o, ok := e.Options[u]; !ok || o.Type != "bool" || o.Label == "" {
+				t.Errorf("effect %q: user setting %q must be a bool option with a label", name, u)
 			}
 		}
 	}
@@ -169,18 +192,18 @@ func TestHTMLAndFiles(t *testing.T) {
 // use the names the engine listens for.
 func TestPropertiesAreValid(t *testing.T) {
 	c := catalog(t)
-	cfg := Config{Effects: []Spec{{"type": "snow"}, {"type": "snow"}, {"type": "drift"}}}
+	cfg := Config{Effects: []Spec{{"type": "snow"}, {"type": "snow"}, {"type": "drift"}, {"type": "clock", "seconds": true}}}
 	if err := c.Normalize(&cfg); err != nil {
 		t.Fatal(err)
 	}
 	props := c.Properties(cfg)
-	for _, name := range []string{"speed", "snow", "snow_amount", "snow_2", "snow_2_amount", "drift"} {
+	for _, name := range []string{"speed", "snow", "snow_amount", "snow_2", "snow_2_amount", "drift", "clock", "clock_date", "clock_seconds", "clock_twelve_hour"} {
 		if _, ok := props[name]; !ok {
 			t.Errorf("missing property %s", name)
 		}
 	}
-	if _, ok := props["drift_amount"]; ok {
-		t.Error("drift has no amount and must not get a slider")
+	if _, ok := props["drift_amount"]; !ok {
+		t.Error("drift has an amount and needs a slider")
 	}
 	dir, err := we.CreateWeb(t.TempDir(), "Props", "", "<html></html>")
 	if err != nil {
@@ -189,8 +212,14 @@ func TestPropertiesAreValid(t *testing.T) {
 	if _, err := we.UpdateProject(dir, we.ProjectUpdate{Properties: props}); err != nil {
 		t.Fatalf("update_project rejects the generated properties: %v", err)
 	}
-	if !strings.Contains(string(engine), "f.id + '_amount'") {
-		t.Fatal("engine no longer listens for <id>_amount")
+	if !strings.Contains(string(engine), "f.id + '_amount'") || !strings.Contains(string(engine), "f.id + '_' + name") {
+		t.Fatal("engine no longer listens for <id>_amount and <id>_<user setting>")
+	}
+	var sec, twelve map[string]any
+	json.Unmarshal(props["clock_seconds"], &sec)
+	json.Unmarshal(props["clock_twelve_hour"], &twelve)
+	if sec["value"] != true || twelve["value"] != false || sec["text"] != "Clock: seconds" {
+		t.Errorf("clock switches: %v %v", sec, twelve)
 	}
 }
 
@@ -198,5 +227,84 @@ func TestDescribe(t *testing.T) {
 	g := catalog(t).Describe()
 	if len(g.Effects) < 10 || g.Effects["snow"].Options["amount"] == "" || g.Layer.Options["motion"] == "" {
 		t.Fatalf("guide = %+v", g)
+	}
+}
+
+func TestAreasAndPoints(t *testing.T) {
+	c := catalog(t)
+	ok := []Spec{
+		{"type": "flow", "area": []any{0.1, 0.2, 0.5, 0.6}},
+		{"type": "flow", "area": []any{[]any{0.1, 0.1}, []any{0.4, 0.1}, []any{0.3, 0.5}}},
+		{"type": "flow", "area": []any{[]any{[]any{0.0, 0.0}, []any{0.2, 0.0}, []any{0.1, 0.3}}, []any{[]any{0.5, 0.5}, []any{0.9, 0.5}, []any{0.7, 1.2}}}},
+		{"type": "lights", "points": []any{[]any{0.2, 0.3}, []any{0.5, 0.6, 2.0}}},
+	}
+	for _, spec := range ok {
+		cfg := Config{Effects: []Spec{spec}}
+		if err := c.Normalize(&cfg); err != nil {
+			t.Errorf("%v: %v", spec, err)
+		}
+	}
+	bad := map[string]Spec{
+		"two points":     {"type": "flow", "area": []any{[]any{0.1, 0.1}, []any{0.4, 0.1}}},
+		"far outside":    {"type": "sway", "area": []any{[]any{0.1, 0.1}, []any{4.0, 0.1}, []any{0.3, 0.5}}},
+		"rect inverted":  {"type": "water", "area": []any{0.5, 0.2, 0.1, 0.6}},
+		"not a point":    {"type": "lights", "points": []any{0.2, 0.3}},
+		"point size":     {"type": "lights", "points": []any{[]any{0.2, 0.3, 99.0}}},
+		"mixed polygons": {"type": "flow", "area": []any{[]any{[]any{0.0, 0.0}, []any{0.2, 0.0}, []any{0.1, 0.3}}, 0.5}},
+	}
+	for name, spec := range bad {
+		cfg := Config{Effects: []Spec{spec}}
+		if err := c.Normalize(&cfg); err == nil {
+			t.Errorf("%s: accepted %v", name, spec)
+		}
+	}
+	two := Config{Effects: []Spec{{"type": "water"}, {"type": "water"}}}
+	if err := c.Normalize(&two); err == nil || !strings.Contains(err.Error(), "at most 1 water") {
+		t.Errorf("two water effects: %v", err)
+	}
+}
+
+func TestReadConfig(t *testing.T) {
+	c := catalog(t)
+	cfg := Config{Image: "assets/a.jpg", Effects: []Spec{{"type": "water"}, {"type": "lights"}}}
+	if err := c.Normalize(&cfg); err != nil {
+		t.Fatal(err)
+	}
+	// defaults come out in the same Go types as given values
+	if _, ok := cfg.Effects[0]["area"].([]float64); !ok {
+		t.Errorf("default area is %T", cfg.Effects[0]["area"])
+	}
+	page, err := HTML("A", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "index.html")
+	os.WriteFile(path, []byte(page), 0o644)
+	back, err := ReadConfig(path)
+	if err != nil || back.Image != "assets/a.jpg" || len(back.Effects) != 2 {
+		t.Fatalf("ReadConfig = %+v, %v", back, err)
+	}
+	// a hand-written page that also uses the engine is not ours
+	os.WriteFile(path, []byte(`<script>PromptpaperFX.start({"image": "x.jpg"});</script>`), 0o644)
+	if _, err := ReadConfig(path); err == nil {
+		t.Error("hand-written page accepted")
+	}
+}
+
+func TestUsesAudio(t *testing.T) {
+	c := catalog(t)
+	for _, tc := range []struct {
+		effects []Spec
+		want    bool
+	}{
+		{[]Spec{{"type": "snow"}}, false},
+		{[]Spec{{"type": "bloom", "audio": 0.0}}, false},
+		{[]Spec{{"type": "bloom", "audio": 1.0}}, true},
+		{[]Spec{{"type": "visualizer"}}, true},
+	} {
+		if got := c.UsesAudio(Config{Effects: tc.effects}); got != tc.want {
+			t.Errorf("UsesAudio(%v) = %v, want %v", tc.effects, got, tc.want)
+		}
 	}
 }

@@ -1,13 +1,59 @@
 {
   "title": "Resonance",
-  "description": "A low sun over still water. Music arrives as ripples.",
+  "description": "A low sun over still water, islands on the horizon, a boat with a lantern and birds passing by. Music arrives as ripples; the lantern and the stars answer it.",
   "libraries": [],
-  "tags": ["Music", "Relaxing"],
+  "tags": ["Landscape", "Music", "Relaxing"],
   "audio_reactive": true,
   "properties": {
-    "speed": { "order": 0, "text": "Speed", "type": "slider", "value": 1, "min": 0.1, "max": 3, "step": 0.1, "fraction": true },
-    "sun": { "order": 1, "text": "Sun color", "type": "color", "value": "0.85 0.70 0.44" },
-    "sensitivity": { "order": 2, "text": "Sound sensitivity", "type": "slider", "value": 1, "min": 0.2, "max": 3, "step": 0.1, "fraction": true },
-    "ambient": { "order": 4, "text": "Ripples in silence", "type": "bool", "value": true }
+    "speed": {
+      "order": 0,
+      "text": "Speed",
+      "type": "slider",
+      "value": 1,
+      "min": 0.1,
+      "max": 3,
+      "step": 0.1,
+      "fraction": true
+    },
+    "sun": {
+      "order": 1,
+      "text": "Sun color",
+      "type": "color",
+      "value": "0.85 0.70 0.44"
+    },
+    "sensitivity": {
+      "order": 2,
+      "text": "Sound sensitivity",
+      "type": "slider",
+      "value": 1,
+      "min": 0.2,
+      "max": 3,
+      "step": 0.1,
+      "fraction": true
+    },
+    "ambient": {
+      "order": 4,
+      "text": "Ripples in silence",
+      "type": "bool",
+      "value": true
+    },
+    "stars": {
+      "order": 5,
+      "text": "Stars",
+      "type": "bool",
+      "value": true
+    },
+    "birds": {
+      "order": 6,
+      "text": "Birds",
+      "type": "bool",
+      "value": true
+    },
+    "boat": {
+      "order": 7,
+      "text": "Boat",
+      "type": "bool",
+      "value": true
+    }
   }
 }

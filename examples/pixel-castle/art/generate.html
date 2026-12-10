@@ -9,12 +9,12 @@
 </style>
 </head>
 <body>
-<p>Draws the Pixel Castle example: a 480x270 scene and three transparent sprites, each scaled 4x without smoothing.
+<p>Draws the Pixel Castle example: a 480x270 scene and three transparent sprites, each scaled 8x without smoothing (the scene becomes 3840x2160).
 Right-click a canvas to save it, or run the example's build step, which saves them as PNG files.</p>
 <div id="out"></div>
 <script>
 // Original pixel art for Promptpaper, drawn by code (MIT, like the rest of the repository).
-const SCALE = 4;
+const SCALE = 8; // 480x270 art becomes 3840x2160
 
 function rng(seed) {
   return function () {
@@ -62,26 +62,22 @@ function exportScaled(s, name) {
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 // ---- the scene ----------------------------------------------------------
+// Stars, window lights, torches, the moon's glow and the reflections in the
+// lake are left to the effect engine; this only paints what stands still.
+// window.REGIONS collects where things are, as fractions of the picture,
+// for example.json.
+const REGIONS = { windows: [], torches: [], sky: [], pines: [], flag: [] };
 function scene() {
-  const W = 480, H = 270, s = sheet(W, H), rnd = rng(7);
+  const W = 480, H = 270, s = sheet(W, H);
   const sky = ['#0b0d24', '#121738', '#1c224d', '#2c2f68', '#45397a', '#6a4686', '#96557f', '#c0687a'];
-  const horizon = 182;
-  // sky bands, blended with ordered dithering
+  const horizon = 165;
   for (let y = 0; y < horizon; y++) {
     const f = Math.pow(y / horizon, 1.35) * (sky.length - 1);
     const i = Math.floor(f), frac = f - i;
-    for (let x = 0; x < W; x++) {
-      const c = frac * 16 > BAYER[y & 3][x & 3] ? sky[Math.min(sky.length - 1, i + 1)] : sky[i];
-      s.put(x, y, c);
-    }
+    for (let x = 0; x < W; x++) s.put(x, y, frac * 16 > BAYER[y & 3][x & 3] ? sky[Math.min(sky.length - 1, i + 1)] : sky[i]);
   }
-  // stars
-  for (let i = 0; i < 140; i++) {
-    const x = rnd() * W, y = rnd() * 105;
-    s.put(x, y, rnd() < 0.2 ? '#f4f1ff' : '#8f93d6');
-  }
-  // moon with a soft shadow side and a few craters
-  const mx = 418, my = 40, mr = 15;
+  // a big moon low over the mountains, so the lake can mirror it
+  const mx = 250, my = 78, mr = 15;
   for (let y = -mr - 4; y <= mr + 4; y++) for (let x = -mr - 4; x <= mr + 4; x++) {
     const d = Math.hypot(x, y);
     if (d <= mr) s.put(mx + x, my + y, (x + y * 0.4) < -mr * 0.55 ? '#d6c69e' : '#f4e8c6');
@@ -91,80 +87,152 @@ function scene() {
     for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy <= r * r) s.put(mx + x + xx, my + y + yy, '#d9c89f');
   });
 
-  // mountain ridges by midpoint displacement
   function ridge(base, rough, seed) {
     const r = rng(seed), n = 512, h = new Array(n + 1).fill(0);
     h[0] = base + (r() - 0.5) * rough; h[n] = base + (r() - 0.5) * rough;
     for (let step = n; step > 1; step >>= 1) {
-      for (let i = step >> 1; i < n; i += step) {
-        h[i] = (h[i - (step >> 1)] + h[i + (step >> 1)]) / 2 + (r() - 0.5) * rough * step / n;
-      }
+      for (let i = step >> 1; i < n; i += step) h[i] = (h[i - (step >> 1)] + h[i + (step >> 1)]) / 2 + (r() - 0.5) * rough * step / n;
     }
-    return (x) => h[Math.floor(x / W * n)];
+    return (x) => h[Math.min(n, Math.max(0, Math.floor(x / W * n)))];
   }
-  const far = ridge(132, 70, 3), mid = ridge(160, 46, 11);
+  const far = ridge(122, 56, 3), mid = ridge(144, 36, 11);
   for (let x = 0; x < W; x++) {
     for (let y = Math.floor(far(x)); y < horizon; y++) s.put(x, y, y < far(x) + 2 ? '#4a4486' : '#2c2a60');
-    for (let y = Math.floor(mid(x)); y < horizon + 6; y++) s.put(x, y, y < mid(x) + 1 ? '#2f2c68' : '#1d1b47');
+    for (let y = Math.floor(mid(x)); y < horizon + 2; y++) s.put(x, y, y < mid(x) + 1 ? '#2f2c68' : '#1d1b47');
   }
 
-  // cliff and castle on the right
+  // The island: a rocky hill falling to the lake, lit by the moon on its
+  // left, the castle on its flat top. Drawn before the castle so the walls
+  // stand on it.
+  const top = 114, rock = rng(5);
+  const edgeL = ridge(0, 10, 17), edgeR = ridge(0, 12, 23); // sampled over their whole width
   const cliff = (x) => {
-    if (x < 300 || x > 446) return 999;
-    const t = (x - 300) / 146;
-    return 116 + Math.pow(Math.abs(t - 0.45) * 2, 2.2) * 75 + Math.sin(x * 0.9) * 1.5;
+    if (x < 292 || x > 458) return 999;
+    if (x >= 316 && x <= 404) return top + (x % 13 === 0 ? 1 : 0);
+    // the left face drops in ledges, the right one in a long rough slope
+    const t = x < 316 ? (316 - x) / 24 : (x - 404) / 54;
+    const ledges = x < 316 ? Math.floor(t * 4) / 4 * 0.35 + t * 0.65 : t;
+    return top + Math.pow(ledges, 1.35) * (horizon - top + 2) + (x < 316 ? edgeL((x - 292) * 20) : edgeR((x - 404) * 8.8)) * 0.35;
   };
-  for (let x = 296; x < 450; x++) for (let y = Math.floor(cliff(x)); y < horizon + 8; y++) s.put(x, y, (x + y) % 7 === 0 ? '#191840' : '#131235');
-  const castle = '#0e0d2b';
+  // smooth value noise for the rock
+  const lattice = rng(31), cells = [];
+  for (let i = 0; i < 64 * 64; i++) cells.push(lattice());
+  const cell = (i, j) => cells[((j & 63) * 64) + (i & 63)];
+  function rockNoise(x, y) {
+    let v = 0, a = 0.6;
+    for (let o = 0; o < 2; o++) {
+      const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+      const u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy);
+      v += a * ((cell(i, j) * (1 - u) + cell(i + 1, j) * u) * (1 - w) + (cell(i, j + 1) * (1 - u) + cell(i + 1, j + 1) * u) * w);
+      x *= 2.1; y *= 2.1; a *= 0.65;
+    }
+    return v / 0.99;
+  }
+  const ROCK = ['#0c0b26', '#131136', '#1b1948', '#25235c', '#34317a', '#4a4598'];
+  for (let x = 292; x <= 458; x++) {
+    const c0 = cliff(x);
+    if (c0 > horizon + 2) continue;
+    // faces turned to the moon (left) catch light, the rest is in shadow
+    const slope = cliff(x + 1) - cliff(x - 1);
+    // light falls off gradually round the shoulder of the hill
+    const litF = x < 316 ? 2 : x <= 398 ? 1 : Math.max(0, 1 - (x - 398) / 18);
+    for (let y = Math.floor(c0); y < horizon + 3; y++) {
+      const d = y - c0;
+      const lit = Math.floor(litF + BAYER[y & 3][x & 3] / 16);
+      let k = 1 + lit;
+      if (d < 1.5) k += lit === 0 ? 1 : 2;              // the rim catches the light
+      else if (d > 14) k -= 1;                           // the foot is darker
+      // lumps of rock: posterized noise, each lump lit on the side that
+      // faces the moon (up and left) and dark on the other
+      const n = rockNoise(x / 6, y / 4.5), nl = rockNoise((x - 1.5) / 6, (y - 1.5) / 4.5);
+      k += Math.floor(n * 3) - 1;
+      if (nl - n > 0.09 && lit) k += 1; else if (n - nl > 0.11) k -= 1;
+      if (y > horizon - 5 && BAYER[y & 3][x & 3] < 8) k -= 1;
+      s.put(x, y, ROCK[Math.max(0, Math.min(ROCK.length - 1, k))]);
+    }
+    // grass and bushes along the top and the ledges
+    if (rock() < (x >= 316 && x <= 404 ? 0.55 : 0.25) && slope < 3) {
+      const gh = 1 + Math.floor(rock() * 2.2);
+      for (let y = 1; y <= gh; y++) s.put(x, Math.floor(c0) - y + 1, y === gh ? '#2e4a5a' : '#1c3040');
+    }
+  }
+  const castle = '#0e0d2b', castleLit = '#1d1b4a';
   function rect(x0, y0, w, h, c) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) s.put(x, y, c); }
-  function battlements(x0, y0, w) { for (let x = x0; x < x0 + w; x += 2) s.put(x, y0 - 1, castle); }
-  rect(334, 96, 50, 24, castle); battlements(334, 96, 50);
-  rect(326, 78, 12, 42, castle); battlements(326, 78, 12);
-  rect(378, 72, 12, 48, castle); battlements(378, 72, 12);
-  rect(352, 64, 14, 34, castle); battlements(352, 64, 14);
-  for (let i = 0; i < 9; i++) rect(355 + (i > 4 ? 8 - i : i), 63 - i, 8 - 2 * Math.abs(i - 4) > 0 ? 2 : 1, 1, castle);
-  rect(358, 50, 2, 6, castle); s.put(360, 50, '#c0687a'); s.put(361, 51, '#c0687a'); // a banner
-  // lit windows
-  [[330, 86], [331, 98], [382, 80], [383, 94], [357, 72], [361, 72], [342, 104], [348, 104], [366, 104], [372, 108]].forEach(([x, y], i) => {
-    s.put(x, y, i % 3 ? '#ffcf6b' : '#ff9e4a'); s.put(x, y + 1, '#e0883a');
+  function battlements(x0, y0, w) { for (let x = x0; x < x0 + w; x += 2) s.put(x, y0 - 1, castle); s.put(x0, y0 - 1, castleLit); }
+  // a block of the castle, its left edge lit by the moon
+  function block(x0, y0, w, h) { rect(x0, y0, w, h, castle); rect(x0, y0, 1, h, castleLit); battlements(x0, y0, w); }
+  block(330, 90, 58, 26);
+  block(321, 72, 13, 44);
+  block(384, 66, 13, 50);
+  block(351, 58, 16, 40);
+  // pointed roofs on the side towers
+  [[321, 72, 13], [384, 66, 13]].forEach(([x0, y0, w]) => {
+    for (let i = 0; i < 8; i++) {
+      const half = Math.max(0, Math.round((w / 2 + 1) * (1 - i / 8)));
+      for (let x = -half; x <= half; x++) s.put(x0 + Math.floor(w / 2) + x, y0 - 2 - i, x === -half ? castleLit : '#0a0920');
+    }
   });
+  for (let i = 0; i < 10; i++) rect(359 - Math.min(i, 9 - i) / 2 | 0, 57 - i, 2 + (Math.min(i, 9 - i) > 2 ? 2 : 0), 1, castle);
+  // the flagpole on the keep, and a flag the engine makes wave
+  rect(358, 36, 1, 12, '#3a3a52');
+  const FLAG = ['#d8768a', '#c0687a', '#9a4f68'];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 7 - (y === 3 ? 2 : 0); x++) s.put(359 + x, 36 + y, FLAG[y === 0 ? 0 : y === 3 ? 2 : 1]);
+  REGIONS.flag = [[359 / W, 35.5 / H], [367 / W, 35.5 / H], [367 / W, 40.5 / H], [359 / W, 40.5 / H]];
+  // a path from the gate down the lit face to a landing, in switchbacks
+  let px = 356, py = 115, dir = -1;
+  while (py < horizon - 1) {
+    s.put(px, py, '#3d3870'); s.put(px, py + 1, '#1b1948');
+    px += dir;
+    if (px < 300 || px > 360 || (px + py) % 23 === 0) { dir = -dir; py += 1; }
+    if (px % 3 === 0) py += 1;
+    if (cliff(px) > py) py = Math.ceil(cliff(px));
+  }
+  rect(px - 6, horizon - 1, 9, 2, '#2a275a');
+  // gate and windows, dark: the engine lights them
+  rect(355, 106, 8, 8, '#06051a');
+  const win = [[326, 80], [326, 94], [390, 74], [390, 88], [390, 102], [356, 66], [362, 66], [356, 78], [362, 78], [338, 98], [346, 98], [372, 98], [380, 98], [338, 108], [380, 108]];
+  win.forEach(([x, y]) => { s.put(x, y, '#2b2238'); s.put(x, y + 1, '#2b2238'); REGIONS.windows.push([x / W, (y + 0.5) / H]); });
+  [[352, 108], [366, 108]].forEach(([x, y]) => { s.put(x, y, '#3b2a2a'); s.put(x, y + 1, '#3b2a2a'); REGIONS.torches.push([x / W, y / H]); });
 
-  // lake with the moon's reflection
+  // the lake: plain dark water; the engine mirrors the sky into it
   for (let y = horizon; y < H; y++) for (let x = 0; x < W; x++) {
     const f = (y - horizon) / (H - horizon);
-    s.put(x, y, f * 16 > BAYER[y & 3][x & 3] + 6 ? '#0a0c26' : '#121741');
+    s.put(x, y, f * 16 > BAYER[y & 3][x & 3] + 4 ? '#080a20' : '#0e1236');
   }
-  for (let y = horizon + 2; y < H; y += 2) {
-    const f = (y - horizon) / (H - horizon), w = 4 + f * 26 + rnd() * 8;
-    const x0 = mx - w / 2 + (rnd() - 0.5) * 6;
-    for (let x = x0; x < x0 + w; x++) if (rnd() > 0.25) s.put(x, y, f < 0.3 ? '#f4e8c6' : '#bba98a');
-  }
-  // the castle's lights trembling on the water
-  [[330, 0.6], [382, 0.5], [358, 0.7]].forEach(([x, k]) => {
-    for (let y = horizon + 4; y < horizon + 4 + 30 * k; y += 3) s.put(x + (rnd() - 0.5) * 3, y, '#b8783a');
-  });
-  // shoreline
-  for (let x = 0; x < W; x++) for (let y = horizon; y < horizon + 2 + (x % 9 === 0 ? 1 : 0); y++) s.put(x, y, '#08071c');
+  for (let x = 0; x < W; x++) s.put(x, horizon, '#08071c');
 
-  // pines on the left keep the icon area dark and quiet
+  // pines on both sides, and a bank in the corner
   function pine(cx, base, h, c) {
     for (let y = 0; y < h; y++) {
       const w = Math.max(1, Math.round((y / h) * (h * 0.32) * (0.75 + 0.25 * ((y % 5) / 5))));
       for (let x = -w; x <= w; x++) s.put(cx + x, base - h + y, c);
     }
     for (let y = base; y < base + 6; y++) s.put(cx, y, c);
+    // outline for the sway effect: tip, widest row, trunk foot
+    const r = Math.round(h * 0.32) + 1, f = (x, y) => [+(x / W).toFixed(4), +(y / H).toFixed(4)];
+    REGIONS.pines.push([f(cx, base - h - 1), f(cx + r, base), f(cx + 1, base + 6), f(cx - 1, base + 6), f(cx - r, base)]);
+  }
+  const bank = (x) => 194 + Math.pow(x / 140, 2.4) * 80 + Math.sin(x * 0.7) * 1.2;
+  for (let x = 0; x < 150; x++) {
+    const t0 = Math.floor(bank(x));
+    for (let y = t0; y < H; y++) s.put(x, y, '#05051a');
   }
   const trees = rng(21);
-  for (let i = 0; i < 16; i++) pine(4 + i * 7 + trees() * 5, 205 + trees() * 25, 60 + trees() * 70 - i * 2.5, i % 2 ? '#06061a' : '#08081f');
-  for (let i = 0; i < 4; i++) pine(452 + i * 9, 220 + trees() * 20, 40 + trees() * 30, '#06061a');
-  // a rounded bank in the corner, with a few grass tufts on its edge
-  const bank = (x) => 196 + Math.pow(x / 150, 2.4) * 80 + Math.sin(x * 0.7) * 1.2;
-  for (let x = 0; x < 160; x++) {
-    const top = Math.floor(bank(x));
-    for (let y = top; y < H; y++) s.put(x, y, '#05051a');
-    if (x % 3 === 0 && top < H) { s.put(x, top - 1, '#05051a'); if (x % 6 === 0) s.put(x + 1, top - 2, '#05051a'); }
-  }
+  for (let i = 0; i < 15; i++) pine(4 + i * 7 + trees() * 5, 200 + trees() * 22 + i * 1.5, 58 + trees() * 66 - i * 2.5, i % 2 ? '#06061a' : '#08081f');
+  for (let i = 0; i < 3; i++) pine(458 + i * 9, 178 + trees() * 8, 36 + trees() * 26, '#06061a');
 
+  // the sky outline: above the mountains, the castle and the trees
+  for (let x = 0; x <= W; x += 12) {
+    let y = Math.min(far(Math.min(x, W - 1)), horizon);
+    if (x >= 316 && x <= 400) y = Math.min(y, 36);
+    if (x < 115) y = Math.min(y, 95);
+    if (x > 450) y = Math.min(y, 140);
+    REGIONS.sky.push([+(x / W).toFixed(3), +((y - 4) / H).toFixed(3)]);
+  }
+  REGIONS.sky.push([1, 0], [0, 0]);
+  REGIONS.moon = [mx / W, my / H];
+  REGIONS.horizon = horizon / H;
+  window.REGIONS = REGIONS;
   return exportScaled(s.flush(), 'background.png');
 }
 
@@ -185,27 +253,30 @@ function cloud(seed, w, h, name) {
   return exportScaled(s.flush(), name);
 }
 
+// The airship faces right; its propeller turns over 4 frames in one strip.
 function airship() {
-  const s = sheet(46, 28);
-  // envelope
-  for (let y = 0; y < 15; y++) for (let x = 0; x < 40; x++) {
-    const d = Math.pow((x - 20) / 20, 2) + Math.pow((y - 7) / 7.4, 2);
-    if (d > 1) continue;
-    let c = (x % 8 < 4) ? '#a34c3d' : '#c2654c';
-    if (y < 3) c = '#e3a072';
-    if (y > 11) c = '#7a3530';
-    s.put(x + 3, y, c);
+  const FW = 48, FH = 28, s = sheet(FW * 4, FH);
+  for (let f = 0; f < 4; f++) {
+    const ox = f * FW;
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 40; x++) {
+      const d = Math.pow((x - 20) / 20, 2) + Math.pow((y - 7) / 7.4, 2);
+      if (d > 1) continue;
+      let c = (x % 8 < 4) ? '#a34c3d' : '#c2654c';
+      if (y < 3) c = '#e3a072';
+      if (y > 11) c = '#7a3530';
+      s.put(ox + x + 6, y, c);
+    }
+    // tail fins at the back, on the left
+    [[0, 4], [0, 5], [1, 5], [0, 10], [0, 11], [1, 10], [2, 4], [2, 11], [3, 7], [2, 7]].forEach(([x, y]) => s.put(ox + 4 + x, y, '#7a3530'));
+    for (let y = 15; y < 20; y++) { s.put(ox + 20, y, '#6b5a50'); s.put(ox + 31, y, '#6b5a50'); }
+    for (let y = 20; y < 25; y++) for (let x = 18; x < 34; x++) s.put(ox + x, y, y === 20 ? '#5b4038' : '#3b2a2a');
+    [21, 25, 29].forEach((x) => s.put(ox + x, 22, '#ffcf6b'));
+    // propeller behind the gondola: a blade seen at four angles
+    s.put(ox + 16, 22, '#3b2a2a'); s.put(ox + 17, 22, '#3b2a2a');
+    const len = [4, 2, 0, 2][f];
+    for (let y = -len; y <= len; y++) s.put(ox + 15, 22 + y, Math.abs(y) % 2 ? '#cfcfd6' : '#8d8da0');
+    if (f === 2) { s.put(ox + 14, 22, '#cfcfd6'); s.put(ox + 13, 22, '#8d8da0'); }
   }
-  // fins
-  // tail fins at the back (right); it flies to the left
-  [[0, 4], [0, 5], [1, 5], [0, 10], [0, 11], [1, 10], [2, 4], [2, 11]].forEach(([x, y]) => s.put(43 - x, y, '#7a3530'));
-  // ropes and gondola
-  for (let y = 15; y < 20; y++) { s.put(16, y, '#6b5a50'); s.put(27, y, '#6b5a50'); }
-  for (let y = 20; y < 25; y++) for (let x = 14; x < 30; x++) s.put(x, y, y === 20 ? '#5b4038' : '#3b2a2a');
-  [17, 21, 25].forEach((x) => s.put(x, 22, '#ffcf6b'));
-  // propeller
-  for (let y = 18; y < 27; y++) s.put(32, y, y % 2 ? '#cfcfd6' : '#8d8da0');
-  s.put(30, 22, '#3b2a2a'); s.put(31, 22, '#3b2a2a');
   return exportScaled(s.flush(), 'airship.png');
 }
 
