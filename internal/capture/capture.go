@@ -33,6 +33,15 @@ type Options struct {
 	// Again, when set, takes a second frame this long after the first, for
 	// Motion.
 	Again time.Duration
+	// GiveBack is the window that was in front before the preview opened
+	// (from Foreground). Wallpaper Engine activates its preview window, which
+	// can minimize a full-screen game; focus goes back to GiveBack once the
+	// window is out of the way and again after it closes.
+	GiveBack uintptr
+	// MuteSince, when set, mutes the sound of processes from the window
+	// owner's folder that started at or after this time: the preview's own
+	// renderer. Set it just before opening the window.
+	MuteSince time.Time
 }
 
 // fromBGRA converts a top-down 32-bit BGRA buffer (what GetDIBits returns)

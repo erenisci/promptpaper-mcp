@@ -42,6 +42,8 @@ func TestSlugify(t *testing.T) {
 		"  ":              "wallpaper",
 		"Şehir Işıkları":  "sehir-isiklari",
 		"a---b":           "a-b",
+		"Dragon's Pass":   "dragons-pass",
+		"Don’t Panic":     "dont-panic",
 	}
 	for in, want := range cases {
 		if got := Slugify(in); got != want {
@@ -143,6 +145,10 @@ func TestApplyArgs(t *testing.T) {
 	if got[4] != "-playInWindow" || got[len(got)-1] != "720" {
 		t.Fatalf("window args wrong: %q", got)
 	}
+	got = ApplyArgs("x", 0, &WindowOpts{Width: 640, Height: 360, Placed: true})
+	if want := []string{"-x", "0", "-y", "0"}; !reflect.DeepEqual(got[len(got)-4:], want) {
+		t.Fatalf("placed window args wrong: %q", got)
+	}
 }
 
 func TestCreateVideo(t *testing.T) {
@@ -226,5 +232,29 @@ func TestSetPreviewKeepsLargeNumbers(t *testing.T) {
 	data, _ := os.ReadFile(filepath.Join(dir, "project.json"))
 	if !strings.Contains(string(data), "3123456789012345678") {
 		t.Fatalf("workshop id changed: %s", data)
+	}
+}
+
+func TestCheckMonitor(t *testing.T) {
+	cases := []struct {
+		monitor, connected int
+		win                bool
+		ok                 bool
+	}{
+		{0, 1, false, true},
+		{1, 1, false, false}, // Wallpaper Engine would use monitor 0
+		{1, 2, false, true},
+		{-1, 2, false, false},
+		{3, 0, false, true}, // count unknown
+		{5, 1, true, true},  // a preview window ignores the monitor
+	}
+	for _, c := range cases {
+		var win *WindowOpts
+		if c.win {
+			win = &WindowOpts{}
+		}
+		if err := checkMonitor(c.monitor, win, c.connected); (err == nil) != c.ok {
+			t.Errorf("checkMonitor(%d, win=%v, %d) = %v, want ok=%v", c.monitor, c.win, c.connected, err, c.ok)
+		}
 	}
 }

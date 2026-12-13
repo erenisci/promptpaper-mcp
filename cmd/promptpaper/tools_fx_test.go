@@ -1,12 +1,18 @@
 package main
 
 import (
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/erenisci/promptpaper-mcp/internal/fx"
+	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
 func TestKeepSettings(t *testing.T) {
@@ -43,15 +49,70 @@ func TestBackupRestores(t *testing.T) {
 	if err := os.WriteFile(page, []byte("old page"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	assets := filepath.Join(dir, "assets")
+	os.MkdirAll(assets, 0o755)
+	os.WriteFile(filepath.Join(assets, "photo.jpg"), []byte("x"), 0o644)
 	restore := backup(dir, "index.html", "missing.json")
 	if err := os.WriteFile(page, []byte("half written"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	os.WriteFile(filepath.Join(assets, "song.mp3"), []byte("x"), 0o644)
 	restore()
+	if _, err := os.Stat(filepath.Join(assets, "song.mp3")); err == nil {
+		t.Error("a file imported by the failed rebuild stayed in assets")
+	}
+	if _, err := os.Stat(filepath.Join(assets, "photo.jpg")); err != nil {
+		t.Error("restore removed a file that was there before")
+	}
 	if got, _ := os.ReadFile(page); string(got) != "old page" {
 		t.Fatalf("index.html = %q, want the old page", got)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "missing.json")); err == nil {
 		t.Fatal("restore created a file that did not exist")
+	}
+}
+
+func TestPicturePreview(t *testing.T) {
+	dir, err := we.CreateWeb(t.TempDir(), "Thumb", "", "<html></html>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// a tall picture, red on top and blue below: the focus picks the part
+	pic := image.NewRGBA(image.Rect(0, 0, 400, 800))
+	for y := 0; y < 800; y++ {
+		for x := 0; x < 400; x++ {
+			c := color.RGBA{220, 30, 30, 255}
+			if y >= 400 {
+				c = color.RGBA{30, 30, 220, 255}
+			}
+			pic.Set(x, y, c)
+		}
+	}
+	os.MkdirAll(filepath.Join(dir, "assets"), 0o755)
+	f, _ := os.Create(filepath.Join(dir, "assets", "pic.png"))
+	png.Encode(f, pic)
+	f.Close()
+
+	if err := picturePreview(dir, fx.Config{Image: "assets/pic.png", Focus: []float64{0.5, 0.9}}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := os.Open(filepath.Join(dir, "preview.jpg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	thumb, err := jpeg.Decode(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := thumb.Bounds(); b.Dx() != 1024 || b.Dy() != 576 {
+		t.Fatalf("thumbnail %v, want 1024x576", b)
+	}
+	if cr, _, cb, _ := thumb.At(512, 288).RGBA(); cb < cr {
+		t.Fatal("focus 0.9 should show the blue bottom of the picture")
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "project.json"))
+	if !strings.Contains(string(data), `"preview": "preview.jpg"`) && !strings.Contains(string(data), `"preview":"preview.jpg"`) {
+		t.Fatalf("project.json does not point at the thumbnail: %s", data)
 	}
 }

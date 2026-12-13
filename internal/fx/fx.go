@@ -48,7 +48,7 @@ type Option struct {
 	Max     *float64 `json:"max,omitempty"`
 	Choices []string `json:"choices,omitempty"`
 	Help    string   `json:"help,omitempty"`
-	Label   string   `json:"label,omitempty"` // the switch's name in Wallpaper Engine, for options in Effect.User
+	Label   string   `json:"label,omitempty"` // the switch's name in Wallpaper Engine, for options in Effect.User; for amount, the slider's ("volume")
 }
 
 // Effect describes one effect.
@@ -58,6 +58,8 @@ type Effect struct {
 	Z       float64 `json:"z"`
 	Max     int     `json:"max,omitempty"`   // how many one wallpaper may have; 0 = any
 	Audio   bool    `json:"audio,omitempty"` // needs Wallpaper Engine's audio data
+	// Off makes the effect's switch start off: the user turns it on.
+	Off bool `json:"off,omitempty"`
 	// User lists bool options the user can switch in Wallpaper Engine's
 	// settings, as <id>_<option> (clock_date).
 	User    []string          `json:"user,omitempty"`
@@ -163,7 +165,16 @@ func (c *Catalog) Normalize(cfg *Config) error {
 		}
 		typ := out["type"].(string)
 		if max := c.Effects[typ].Max; max > 0 && used[typ] > max {
-			return fmt.Errorf("effects[%d]: at most %d %s effect%s per wallpaper; give one effect several areas instead (a list of polygons)", i, max, typ, plural(max))
+			hint := "give one effect several areas instead (a list of polygons)"
+			if _, ok := c.Effects[typ].Options["points"]; ok {
+				hint = "give one effect more points instead"
+			} else if _, ok := c.Effects[typ].Options["area"]; !ok {
+				hint = "remove the extra one"
+				if max > 1 {
+					hint = "remove the extra ones"
+				}
+			}
+			return fmt.Errorf("effects[%d]: at most %d %s effect%s per wallpaper; %s", i, max, typ, plural(max), hint)
 		}
 		if pts, ok := out["points"].([]any); ok {
 			points += len(pts)
@@ -206,6 +217,14 @@ func (c *Catalog) effect(spec Spec, used map[string]int) (Spec, error) {
 	if z, ok := out["z"]; ok {
 		if f, ok := number(z); !ok || f < 0 || f > 100 {
 			return nil, fmt.Errorf("%s: z must be a number from 0 to 100", typ)
+		}
+	}
+	if typ == "sound" {
+		if out["kind"] == "file" && out["file"] == "" {
+			return nil, fmt.Errorf("sound: kind file needs file, a sound file (mp3, ogg, wav, flac, m4a) as absolute path or URL")
+		}
+		if out["kind"] != "file" {
+			out["file"] = "" // a made sound needs no file: do not copy one
 		}
 	}
 	used[typ]++
@@ -274,7 +293,7 @@ func check(name string, opt Option, v any) (any, error) {
 		return f, nil
 	case "color":
 		s, _ := v.(string)
-		if colorRe.MatchString(s) || isUnitColor(s) {
+		if colorRe.MatchString(s) || isUnitColor(s) || (s == "" && opt.Default == "") {
 			return s, nil
 		}
 		return nil, fmt.Errorf("%s must be a hex color like #ffcc88, got %v", name, v)
@@ -292,6 +311,14 @@ func check(name string, opt Option, v any) (any, error) {
 			}
 		}
 		return nil, fmt.Errorf("%s must be one of %s, got %v", name, strings.Join(opt.Choices, ", "), v)
+	case "file":
+		// a path or URL the tool copies into the project and replaces with
+		// the project path
+		s, ok := v.(string)
+		if !ok {
+			return nil, fmt.Errorf("%s must be a file path or URL", name)
+		}
+		return strings.TrimSpace(s), nil
 	case "area":
 		return area(name, v)
 	case "points":
@@ -347,6 +374,39 @@ func area(name string, v any) (any, error) {
 		polys = append(polys, poly)
 	}
 	return polys, nil
+}
+
+// Polygons parses an area the way effects take it (a rectangle, a polygon
+// or a list of polygons, in fractions of the picture) and returns it as
+// polygons of [x, y] points.
+func Polygons(name string, v any) ([][][2]float64, error) {
+	a, err := area(name, v)
+	if err != nil {
+		return nil, err
+	}
+	pt := func(p any) [2]float64 { xy := p.([]float64); return [2]float64{xy[0], xy[1]} }
+	switch x := a.(type) {
+	case []float64:
+		return [][][2]float64{{{x[0], x[1]}, {x[2], x[1]}, {x[2], x[3]}, {x[0], x[3]}}}, nil
+	case []any:
+		if _, single := x[0].([]float64); single {
+			poly := make([][2]float64, len(x))
+			for i, p := range x {
+				poly[i] = pt(p)
+			}
+			return [][][2]float64{poly}, nil
+		}
+		out := make([][][2]float64, len(x))
+		for i, p := range x {
+			pl := p.([]any)
+			out[i] = make([][2]float64, len(pl))
+			for j, q := range pl {
+				out[i][j] = pt(q)
+			}
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("%s: unexpected area", name)
 }
 
 func polygon(name string, list []any) ([]any, error) {
@@ -539,14 +599,39 @@ func (c *Catalog) Properties(cfg Config) map[string]json.RawMessage {
 		if id != typ {
 			text += " " + strings.TrimPrefix(id, typ+"_")
 		}
-		add(id, map[string]any{"type": "bool", "text": text, "value": true})
+		add(id, map[string]any{"type": "bool", "text": text, "value": !def.Off})
 		if opt, ok := def.Options["amount"]; ok && opt.Max != nil {
 			v, _ := number(spec["amount"])
-			add(id+"_amount", map[string]any{"type": "slider", "text": text + " strength", "value": v, "min": 0, "max": *opt.Max, "step": 0.05, "fraction": true})
+			word := "strength"
+			if opt.Label != "" {
+				word = opt.Label
+			}
+			add(id+"_amount", map[string]any{"type": "slider", "text": text + " " + word, "value": v, "min": 0, "max": *opt.Max, "step": 0.05, "fraction": true})
 		}
 		for _, name := range def.User {
 			v, _ := spec[name].(bool)
 			add(id+"_"+name, map[string]any{"type": "bool", "text": text + ": " + def.Options[name].Label, "value": v})
+		}
+	}
+	return out
+}
+
+// FileOption names an effect option of type file that is set: the tool
+// copies the file into the project and puts its project path in its place.
+type FileOption struct {
+	Effect int
+	Option string
+}
+
+// Files lists the file options set in cfg's effects.
+func (c *Catalog) Files(cfg Config) []FileOption {
+	var out []FileOption
+	for i, e := range cfg.Effects {
+		def := c.Effects[fmt.Sprint(e["type"])]
+		for name, opt := range def.Options {
+			if s, _ := e[name].(string); opt.Type == "file" && s != "" {
+				out = append(out, FileOption{i, name})
+			}
 		}
 	}
 	return out

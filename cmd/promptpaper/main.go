@@ -17,20 +17,24 @@ import (
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
-var version = "0.4.0"
+var version = "0.5.0"
 
 func main() {
 	// stdout carries the MCP protocol, so logs must go to stderr
 	log.SetOutput(os.Stderr)
 
+	if err := newServer().Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func newServer() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "promptpaper", Version: version}, nil)
 	registerProjectTools(server)
 	registerMediaTools(server)
 	registerFXTools(server)
-
-	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
-		log.Fatal(err)
-	}
+	registerSceneTools(server)
+	return server
 }
 
 // install is located lazily so the server still starts (and can explain the
@@ -55,7 +59,7 @@ type empty struct{}
 
 // Tool annotation presets, see the MCP spec's ToolAnnotations.
 func readOnly(title string) *mcp.ToolAnnotations {
-	return &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, OpenWorldHint: ptr(false)}
+	return &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, DestructiveHint: ptr(false), OpenWorldHint: ptr(false)}
 }
 
 func writes(title string, destructive, idempotent, openWorld bool) *mcp.ToolAnnotations {

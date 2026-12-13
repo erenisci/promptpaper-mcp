@@ -38,6 +38,18 @@ var kindByExt = map[string]string{
 	".ttf": KindFont, ".otf": KindFont, ".woff": KindFont, ".woff2": KindFont,
 }
 
+// Extensions lists the file extensions of a kind, sorted.
+func Extensions(kind string) []string {
+	var out []string
+	for ext, k := range kindByExt {
+		if k == kind {
+			out = append(out, strings.TrimPrefix(ext, "."))
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // Kind classifies a file by its extension.
 func Kind(path string) string {
 	if k, ok := kindByExt[strings.ToLower(filepath.Ext(path))]; ok {

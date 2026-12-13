@@ -44,7 +44,8 @@ func decodeLimited(path string) (image.Image, error) {
 		return nil, fmt.Errorf("not a supported image (png, jpeg, gif, webp, bmp): %w", err)
 	}
 	if cfg.Width*cfg.Height > maxDecodePixels {
-		return nil, fmt.Errorf("image is too large to preview (%dx%d)", cfg.Width, cfg.Height)
+		return nil, fmt.Errorf("image is too large to open (%dx%d, %d megapixels; the limit is %d): use a smaller copy, 7680 pixels wide is plenty for a 4K screen",
+			cfg.Width, cfg.Height, cfg.Width*cfg.Height/1_000_000, maxDecodePixels/1_000_000)
 	}
 	if _, err := f.Seek(0, 0); err != nil {
 		return nil, err
@@ -121,6 +122,11 @@ func RegionMap(path string, crop []float64, maxSide int, shapes []Shape) ([]byte
 	if err != nil {
 		return nil, err
 	}
+	return RegionMapOf(src, crop, maxSide, shapes)
+}
+
+// RegionMapOf is RegionMap for a picture already in memory.
+func RegionMapOf(src image.Image, crop []float64, maxSide int, shapes []Shape) ([]byte, error) {
 	dst := scaled(src, crop, maxSide)
 	// darken a little so the colors read
 	draw.Draw(dst, dst.Bounds(), image.NewUniform(color.RGBA{0, 0, 0, 70}), image.Point{}, draw.Over)
@@ -239,4 +245,19 @@ func dashed(dst *image.RGBA, x0, y0, x1, y1 float64, c color.RGBA) {
 		t := float64(i) / float64(n)
 		blend(dst, int(x0+(x1-x0)*t), int(y0+(y1-y0)*t), c, 0.55)
 	}
+}
+
+// Load decodes a picture, keeps the part inside crop ([left, top, right,
+// bottom] fractions; nil for all of it) and scales it down so its longest
+// side is at most maxSide. Transparency is kept.
+func Load(path string, crop []float64, maxSide int) (image.Image, error) {
+	src, err := decodeLimited(path)
+	if err != nil {
+		return nil, err
+	}
+	b := src.Bounds()
+	if len(crop) != 4 && max(b.Dx(), b.Dy()) <= maxSide {
+		return src, nil
+	}
+	return scaled(src, crop, maxSide), nil
 }

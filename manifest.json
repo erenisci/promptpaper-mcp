@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "promptpaper-mcp",
   "display_name": "Promptpaper",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Let Claude build Wallpaper Engine wallpapers from your ideas and files, preview them and set them on your desktop.",
   "author": {
     "name": "Eren İşci"
@@ -33,6 +33,8 @@
     { "name": "create_web_wallpaper", "description": "Create a web wallpaper, with the user's files and libraries" },
     { "name": "create_video_wallpaper", "description": "Turn a video file or URL into a video wallpaper" },
     { "name": "animate_image", "description": "Bring a picture to life: flowing clouds and waterfalls, swaying trees, reflecting water, stars, lights, weather, layers" },
+    { "name": "create_scene_wallpaper", "description": "Build a scene wallpaper in Wallpaper Engine's own format: layers, built-in effects, particles, parallax" },
+    { "name": "scene_catalog", "description": "List the scene effects and particle presets of the installed Wallpaper Engine" },
     { "name": "write_wallpaper_file", "description": "Write a file inside a project" },
     { "name": "find_media", "description": "Find the user's images, videos and audio" },
     { "name": "inspect_media", "description": "Look at an image or video, with a coordinate grid" },

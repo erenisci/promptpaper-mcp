@@ -133,6 +133,8 @@ func TestNormalizeRejects(t *testing.T) {
 		"bad background":  {Config{Background: "black"}, "background"},
 		"bad crop":        {Config{Crop: []float64{0.5, 0, 0.2, 1}}, "crop"},
 		"layer bool flip": {Config{Layers: []Spec{{"image": "a.png", "flip": "yes"}}}, "true or false"},
+		"sound no file":   {Config{Effects: []Spec{{"type": "sound", "kind": "file"}}}, "needs file"},
+		"bad sound kind":  {Config{Effects: []Spec{{"type": "sound", "kind": "jungle"}}}, "one of"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -289,6 +291,25 @@ func TestReadConfig(t *testing.T) {
 	os.WriteFile(path, []byte(`<script>PromptpaperFX.start({"image": "x.jpg"});</script>`), 0o644)
 	if _, err := ReadConfig(path); err == nil {
 		t.Error("hand-written page accepted")
+	}
+}
+
+func TestFiles(t *testing.T) {
+	c := catalog(t)
+	cfg := Config{Effects: []Spec{
+		{"type": "sound", "kind": "rain", "file": "C:/x.mp3"}, // made sound: file dropped
+		{"type": "snow"},
+		{"type": "sound", "kind": "file", "file": " C:/music/brook.ogg "},
+	}}
+	if err := c.Normalize(&cfg); err != nil {
+		t.Fatal(err)
+	}
+	got := c.Files(cfg)
+	if len(got) != 1 || got[0] != (FileOption{2, "file"}) {
+		t.Fatalf("Files = %v, want only the second sound's file", got)
+	}
+	if f := cfg.Effects[2]["file"]; f != "C:/music/brook.ogg" {
+		t.Fatalf("file = %q, want it trimmed", f)
 	}
 }
 

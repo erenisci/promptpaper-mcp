@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"runtime"
 	"syscall"
 	"time"
 	"unsafe"
@@ -24,6 +25,11 @@ var (
 	procGetSysMetrics = user32.NewProc("GetSystemMetrics")
 	procPostMessageW  = user32.NewProc("PostMessageW")
 	procIsWindow      = user32.NewProc("IsWindow")
+	procGetForeground = user32.NewProc("GetForegroundWindow")
+	procSetForeground = user32.NewProc("SetForegroundWindow")
+	procThreadOfWnd   = user32.NewProc("GetWindowThreadProcessId")
+	procAttachInput   = user32.NewProc("AttachThreadInput")
+	procCurrentThread = kernel32.NewProc("GetCurrentThreadId")
 
 	procCreateCompatibleDC     = gdi32.NewProc("CreateCompatibleDC")
 	procCreateCompatibleBitmap = gdi32.NewProc("CreateCompatibleBitmap")
@@ -82,17 +88,31 @@ func Window(ctx context.Context, opts Options) (*image.RGBA, *image.RGBA, error)
 	if opts.Offscreen {
 		moveOffscreen(hwnd)
 	}
-	if opts.Close {
-		defer closeWindow(hwnd)
+	weProcess := processOf(hwnd)
+	giveFocus(opts.GiveBack, weProcess)
+	mute := func() {}
+	var m *muter
+	if dir := windowFolder(hwnd); !opts.MuteSince.IsZero() && dir != "" {
+		m = newMuter(dir, opts.MuteSince)
+		mute = m.mute
 	}
-	if err := sleep(ctx, opts.Delay); err != nil {
+	if opts.Close {
+		defer func() {
+			closeWindow(hwnd)
+			giveFocus(opts.GiveBack, weProcess)
+			if m != nil {
+				m.restore()
+			}
+		}()
+	}
+	if err := waitMuting(ctx, opts.Delay, mute); err != nil {
 		return nil, nil, err
 	}
 	first, err := printWindow(hwnd)
 	if err != nil || opts.Again <= 0 {
 		return first, nil, err
 	}
-	if err := sleep(ctx, opts.Again); err != nil {
+	if err := waitMuting(ctx, opts.Again, mute); err != nil {
 		return nil, nil, err
 	}
 	second, err := printWindow(hwnd)
@@ -109,6 +129,21 @@ func sleep(ctx context.Context, d time.Duration) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// waitMuting waits d, muting the preview's sound now and every 250 ms, as
+// its renderer may start playing at any point.
+func waitMuting(ctx context.Context, d time.Duration, mute func()) error {
+	mute()
+	for d > 0 {
+		step := min(d, 250*time.Millisecond)
+		if err := sleep(ctx, step); err != nil {
+			return err
+		}
+		d -= step
+		mute()
+	}
+	return nil
 }
 
 func waitForWindow(ctx context.Context, opts Options) (uintptr, error) {
@@ -145,6 +180,45 @@ func moveOffscreen(hwnd uintptr) {
 	left, _, _ := procGetSysMetrics.Call(smXVirtualScreen)
 	x := int32(left) - (r.Right - r.Left) - offscreenMargin
 	procSetWindowPos.Call(hwnd, 0, uintptr(x), 0, 0, 0, swpNoSize|swpNoZOrder|swpNoActivate)
+}
+
+// Foreground returns the window in front now, to hand focus back to later.
+func Foreground() uintptr {
+	h, _, _ := procGetForeground.Call()
+	return h
+}
+
+func processOf(hwnd uintptr) uint32 {
+	var pid uint32
+	procThreadOfWnd.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+	return pid
+}
+
+// giveFocus brings back the window that was in front, but only while
+// Wallpaper Engine (process weProcess) or nobody holds the focus: a window
+// the user switched to in the meantime keeps it. Windows lets only the
+// foreground thread change the foreground, so this thread joins its input
+// queue for the call.
+func giveFocus(prev uintptr, weProcess uint32) {
+	if prev == 0 {
+		return
+	}
+	if ok, _, _ := procIsWindow.Call(prev); ok == 0 {
+		return
+	}
+	fg, _, _ := procGetForeground.Call()
+	if fg == prev || (fg != 0 && processOf(fg) != weProcess) {
+		return
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	self, _, _ := procCurrentThread.Call()
+	other, _, _ := procThreadOfWnd.Call(fg, 0)
+	if fg != 0 && other != 0 && other != self {
+		procAttachInput.Call(self, other, 1)
+		defer procAttachInput.Call(self, other, 0)
+	}
+	procSetForeground.Call(prev)
 }
 
 // closeWindow asks the window to close and waits briefly until it is gone.

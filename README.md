@@ -147,6 +147,8 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | `animate_image` | Brings a picture to life with effects and moving layers in one call; returns a region map; `project` rebuilds in place |
 | `create_web_wallpaper` | Creates a web wallpaper from Claude's own code, copying your files and bundled libraries in |
 | `create_video_wallpaper` | Turns a video file or a direct video URL into a video wallpaper |
+| `create_scene_wallpaper` | Builds a scene in Wallpaper Engine's own format: picture layers, its built-in effects limited to traced areas, its particle presets, bloom and mouse parallax; opens in Wallpaper Engine's editor |
+| `scene_catalog` | Lists the scene effects (with every setting and range) and particle presets of your installed Wallpaper Engine |
 | `write_wallpaper_file` | Writes extra files (JS, CSS, shaders) into a project |
 | `find_media` | Finds your newest images, videos and audio in Desktop, Downloads, Pictures, Videos and Music |
 | `inspect_media` | Size and a preview of an image; `grid`, `zoom` and `crop` give coordinates for placing effects; `lights` finds lit windows and lamps |
@@ -168,13 +170,15 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | `water` | ripples and glints; `reflect` mirrors everything above the waterline | lakes, seas, pixel-art water |
 | `aurora` | `mode: "animate"` moves an aurora already in the photo; otherwise draws one | night skies |
 | `stars` | twinkling stars and shooting stars, only where the sky is dark | night skies, reflected in water |
-| `lights` | up to 32 points that flicker, pulse, blink or glow; can follow the music | windows, lanterns, torches, eyes |
+| `lights` | up to 32 points that flicker, pulse, blink, buzz like neon or glow; can follow the music | windows, lanterns, torches, signs |
 | `light_rays`, `bloom` | beams from the bright parts around a sun or moon; glow | sunsets, moonlight |
 | `haze`, `cloud_shadows`, `lightning` | heat shimmer, passing shadows, flashes | deserts, landscapes, storms |
 | `glass_rain` | the whole screen becomes a rainy window: drops that act as lenses, running drops, misted glass | cities at night, cosy rooms |
+| `daylight` | follows the real clock: night falls after sunset, sunrise and sunset warm the picture, stars and lights fade by day | landscapes, cities |
+| `crt` | an old tube screen: scanlines, colour fringes, a rolling band, a torn-signal glitch now and then | retro, synthwave, pixel art |
 | `drift`, `parallax` | a slow zoom; depth that follows the mouse | any picture |
 
-Overlays: `snow`, `rain`, `petals`, `leaves`, `fireflies`, `embers`, `dust`, `fog`, a `clock` (with a pixel font for pixel art), a music `visualizer` (bars, a ring or a line), `tint`, `vignette`. **Layers** are your transparent PNGs placed on top; they `drift`, `patrol` (and turn around), `bob`, `float` or `sway`, and a horizontal strip of `frames` plays as an animation.
+Overlays: `snow`, `rain`, `petals`, `leaves`, `fireflies`, `embers`, `dust`, `fog`, a `clock` (with a pixel font for pixel art), a music `visualizer` (bars, a ring or a line), `now_playing` (cover, title and progress of the song playing on the computer), `tint`, `vignette`. `sound` plays ambient sound made live in the page (rain, storm with thunder after each lightning flash, wind, waves, a stream, birds, crickets, fire, a city, space) or loops your own file, with its own volume slider. **Layers** are your transparent PNGs placed on top; they `drift`, `patrol` (and turn around), `bob`, `float` or `sway`, and a horizontal strip of `frames` plays as an animation.
 
 ## The effect engine
 
@@ -189,7 +193,7 @@ flowchart LR
     S --> F["final pass<br/>water ripples, reflection,<br/>glints, drops on the glass,<br/>plus glow"]
     G --> F
     R --> F
-    F --> O["Canvas 2D on top<br/>snow, rain, fog, layers,<br/>clock, visualizer, tint, vignette"]
+    F --> O["Canvas 2D on top<br/>snow, rain, fog, layers,<br/>clock, visualizer, now playing,<br/>tint, vignette; Web Audio sound"]
 ```
 
 - Rendering is capped at 1920 wide, so a 4K screen costs the same as 1080p. The page keeps to Wallpaper Engine's FPS limit itself (Wallpaper Engine does not throttle web wallpapers).
@@ -254,7 +258,8 @@ Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes 
 - [x] The design guide as a Claude skill ([skill](skill/wallpaper-engine-design))
 - [x] Pixel art on its own pixel grid; lights found in photos; rain on glass, a clock and a music visualizer
 - [x] A motion check measured against 2,232 popular Workshop wallpapers
-- [ ] Scene wallpapers (Wallpaper Engine's native format, with its built-in effects and particles)
+- [x] Ambient sound, now playing, the real time of day, CRT; Workshop categories on every project
+- [x] Scene wallpapers: Wallpaper Engine's native format, with its built-in effects, masks from traced areas and its particle presets
 
 ## Contributing
 

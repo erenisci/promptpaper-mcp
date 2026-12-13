@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -19,6 +20,11 @@ type WindowOpts struct {
 	Name   string
 	Width  int
 	Height int
+	// Placed opens the window with its top-left corner at X, Y (screen
+	// coordinates; 0, 0 is the top-left of the primary monitor). Without it
+	// Wallpaper Engine picks the spot, which can be the screen of a game.
+	Placed bool
+	X, Y   int
 }
 
 // EntryFile picks the file openWallpaper should receive.
@@ -57,24 +63,60 @@ func ApplyArgs(entry string, monitor int, win *WindowOpts) []string {
 		if win.Height > 0 {
 			args = append(args, "-height", strconv.Itoa(win.Height))
 		}
+		if win.Placed {
+			args = append(args, "-x", strconv.Itoa(win.X), "-y", strconv.Itoa(win.Y))
+		}
 		return args
 	}
 	return append(args, "-monitor", strconv.Itoa(monitor))
 }
 
-// Apply sends openWallpaper to the running Wallpaper Engine instance.
-// If Wallpaper Engine is not running, this call starts it.
-func Apply(ctx context.Context, inst *Install, projectDir string, monitor int, win *WindowOpts) (string, error) {
-	entry, err := EntryFile(projectDir)
-	if err != nil {
-		return "", err
+// checkMonitor refuses a desktop monitor that is not connected: Wallpaper
+// Engine would silently put the wallpaper on monitor 0 instead. connected is
+// 0 when the count is unknown.
+func checkMonitor(monitor int, win *WindowOpts, connected int) error {
+	if win != nil {
+		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	if monitor < 0 || (connected > 0 && monitor >= connected) {
+		return fmt.Errorf("monitor %d is not connected: %d monitor(s) found, numbered from 0; Wallpaper Engine would put the wallpaper on monitor 0 instead", monitor, connected)
+	}
+	return nil
+}
+
+// Apply sends openWallpaper to the running Wallpaper Engine instance, or
+// starts Wallpaper Engine with it when none is running. started reports the
+// latter: Wallpaper Engine then needs several seconds before anything shows.
+func Apply(ctx context.Context, inst *Install, projectDir string, monitor int, win *WindowOpts) (entry string, started bool, err error) {
+	entry, err = EntryFile(projectDir)
+	if err != nil {
+		return "", false, err
+	}
+	if err := checkMonitor(monitor, win, Monitors()); err != nil {
+		return "", false, err
+	}
+	args := ApplyArgs(entry, monitor, win)
+	if !Running() {
+		// With no instance to forward to, the control exe becomes Wallpaper
+		// Engine itself and never exits: start it detached, do not wait on it.
+		cmd := exec.Command(inst.ControlExe, args...)
+		if err := cmd.Start(); err != nil {
+			return "", false, fmt.Errorf("cannot start Wallpaper Engine: %w", err)
+		}
+		cmd.Process.Release()
+		return entry, true, nil
+	}
+	cmdCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, inst.ControlExe, ApplyArgs(entry, monitor, win)...)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("openWallpaper failed: %w: %s", err, string(out))
+	out, err := exec.CommandContext(cmdCtx, inst.ControlExe, args...).CombinedOutput()
+	if ctx.Err() != nil {
+		return "", false, ctx.Err() // the caller gave up; Wallpaper Engine is not to blame
 	}
-	return entry, nil
+	if cmdCtx.Err() != nil {
+		return "", false, fmt.Errorf("Wallpaper Engine did not take the command within 30 s; check that it is not stuck on a dialog")
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("openWallpaper failed: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return entry, false, nil
 }

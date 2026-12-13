@@ -17,6 +17,13 @@
 
   // ---- helpers -------------------------------------------------------------
 
+  // a number from a string, for seeds that differ per effect id
+  function hashString(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+
   function mulberry32(a) {
     return function () {
       a = (a + 0x6d2b79f5) | 0;
@@ -680,6 +687,423 @@
     };
   };
 
+  // ---- sound ------------------------------------------------------------------
+  // Ambient sound made live with Web Audio, so it never loops audibly and needs
+  // no sound files (or the user's own file, looped). Wallpaper Engine pauses
+  // the audio with the wallpaper and mutes it when the user mutes wallpapers.
+  function audioContext(E) {
+    if (E.audioCtx === undefined) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      E.audioCtx = AC ? new AC() : null;
+    }
+    return E.audioCtx;
+  }
+
+  function noiseBuffer(ctx) {
+    if (!ctx.__noise) {
+      var len = ctx.sampleRate * 3, b = ctx.createBuffer(2, len, ctx.sampleRate), rnd = mulberry32(7);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = b.getChannelData(ch);
+        for (var i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
+      }
+      ctx.__noise = b;
+    }
+    return ctx.__noise;
+  }
+
+  // Sound kinds. Each builds its steady bed into out and returns tick(now,
+  // until, rnd, E), which schedules the events (drops, birds, waves) due
+  // before until, in audio time.
+  function soundKinds() {
+    function noise(ctx, rate) {
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuffer(ctx); n.loop = true; n.playbackRate.value = rate || 1;
+      n.loopStart = 0; n.start(0, Math.random() * 2);
+      return n;
+    }
+    function filter(ctx, type, f, q) { var b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || 0.7; return b; }
+    function gain(ctx, v) { var g = ctx.createGain(); g.gain.value = v; return g; }
+    function pan(ctx, v) { if (!ctx.createStereoPanner) return gain(ctx, 1); var p = ctx.createStereoPanner(); p.pan.value = v; return p; }
+    function chain() { for (var i = 0; i + 1 < arguments.length; i++) arguments[i].connect(arguments[i + 1]); return arguments[arguments.length - 1]; }
+    // a short burst of noise through a band: a rain drop, a crackle
+    function burst(ctx, out, at, len, f, q, v, p) {
+      var n = ctx.createBufferSource(), g = gain(ctx, 0);
+      n.buffer = noiseBuffer(ctx);
+      chain(n, filter(ctx, 'bandpass', f, q), g, pan(ctx, p), out);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(v, at + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      n.start(at, Math.random() * 2.5, len + 0.05);
+    }
+    // a sweep of a sine: a bird's note, a bubble
+    function chirp(ctx, out, at, len, f0, f1, v, p) {
+      var o = ctx.createOscillator(), g = gain(ctx, 0);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f0, at);
+      o.frequency.exponentialRampToValueAtTime(f1, at + len);
+      chain(o, g, pan(ctx, p), out);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(v, at + len * 0.2);
+      g.gain.linearRampToValueAtTime(0, at + len);
+      o.start(at); o.stop(at + len + 0.02);
+    }
+    // wind: two bands of noise whose loudness and pitch wander, left and right
+    function windBed(ctx, out, level) {
+      var bands = [-0.6, 0.6].map(function (p) {
+        var f = filter(ctx, 'bandpass', 500, 0.8), g = gain(ctx, 0);
+        chain(noise(ctx, 0.5), f, g, pan(ctx, p), out);
+        return { f: f, g: g, v: 0.5, next: 0 };
+      });
+      return function (now, until, rnd) {
+        bands.forEach(function (b) {
+          if (now < b.next) return;
+          b.v = clamp(b.v + (rnd() - 0.5) * 0.6, 0.15, 1);
+          var dur = 1.5 + rnd() * 3;
+          b.g.gain.setTargetAtTime(level * (0.25 + 0.75 * b.v), now, dur / 2);
+          b.f.frequency.setTargetAtTime(250 + 700 * b.v, now, dur / 2);
+          b.next = now + dur;
+        });
+      };
+    }
+    function rainBed(ctx, out, i) {
+      chain(noise(ctx), filter(ctx, 'highpass', 400), filter(ctx, 'lowpass', 6000 + 4000 * i), gain(ctx, 0.12 + 0.3 * i), out);
+      var next = 0;
+      return function (now, until, rnd) {
+        // single drops close by, on leaves and roofs
+        if (next < now) next = now;
+        while (next < until) {
+          burst(ctx, out, next, 0.015 + 0.03 * rnd(), 1500 + 4000 * rnd(), 1.2, 0.04 + 0.12 * rnd() * (0.4 + i), rnd() * 1.6 - 0.8);
+          next += -Math.log(1 - rnd() * 0.999) / (6 + 40 * i);
+        }
+      };
+    }
+    function thunder(ctx, out, at, v, rnd) {
+      var n = noise(ctx, 0.6), lp = filter(ctx, 'lowpass', 900, 0.5), g = gain(ctx, 0);
+      chain(n, lp, g, out);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(v, at + 0.08 + 0.2 * rnd());
+      g.gain.setTargetAtTime(v * 0.5, at + 0.6, 0.6);
+      g.gain.setTargetAtTime(0, at + 1.5 + rnd(), 1.2);
+      lp.frequency.setValueAtTime(900, at);
+      lp.frequency.exponentialRampToValueAtTime(90, at + 5);
+      n.stop(at + 9);
+    }
+    return {
+      rain: function (ctx, out, i) { return rainBed(ctx, out, i); },
+      storm: function (ctx, out, i) {
+        var rain = rainBed(ctx, out, Math.max(0.6, i)), seen = null, next = 0;
+        chain(noise(ctx, 0.3), filter(ctx, 'lowpass', 140), gain(ctx, 0.12), out);
+        return function (now, until, rnd, E) {
+          rain(now, until, rnd);
+          // thunder follows each flash of the lightning effect after 0.5 to
+          // 3 s; without one it rolls now and then by itself
+          if (seen === null) seen = E.strikes || 0;
+          if ((E.strikes || 0) > seen) { seen = E.strikes; thunder(ctx, out, now + 0.5 + 2.5 * rnd(), 0.5 + 0.4 * rnd(), rnd); next = now + 25; }
+          if (!next) next = now + 10 + 20 * rnd();
+          if (now > next) { thunder(ctx, out, now, 0.25 + 0.35 * rnd(), rnd); next = now + 20 + 40 * rnd(); }
+        };
+      },
+      wind: function (ctx, out, i) {
+        var bed = windBed(ctx, out, 0.35 + 0.65 * i);
+        var wf = filter(ctx, 'bandpass', 1100, 9), wg = gain(ctx, 0), wnext = 0;
+        chain(noise(ctx), wf, wg, out);
+        return function (now, until, rnd) {
+          bed(now, until, rnd);
+          // a thin whistle in the strongest gusts
+          if (now > wnext) {
+            var d = 2 + 4 * rnd();
+            wg.gain.setTargetAtTime(rnd() < 0.3 ? 0.08 * i : 0, now, d / 3);
+            wf.frequency.setTargetAtTime(800 + 700 * rnd(), now, d / 2);
+            wnext = now + d;
+          }
+        };
+      },
+      waves: function (ctx, out, i) {
+        var lp = filter(ctx, 'lowpass', 500, 0.5), g = gain(ctx, 0.05), next = 0;
+        chain(noise(ctx), lp, g, out);
+        chain(noise(ctx, 0.5), filter(ctx, 'lowpass', 350), gain(ctx, 0.05 + 0.05 * i), out);
+        return function (now, until, rnd) {
+          if (now < next) return;
+          // a wave builds, breaks and drains back over the sand
+          var period = 6 + 6 * rnd() - 2 * i, peak = (0.25 + 0.45 * i) * (0.6 + 0.4 * rnd()), rise = period * 0.4;
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(g.gain.value, now);
+          g.gain.linearRampToValueAtTime(peak, now + rise);
+          g.gain.setTargetAtTime(0.04, now + rise + 0.2, period * 0.2);
+          lp.frequency.cancelScheduledValues(now);
+          lp.frequency.setValueAtTime(lp.frequency.value, now);
+          lp.frequency.exponentialRampToValueAtTime(1500 + 2500 * i, now + rise);
+          lp.frequency.setTargetAtTime(400, now + rise + 0.3, period * 0.25);
+          next = now + period;
+        };
+      },
+      stream: function (ctx, out, i) {
+        chain(noise(ctx), filter(ctx, 'bandpass', 900 + 600 * i, 0.4), gain(ctx, 0.12 + 0.25 * i), out);
+        chain(noise(ctx, 0.4), filter(ctx, 'lowpass', 300), gain(ctx, 0.1 * i), out);
+        var next = 0;
+        return function (now, until, rnd) {
+          if (next < now) next = now;
+          // bubbles: short rising notes, many of them
+          while (next < until) {
+            var f = 500 + 1500 * rnd();
+            chirp(ctx, out, next, 0.02 + 0.04 * rnd(), f, f * (1.6 + rnd()), 0.02 + 0.03 * rnd(), rnd() * 1.4 - 0.7);
+            next += -Math.log(1 - rnd() * 0.999) / (8 + 20 * i);
+          }
+        };
+      },
+      forest: function (ctx, out, i) {
+        var bed = windBed(ctx, out, 0.12 + 0.12 * i), next = 0;
+        return function (now, until, rnd) {
+          bed(now, until, rnd);
+          if (!next) next = now + 1;
+          if (next > until) return;
+          // a bird calls: a whistle, a trill or a warble, near or far
+          var at = next, p = rnd() * 1.6 - 0.8, near = rnd(), v = 0.02 + 0.06 * near * near, kind = rnd();
+          var base = 2000 + 3500 * rnd();
+          if (kind < 0.4) {
+            var notes = 2 + Math.floor(rnd() * 4);
+            for (var k = 0; k < notes; k++) chirp(ctx, out, at + k * (0.18 + 0.1 * rnd()), 0.1 + 0.08 * rnd(), base * (0.8 + 0.3 * rnd()), base * (1.1 + 0.4 * rnd()), v, p);
+          } else if (kind < 0.75) {
+            for (var k2 = 0; k2 < 8 + rnd() * 10; k2++) chirp(ctx, out, at + k2 * 0.055, 0.04, base, base * 1.3, v * 0.8, p);
+          } else {
+            for (var k3 = 0; k3 < 4; k3++) chirp(ctx, out, at + k3 * 0.12, 0.11, base * (1.2 - 0.1 * k3), base * (0.9 + 0.2 * rnd()), v, p);
+          }
+          next = at + 1.5 + (6 - 4 * i) * rnd();
+        };
+      },
+      night: function (ctx, out, i) {
+        var bed = windBed(ctx, out, 0.06);
+        var crickets = [];
+        for (var c = 0; c < 2 + Math.round(3 * i); c++) crickets.push({ f: 4200 + 700 * Math.random(), p: Math.random() * 1.6 - 0.8, gap: 0.45 + 0.5 * Math.random(), next: 0, v: 0.015 + 0.03 * Math.random() });
+        return function (now, until, rnd) {
+          bed(now, until, rnd);
+          crickets.forEach(function (k) {
+            if (k.next < now) k.next = now + rnd();
+            // a chirp is three or four quick pulses of one high tone
+            while (k.next < until) {
+              for (var n = 0; n < 3 + (rnd() < 0.5 ? 1 : 0); n++) chirp(ctx, out, k.next + n * 0.03, 0.018, k.f, k.f * 1.01, k.v, k.p);
+              k.next += k.gap * (0.9 + 0.2 * rnd()) + (rnd() < 0.08 ? 2 + 3 * rnd() : 0);
+            }
+          });
+        };
+      },
+      fire: function (ctx, out, i) {
+        var roar = gain(ctx, 0.15 + 0.2 * i), next = 0, rnext = 0;
+        chain(noise(ctx, 0.5), filter(ctx, 'lowpass', 350), roar, out);
+        return function (now, until, rnd) {
+          if (now > rnext) { roar.gain.setTargetAtTime((0.1 + 0.2 * i) * (0.6 + 0.6 * rnd()), now, 0.3); rnext = now + 0.4 + rnd(); }
+          if (next < now) next = now;
+          // crackles come in little clusters, with a louder pop now and then
+          while (next < until) {
+            var pop = rnd() < 0.08;
+            burst(ctx, out, next, pop ? 0.04 : 0.004 + 0.012 * rnd(), pop ? 700 + 500 * rnd() : 1800 + 3500 * rnd(), pop ? 1 : 2, (pop ? 0.4 : 0.1 + 0.25 * rnd()) * (0.5 + i), rnd() * 0.8 - 0.4);
+            next += rnd() < 0.6 ? 0.02 + 0.06 * rnd() : -Math.log(1 - rnd() * 0.999) / (2 + 6 * i);
+          }
+        };
+      },
+      city: function (ctx, out, i) {
+        chain(noise(ctx, 0.4), filter(ctx, 'lowpass', 220), gain(ctx, 0.2 + 0.15 * i), out);
+        chain(noise(ctx), filter(ctx, 'bandpass', 700, 0.5), gain(ctx, 0.015), out);
+        var next = 0;
+        return function (now, until, rnd) {
+          if (!next) next = now + 2 * rnd();
+          if (now < next) return;
+          // a car passes: a swell of road noise moving from one side to the other
+          var d = 2.5 + 3 * rnd(), n = noise(ctx, 0.8), f = filter(ctx, 'bandpass', 300, 0.9), g = gain(ctx, 0), p = pan(ctx, 0);
+          chain(n, f, g, p, out);
+          var v = (0.08 + 0.2 * rnd()) * (0.5 + i), dir = rnd() < 0.5 ? -1 : 1;
+          g.gain.setValueAtTime(0, now);
+          g.gain.linearRampToValueAtTime(v, now + d * 0.5);
+          g.gain.linearRampToValueAtTime(0, now + d);
+          f.frequency.setValueAtTime(300, now);
+          f.frequency.linearRampToValueAtTime(800, now + d * 0.5);
+          f.frequency.linearRampToValueAtTime(250, now + d);
+          if (p.pan) { p.pan.setValueAtTime(-0.8 * dir, now); p.pan.linearRampToValueAtTime(0.8 * dir, now + d); }
+          n.stop(now + d + 0.1);
+          next = now + (8 - 6 * i) * (0.4 + rnd());
+        };
+      },
+      space: function (ctx, out, i) {
+        var lp = filter(ctx, 'lowpass', 300, 1), g = gain(ctx, 0.12), next = 0;
+        chain(lp, g, out);
+        [55, 82.4, 110.2, 164.9].forEach(function (f, k) {
+          var o = ctx.createOscillator();
+          o.type = k < 2 ? 'sine' : 'triangle';
+          o.frequency.value = f; o.detune.value = (k % 2 ? 4 : -4);
+          chain(o, gain(ctx, k < 2 ? 0.5 : 0.12), lp);
+          o.start();
+        });
+        chain(noise(ctx), filter(ctx, 'bandpass', 2800, 12), gain(ctx, 0.02 + 0.03 * i), out);
+        return function (now, until, rnd) {
+          if (now < next) return;
+          // the hum opens and closes slowly
+          var d = 8 + 10 * rnd();
+          lp.frequency.setTargetAtTime(180 + 500 * rnd() * (0.5 + i), now, d / 3);
+          g.gain.setTargetAtTime(0.08 + 0.08 * rnd(), now, d / 3);
+          next = now + d;
+        };
+      },
+    };
+  }
+  var SOUND_KINDS = null;
+  // Levels that make every kind about equally loud at the same volume,
+  // measured as the average loudness of each at full volume.
+  var SOUND_TRIM = { rain: 0.7, storm: 0.65, wind: 0.6, waves: 1.3, stream: 1.3, forest: 1.8, night: 3.5, fire: 3, city: 1.8, space: 0.8, file: 1 };
+
+  EFFECTS.sound = function (o, E) {
+    var ctx = null, out = null, tick = null, el = null, on = true, rnd = mulberry32(E.seed + 1777 + hashString(o.id || ''));
+    function volume() { return on ? Math.pow(clamp(o.amount, 0, 1), 1.6) : 0; }
+    function start() {
+      ctx = audioContext(E);
+      if (!ctx) return;
+      out = ctx.createGain();
+      out.gain.value = 0;
+      out.connect(ctx.destination);
+      if (o.kind === 'file') {
+        el = new Audio(fileURL(o.file));
+        el.loop = true;
+        ctx.createMediaElementSource(el).connect(out);
+        el.play().catch(function () {});
+      } else {
+        SOUND_KINDS = SOUND_KINDS || soundKinds();
+        var trim = ctx.createGain();
+        trim.gain.value = SOUND_TRIM[o.kind] || 1;
+        trim.connect(out);
+        tick = (SOUND_KINDS[o.kind] || SOUND_KINDS.rain)(ctx, trim, clamp(o.intensity, 0, 1));
+      }
+      out.gain.setTargetAtTime(volume(), ctx.currentTime, 1.5); // fade in
+      // a browser starts audio only after a click; Wallpaper Engine at once
+      if (ctx.state === 'suspended') addEventListener('pointerdown', function () { ctx.resume().catch(function () {}); }, { once: true });
+    }
+    return {
+      update: function () {
+        if (!ctx) { if (ctx === null) start(); if (!ctx) { ctx = false; return; } }
+        var now = ctx.currentTime;
+        if (tick && on) tick(now, now + 0.3, rnd, E);
+      },
+      setAmount: function (v) { o.amount = v; if (out) out.gain.setTargetAtTime(volume(), ctx.currentTime, 0.1); },
+      setPaused: function (paused) { if (el && on) { if (paused) el.pause(); else el.play().catch(function () {}); } },
+      setOn: function (v) {
+        on = v;
+        if (!out) return;
+        out.gain.setTargetAtTime(volume(), ctx.currentTime, 0.3);
+        if (el) { if (v) el.play().catch(function () {}); else el.pause(); }
+      },
+      stop: function () {
+        if (el) { el.pause(); el.removeAttribute('src'); el.load(); el = null; }
+        if (out) { out.disconnect(); out = null; }
+        tick = null;
+      },
+    };
+  };
+
+  // ---- now playing ------------------------------------------------------------
+  // Wallpaper Engine reports the song any Windows media player plays. The
+  // listeners are registered once for the page; the effect draws from E.media.
+  function msNow() { return window.performance ? performance.now() : Date.now(); }
+
+  function listenToMedia(E) {
+    if (E.media) return;
+    var m = E.media = { title: '', artist: '', cover: null, color: '', playing: false, pos: 0, dur: 0, at: 0, version: 0 };
+    var coverNo = 0;
+    function on(name, fn) { if (window[name]) window[name](fn); }
+    on('wallpaperRegisterMediaPropertiesListener', function (e) {
+      m.title = e.title || ''; m.artist = e.artist || e.albumArtist || ''; m.version++;
+    });
+    on('wallpaperRegisterMediaThumbnailListener', function (e) {
+      m.color = e.primaryColor || '';
+      var no = ++coverNo;   // a cover that loads after a newer event is dropped
+      if (!e.thumbnail || /,$/.test(e.thumbnail)) { m.cover = null; m.version++; return; }
+      var img = new Image();
+      img.onload = function () { if (no === coverNo) { m.cover = img; m.version++; } };
+      img.src = e.thumbnail;
+    });
+    on('wallpaperRegisterMediaPlaybackListener', function (e) {
+      var I = window.wallpaperMediaIntegration || { PLAYBACK_PLAYING: 1 };
+      // the position counted on locally since the last timeline update is
+      // kept, so a pause and resume do not throw the bar back
+      if (m.playing) m.pos = Math.min(m.dur || Infinity, m.pos + (msNow() - m.at) / 1000);
+      m.playing = e.state === I.PLAYBACK_PLAYING;
+      m.at = msNow();
+    });
+    on('wallpaperRegisterMediaTimelineListener', function (e) {
+      m.pos = e.position || 0; m.dur = e.duration || 0; m.at = msNow();
+    });
+  }
+
+  EFFECTS.now_playing = function (o, E) {
+    listenToMedia(E);
+    var shown = 0, key = '', img = null;
+    function render() {
+      var m = E.media, S = E.H * 0.08 * o.size, pixel = o.font === 'pixel';
+      var tx = texel(E), k = pixel ? Math.max(2, Math.round(tx || S / 10)) : 1;
+      var font = CLOCK_FONTS[o.font] || CLOCK_FONTS.regular, ts = S * 0.3 / k, as = S * 0.22 / k;
+      var g0 = canvas(8, 8).getContext('2d');
+      g0.font = font.replace('{px}', ts).replace(/^\d+/, '600');
+      var tw = g0.measureText(m.title).width;
+      g0.font = font.replace('{px}', as);
+      tw = Math.max(tw, g0.measureText(m.artist).width, S * 2.5 / k);
+      var cov = o.cover && m.cover ? S / k : 0, gap = cov ? S * 0.25 / k : 0, pad = Math.ceil(S * 0.12 / k);
+      var c = canvas(cov + gap + tw + pad * 2, S / k + pad * 2), g = c.getContext('2d');
+      if (o.shadow > 0 && !pixel) { g.shadowColor = 'rgba(0,0,0,' + (0.6 * o.shadow) + ')'; g.shadowBlur = S * 0.06; g.shadowOffsetY = S * 0.015; }
+      if (cov) {
+        g.save();
+        g.beginPath();
+        if (g.roundRect && !pixel) g.roundRect(pad, pad, cov, cov, cov * 0.08); else g.rect(pad, pad, cov, cov);
+        g.fill();
+        g.clip();
+        g.imageSmoothingEnabled = !pixel;
+        g.drawImage(m.cover, pad, pad, cov, cov);
+        g.restore();
+      }
+      var x = pad + cov + gap;
+      g.fillStyle = o.color || '#ffffff';
+      g.textBaseline = 'middle';
+      g.font = font.replace('{px}', ts).replace(/^\d+/, '600');
+      g.fillText(m.title, x, pad + S / k * 0.33);
+      g.globalAlpha = 0.75;
+      g.font = font.replace('{px}', as);
+      g.fillText(m.artist, x, pad + S / k * 0.62);
+      if (pixel) {
+        var d = g.getImageData(0, 0, c.width, c.height);
+        for (var i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+        g.putImageData(d, 0, 0);
+        var big = canvas(c.width * k, c.height * k), bg = big.getContext('2d');
+        bg.imageSmoothingEnabled = false;
+        bg.drawImage(c, 0, 0, big.width, big.height);
+        c = big;
+      }
+      return { c: c, x: (pad + cov + gap) * k, w: tw * k, bar: (pad + S / k * 0.84) * k };
+    }
+    return {
+      draw: function (ctx, t) {
+        var m = E.media, want = m.playing && m.title ? 1 : 0;
+        shown += (want - shown) * 0.06;
+        if (shown < 0.01) return;
+        var k = [m.version, o.size, o.font, o.cover, o.color, E.W, E.H, texel(E)].join('|');
+        if (k !== key) { key = k; img = render(); }
+        var c = img.c, x = o.x * E.W - (o.align === 'center' ? c.width / 2 : o.align === 'right' ? c.width : 0);
+        x = Math.round(x); var y = Math.round(o.y * E.H - c.height / 2);
+        ctx.globalAlpha = clamp(o.amount, 0, 1) * shown;
+        var smooth = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = o.font !== 'pixel';
+        ctx.drawImage(c, x, y);
+        ctx.imageSmoothingEnabled = smooth;
+        if (o.progress && m.dur > 0) {
+          // the player reports the position now and then; count on in between
+          var pos = Math.min(m.dur, m.pos + (m.playing ? (msNow() - m.at) / 1000 : 0));
+          var h = Math.max(2, Math.round(E.H * 0.003 * o.size)), w = img.w;
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.fillRect(x + img.x, y + img.bar, w, h);
+          ctx.fillStyle = o.color || (m.color && m.color !== '#000000' ? m.color : '#ffffff');
+          ctx.fillRect(x + img.x, y + img.bar, Math.round(w * pos / m.dur), h);
+        }
+        ctx.globalAlpha = 1;
+      },
+      setAmount: function (v) { o.amount = v; },
+    };
+  };
+
   EFFECTS.tint = function (o) {
     var rgb = parseColor(o.color);
     return {
@@ -773,7 +1197,13 @@
     'uniform int uLN;',         // lights in use; the loop stops there
     'uniform float uFlash;',
     'uniform vec3 uFlashC;',
-    'vec2 snap(vec2 p) { return uPix > 0.5 ? (floor(p * uTex) + 0.5) / uTex : p; }',
+    'uniform vec4 uDayMul;',    // time of day: multiply color, desaturation
+    'uniform vec4 uDayTint;',   // and a soft tint (rgb, strength)
+    '#ifdef FX_PIX',
+    'vec2 snap(vec2 p) { return (floor(p * uTex) + 0.5) / uTex; }',
+    '#else',
+    'vec2 snap(vec2 p) { return p; }',
+    '#endif',
     'vec3 pic(vec2 p) { return texture2D(uImg, mix(uCrop.xy, uCrop.zw, snap(clamp(p, 0.0, 1.0)))).rgb; }',
     'vec2 swayAt(vec2 p, float s) {',
     '  return vec2(0.006 * (0.6 * sin(s * 1.1 + p.y * 7.0 + p.x * 5.0) + 0.3 * sin(s * 1.9 + p.x * 13.0 + p.y * 3.0) + 0.35 * (noise(p * 9.0 + s * 0.35) - 0.5)),',
@@ -784,22 +1214,31 @@
     '  vec4 ma = texture2D(uA, p), mb = texture2D(uB, p), mc = texture2D(uC, p);',
     '  float t = uT;',
     '  vec2 d = vec2(0.0);',
+    '#if defined(FX_SWAY)',
     '  if (mb.r * uSway.x > 0.001) d += mb.r * uSway.x * swayAt(p, t * uSway.y);',
     '  if (mb.g * uSway.z > 0.001) d += mb.g * uSway.z * swayAt(p + 3.7, t * uSway.w);',
+    '#endif',
+    '#if defined(FX_HAZE)',
     '  float hw = mc.r * uHaze.x;',
     '  if (hw > 0.001) { float s = t * uHaze.y;',
     '    d += hw * 0.003 * vec2(noise(p * vec2(50.0, 30.0) + vec2(0.0, s * 2.0)) - 0.5, noise(p * vec2(30.0, 60.0) + vec2(s * 1.7, 9.0)) - 0.5); }',
+    '#endif',
+    '#if defined(FX_AURORA)',
     '  float aw = mc.g * uAur.x, s = t * uAur.y, ax = p.x * uPx.x / uPx.y;',
     '  if (uAur.z > 0.5 && aw > 0.001)',
     '    d += aw * vec2(0.005 * (fbm(vec2(ax * 2.5 + s * 0.035, p.y * 1.2 - s * 0.02)) - 0.5), 0.003 * (noise(vec2(ax * 5.0 - s * 0.04, s * 0.03)) - 0.5));',
+    '#endif',
     // a pixel only moves if the pixel it shows also belongs to a moving
     // area, so nothing is dragged in from outside the mask
     '  vec2 q = p - d;',
+    '#if defined(FX_SWAY) || defined(FX_HAZE) || defined(FX_AURORA)',
     '  if (dot(d, d) > 0.0) { vec4 sb = texture2D(uB, snap(q)), sc = texture2D(uC, snap(q));',
     '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x);',
     '    q = p - d * smoothstep(0.0, 0.5, inside); }',
+    '#endif',
     '  vec3 col = pic(q);',
-    '  for (int i = 0; i < 4; i++) {',
+    '#if defined(FX_FLOW)',
+    '  for (int i = 0; i < FX_NF; i++) {',
     '    float w = ma[i] * uFlowK[i];',
     '    if (w > 0.002) {',
     '      float ph = fract(t / uFlowP + noise(p * 5.0 + float(i) * 3.0) * 0.5);',
@@ -811,12 +1250,16 @@
     '      col = mix(col, c, min(1.0, w));',
     '    }',
     '  }',
+    '#endif',
     '  float L = lum(col);',
+    '#if defined(FX_SHADOW)',
     '  float sh = mc.b * uShadow.x;',
     '  if (sh > 0.001) {',
     '    vec2 sp = p * vec2(uPx.x / uPx.y, 1.0) * 2.2 / uShadow.z + vec2(t * 0.012, t * 0.004) * uShadow.y;',
     '    col *= 1.0 - sh * 0.5 * smoothstep(0.42, 0.68, fbm(sp));',
     '  }',
+    '#endif',
+    '#if defined(FX_AURORA)',
     '  if (aw > 0.001 && uAur.z > 0.5) {',
     // the aurora in the picture: light runs along its rays and breathes
     // judged on a small neighbourhood, so grain and faintly tinted clouds
@@ -836,10 +1279,18 @@
     '    float r = 0.4 + 0.6 * noise(vec2(ax * 28.0 + fbm(vec2(ax * 3.0, s * 0.05)) * 8.0, s * 0.2));',
     '    col += mix(uAurC1, uAurC2, clamp(up * 1.8, 0.0, 1.0)) * aw * inten * r * smoothstep(0.65, 0.15, L);',
     '  }',
+    '#endif',
+    // the time of day grades the picture; stars and lights come after it, so
+    // they glow at night instead of darkening with it
+    // colors fade in the dark, as the eye sees at night
+    '  col = mix(col, vec3(lum(col)), uDayMul.w) * uDayMul.rgb;',
+    '  col = mix(col, col * (0.55 + 0.9 * uDayTint.rgb), uDayTint.a);',
+    '#if defined(FX_STARS)',
     '  float stw = mb.a * uStars.w;',
     '  if (stw > 0.01) {',
     '    float dark = smoothstep(0.55, 0.15, L);',
-    '    if (uPix > 0.5) {',
+    '#ifdef FX_PIX',
+    '    {',
     '      float cell = floor(11.0 / sqrt(uStars.x) + 1.0);',
     '      vec2 tp = floor(p * uTex), id = floor(tp / cell);',
     '      vec2 rel = tp - id * cell - floor(vec2(hash(id), hash(id + 7.1)) * cell);',
@@ -848,7 +1299,9 @@
     '      float tw = 1.0 - uStars.z * 0.5 * (0.5 + 0.5 * sin(t * (0.6 + 2.0 * hash(id + 1.7)) + hash(id) * 30.0));',
     '      tw = floor(tw * 3.0 + 0.5) / 3.0;',
     '      col += uStarC * on * tw * stw * dark * step(0.25, hash(id + 5.0)) * (0.5 + 0.5 * hash(id + 9.0));',
-    '    } else {',
+    '    }',
+    '#else',
+    '    {',
     '      float cellPx = 26.0 / sqrt(uStars.x);',
     '      vec2 qp = p * uPx / cellPx, id = floor(qp);',
     '      vec2 dp = (fract(qp) - 0.15 - 0.7 * vec2(hash(id), hash(id + 7.1))) * cellPx;',
@@ -858,6 +1311,7 @@
     '      float tw = 1.0 - uStars.z * 0.5 * (0.5 + 0.5 * sin(t * (0.6 + 2.0 * hash(id + 1.7)) + hash(id) * 30.0));',
     '      col += uStarC * b * tw * stw * dark * step(0.2, hash(id + 5.0)) * (0.35 + 0.65 * hash(id + 9.0));',
     '    }',
+    '#endif',
     '  }',
     '  if (uShoot.y > 0.5 && mb.a > 0.01) {',
     '    float period = 180.0 / max(0.1, uShoot.x);',
@@ -870,7 +1324,8 @@
     '        float ang = radians(20.0 + 20.0 * hash(vec2(c, fi + 41.0)));',
     '        vec2 dir = vec2(cos(ang) * (hash(vec2(c, fi + 31.0)) < 0.5 ? -1.0 : 1.0), sin(ang));',
     '        float fade = smoothstep(0.0, 0.1, a) * smoothstep(1.0, 0.6, a), b;',
-    '        if (uPix > 0.5) {',
+    '#ifdef FX_PIX',
+    '        {',
     // pixel art: a 2:1 staircase of texels, the head moving a texel at a
     // time, the tail fading in steps
     '          vec2 tp = floor(p * uTex), st0 = floor(st * uTex);',
@@ -880,35 +1335,45 @@
     '          float on = step(0.0, dx) * step(dx, len) * step(abs(dy - floor(dx * 0.5)), 0.1);',
     '          b = on * (dx < 0.5 ? 1.0 : (floor((1.0 - dx / len) * 3.0) + 1.0) / 4.0) * 1.2;',
     '          fade = floor(fade * 3.0 + 0.5) / 3.0;',
-    '        } else {',
+    '        }',
+    '#else',
+    '        {',
     '          vec2 rel = pp - (st * uPx + dir * uPx.y * 0.35 * uShoot.z * a);',
     '          float along = -dot(rel, dir), across = abs(dot(rel, vec2(-dir.y, dir.x)));',
     '          b = step(-1.3, along) * smoothstep(uPx.y * 0.12 * uShoot.z, 0.0, along) * exp(-across * across / 1.69) * 1.6;',
     '        }',
+    '#endif',
     '        col += uStarC * b * fade * mb.a;',
     '      }',
     '    }',
     '  }',
+    '#endif',
+    '#if defined(FX_LIGHTS)',
     '  vec2 asp = vec2(uPx.x / uPx.y, 1.0);',
-    '  for (int i = 0; i < 32; i++) {',
+    '  for (int i = 0; i < FX_NL; i++) {',
     '    if (i >= uLN) break;',
     '    vec4 l = uL[i];',
     '    if (l.w > 0.001) {',
     '      float g;',
-    '      if (uPix > 0.5) {',
+    '#ifdef FX_PIX',
+    '      {',
     // pixel art: the light's own texel shines, around it a diamond (small
     // lights) or a disc of texels in dithered steps
     '        vec2 tv = floor(p * uTex) - floor(l.xy * uTex);',
     '        float R = max(1.5, l.z * uTex.y), dist = R < 5.0 ? abs(tv.x) + abs(tv.y) : length(tv);',
     '        g = dist < 0.5 ? 1.0 : floor(clamp(1.0 - dist / R, 0.0, 1.0) * 3.0 + bayer(tv)) / 3.0 * 0.5;',
-    '      } else {',
+    '      }',
+    '#else',
+    '      {',
     '        vec2 v = (p - l.xy) * asp;',
     '        float d2 = dot(v, v) / (l.z * l.z);',
     '        g = exp(-d2 * 3.0) * 0.55 + exp(-d2 * 30.0) * 0.8;',
     '      }',
+    '#endif',
     '      col += uLC[i] * g * l.w;',
     '    }',
     '  }',
+    '#endif',
     '  col += uFlash * (col * 1.2 + uFlashC * 0.12);',
     '  gl_FragColor = vec4(col, 1.0);',
     '}',
@@ -924,6 +1389,7 @@
     'vec3 sc(vec2 u) { return texture2D(uScene, vec2(u.x, 1.0 - u.y)).rgb; }',
     'void main() {',
     '  vec3 o = vec3(0.0);',
+    '#if defined(FX_RAYS)',
     '  if (uRay.w > 0.5) {',
     '    vec2 dl = (vUv - uLight) * (uRay.z / 40.0), c = vUv;',
     '    float dec = 1.0, ws = 0.0;',
@@ -940,6 +1406,8 @@
     '    float shafts = 0.5 + 0.5 * noise(vec2(ang * 9.0 + uT * 0.04, uT * 0.07));',
     '    o += acc / ws * uRay.x * shafts * uRayC * 0.9;',
     '  }',
+    '#endif',
+    '#if defined(FX_BLOOM)',
     '  if (uBloom.w > 0.5) {',
     '    vec3 acc = vec3(0.0);',
     '    for (int i = 0; i < 12; i++) {',
@@ -949,6 +1417,7 @@
     '    }',
     '    o += acc / 12.0 * uBloom.x * 1.2;',
     '  }',
+    '#endif',
     '  gl_FragColor = vec4(o, 1.0);',
     '}',
   ].join('\n');
@@ -976,11 +1445,13 @@
     'uniform vec4 uWaterBox;',
     'uniform vec3 uGlint;',
     'uniform vec4 uGlass;',     // amount, speed, drop size, mist
+    'uniform vec4 uCrt;',       // amount, fringe, glitch now, grain
     'uniform float uAspect;',
     'vec3 sc(vec2 u) { return texture2D(uScene, vec2(u.x, 1.0 - u.y)).rgb; }',
     // Drops resting on the glass: one per cell, they form, sit and dry up.
     // Returns the direction from the drop's center (scaled by its radius) and
     // how much of the pixel the drop covers.
+    '#if defined(FX_GLASS)',
     'vec3 beads(vec2 q, float n, float t) {',
     '  vec2 g = q * n, id = floor(g), f = fract(g) - 0.5;',
     '  float h = hash(id), h2 = hash(id + 17.3);',
@@ -1012,10 +1483,14 @@
     '  vec2 nrm = drop > dots ? d / r : dd / max(rr, 0.001);',
     '  return vec4(nrm, max(drop, dots), 0.0);',
     '}',
+    '#endif',
     'void main() {',
     '  vec3 col = sc(vUv);',
     '  vec2 p = vUv * uScale + uOffset;',
-    '  if (uPix > 0.5) p = (floor(p * uTex) + 0.5) / uTex;',
+    '#ifdef FX_PIX',
+    '  p = (floor(p * uTex) + 0.5) / uTex;',
+    '#endif',
+    '#if defined(FX_WATER)',
     '  float w = uWater.x > 0.001 ? texture2D(uB, p).b : 0.0;',
     '  if (w > 0.002) {',
     '    vec2 su = (p - uOffset) / uScale;',
@@ -1023,7 +1498,9 @@
     '    float s = uT * uWater.y, fr = mix(300.0, 70.0, depth) / uWater.z, amp = uWater.x * (0.3 + 1.5 * depth);',
     '    vec2 r = vec2(0.0022 * amp * (sin(p.y * fr + s * 1.6 + noise(p * vec2(6.0, 40.0) + s * 0.2) * 4.0) + 0.5 * sin(p.y * fr * 0.37 - s + p.x * 7.0)),',
     '                  0.0012 * amp * sin(p.y * fr * 0.5 + p.x * 11.0 + s * 1.1));',
-    '    if (uPix > 0.5) r = floor(r * uTex + 0.5) / uTex;',
+    '#ifdef FX_PIX',
+    '    r = floor(r * uTex + 0.5) / uTex;',
+    '#endif',
     '    vec3 wc = sc(su + r / uScale);',
     '    if (uWater.w > 0.5) {',
     '      vec2 m = vec2(p.x, 2.0 * uWaterBox.y - p.y) + r * vec2(1.0, 2.5);',
@@ -1033,6 +1510,8 @@
     '    wc += uGlint * g * uWater2.x * (0.25 + 2.0 * lum(wc));',
     '    col = mix(col, wc, w);',
     '  }',
+    '#endif',
+    '#if defined(FX_GLASS)',
     '  if (uGlass.x > 0.001) {',
     '    vec2 q = vec2(vUv.x * uAspect, vUv.y);',
     '    float n = 6.0 / uGlass.z, t = uT * uGlass.y, trail;',
@@ -1052,20 +1531,40 @@
     '    dc += 0.35 * pow(max(0.0, dot(nrm, vec2(-0.45, -0.6))), 6.0);',
     '    col = mix(col, dc, m * a);',
     '  }',
+    '#endif',
+    '#if defined(FX_RAYS) || defined(FX_BLOOM)',
     '  if (uGlowOn > 0.5) {',
-    '    if (uPix > 0.5) {',
+    '#ifdef FX_PIX',
     // pixel art: the glow per texel, posterized with a dither
     '      vec2 su = (p - uOffset) / uScale;',
     '      col += floor(texture2D(uGlow, vec2(su.x, 1.0 - su.y)).rgb * 4.0 + bayer(p * uTex)) / 4.0;',
-    '    } else col += texture2D(uGlow, vec2(vUv.x, 1.0 - vUv.y)).rgb;',
+    '#else',
+    '    col += texture2D(uGlow, vec2(vUv.x, 1.0 - vUv.y)).rgb;',
+    '#endif',
     '  }',
+    '#endif',
+    // an old screen: red and blue pulled apart towards the edges, during a
+    // glitch some bands torn sideways, a faint flicker and grain. The shift is
+    // added as a difference, so water and drops drawn above stay in place.
+    '#ifdef FX_CRT',
+    '  if (uCrt.x > 0.001) {',
+    '    float tk = floor(uT * 14.0), band = floor(vUv.y * 40.0);',
+    '    float torn = uCrt.z * step(0.8, hash(vec2(band, tk)));',
+    '    vec2 sh = vec2((hash(vec2(band, tk + 3.0)) - 0.5) * 0.05 * torn, 0.0);',
+    '    vec2 fr = (vUv - 0.5) * 0.008 * uCrt.y * uCrt.x;',
+    '    vec3 base = sc(vUv);',
+    '    col += vec3(sc(vUv + sh + fr).r, sc(vUv + sh).g, sc(vUv + sh - fr).b) - base;',
+    '    col *= 1.0 + 0.02 * uCrt.x * sin(uT * 47.0);',
+    '    col += (hash(gl_FragCoord.xy + fract(uT * 7.0) * 113.0) - 0.5) * 0.05 * uCrt.w;',
+    '  }',
+    '#endif',
     '  gl_FragColor = vec4(col, 1.0);',
     '}',
   ].join('\n');
 
   // How many of each picture effect one wallpaper may have: they share mask
   // channels and uniform slots. The server checks the same limits.
-  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1 };
+  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1, daylight: 1, crt: 1 };
 
   function compile(gl, vs, fs) {
     function shader(type, src) {
@@ -1280,6 +1779,39 @@
     return out;
   }
 
+  // The light of the hour, for the daylight effect: how dark it is (night,
+  // 0 to 1, from the real time and the picture's own light) and the multiply
+  // color and tint the scene pass applies. Keyframes in hours around sunrise
+  // and sunset; between them it blends, round the clock.
+  var DAY_KEYS = [
+    // hour offset from: 'r' sunrise or 's' sunset, darkness, tint, strength
+    ['r', -1.0, 1.0, '#5a6ad0', 0.12], ['r', -0.2, 0.55, '#ff9f8a', 0.28], ['r', 0.8, 0.15, '#ffc89a', 0.22],
+    ['r', 2.5, 0.0, '#ffffff', 0.0], ['s', -2.5, 0.0, '#ffffff', 0.0], ['s', -0.8, 0.08, '#ffb050', 0.35],
+    ['s', 0.0, 0.35, '#ff7a5a', 0.35], ['s', 0.6, 0.7, '#8a6ad0', 0.25], ['s', 1.2, 1.0, '#5a6ad0', 0.12],
+  ];
+  var BASE_DARK = { day: 0, dusk: 0.4, night: 1 };
+  function dayState(o, date) {
+    var h = o.cycle > 0
+      ? (date.getTime() / 60000 / o.cycle * 24) % 24
+      : date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+    var keys = DAY_KEYS.map(function (k) { return [((k[0] === 'r' ? o.sunrise : o.sunset) + k[1] + 24) % 24, k[2], parseColor(k[3]), k[4]]; });
+    keys.sort(function (a, b) { return a[0] - b[0]; });
+    var i = 0;
+    while (i < keys.length && keys[i][0] <= h) i++;
+    var a = keys[(i + keys.length - 1) % keys.length], b = keys[i % keys.length];
+    var span = (b[0] - a[0] + 24) % 24 || 24, f = ((h - a[0] + 24) % 24) / span;
+    var dark = a[1] + (b[1] - a[1]) * f, ta = (a[3] + (b[3] - a[3]) * f) * o.amount;
+    var tint = [0, 1, 2].map(function (c) { return (a[2][c] + (b[2][c] - a[2][c]) * f) / 255; });
+    // a picture that already shows night is not darkened again, it lightens
+    // by day; darken toward a deep blue, lighten toward a soft warm white
+    var d = (dark - (BASE_DARK[o.base] || 0)) * o.amount, night = [0.1, 0.16, 0.4], dayc = [1.16, 1.12, 1.04];
+    var mul = [0, 1, 2].map(function (c) {
+      // amount goes up to 1.5: the darkening is capped so no channel goes below its night tint
+      return d >= 0 ? 1 + (night[c] - 1) * Math.min(1, d * o.night) : 1 + (dayc[c] - 1) * -d;
+    });
+    return { night: dark, mul: mul, desat: Math.min(1, Math.max(0, d) * o.night) * 0.6, tint: [tint[0], tint[1], tint[2], ta] };
+  }
+
   function lightLevel(mode, t, ph, speed) {
     var s = t * speed;
     if (mode === 'pulse') return 0.6 + 0.4 * Math.sin(s * 1.5 + ph * TAU);
@@ -1290,6 +1822,12 @@
       var next = mulberry32((n + 1) * 7919 + Math.floor(ph * 1e6))() > 0.3 ? 1 : 0;
       var m = clamp((f - 0.9) / 0.1, 0, 1);
       return 0.06 + 0.94 * (on + (next - on) * m);
+    }
+    if (mode === 'neon') {
+      // a sign that buzzes and now and then drops out for a moment
+      var k2 = s / 9 + ph * 11, n2 = Math.floor(k2), f2 = k2 - n2;
+      var drop = mulberry32(n2 * 104729 + Math.floor(ph * 1e6))() > 0.65 && f2 > 0.5 && f2 < 0.53;
+      return drop ? 0.08 : 0.93 + 0.07 * Math.sin(s * 120 + ph * 30);
     }
     if (mode === 'flicker') {
       var a = Math.sin(s * 7.3 + ph * 40) * 0.5 + Math.sin(s * 11.7 + ph * 17) * 0.3 + Math.sin(s * 23.1 + ph * 5) * 0.2;
@@ -1304,20 +1842,38 @@
   // else changes phase once every four and a half hours.
   var SHADER_PERIOD = 16384;
 
+  // Shader code for the effects this wallpaper has, and nothing else.
+  // Wallpaper Engine runs WebGL on Direct3D, whose compiler unrolls every
+  // loop and inlines every call: with all effects in, the page stood still
+  // for one to two seconds before the first frame. Effects that are present
+  // but switched off in the settings stay in and are skipped at run time.
+  function shaderDefines(byType, px) {
+    var d = [];
+    function def(name, on) { if (on) d.push('#define ' + name); }
+    def('FX_PIX', px);
+    def('FX_FLOW', byType.flow);
+    def('FX_SWAY', byType.sway);
+    def('FX_HAZE', byType.haze);
+    def('FX_AURORA', byType.aurora);
+    def('FX_SHADOW', byType.cloud_shadows);
+    def('FX_STARS', byType.stars);
+    def('FX_LIGHTS', byType.lights);
+    def('FX_RAYS', byType.light_rays);
+    def('FX_BLOOM', byType.bloom);
+    def('FX_WATER', byType.water);
+    def('FX_GLASS', byType.glass_rain);
+    def('FX_CRT', byType.crt);
+    // loop bounds: the flows and light points there are (at least one, so
+    // the loops stay valid when the effect is absent)
+    var nl = 0;
+    (byType.lights || []).forEach(function (f) { nl += (f.o.points || []).length; });
+    d.push('#define FX_NF ' + Math.max(1, (byType.flow || []).length));
+    d.push('#define FX_NL ' + Math.max(1, Math.min(32, nl)));
+    return d.join('\n') + '\n';
+  }
+
   function picture(cfg, E, gl) {
     var px = !!cfg.pixelated;
-    var progs;
-    try {
-      progs = {
-        scene: compile(gl, GLSL_VERTEX, GLSL_SCENE),
-        glow: compile(gl, GLSL_VERTEX, GLSL_GLOW),
-        fin: compile(gl, GLSL_VERTEX, GLSL_FINAL),
-        mist: compile(gl, GLSL_VERTEX, GLSL_MIST),
-      };
-    } catch (err) {
-      console.error('Promptpaper FX: WebGL shader failed: ' + err.message);
-      return null;
-    }
     var buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1332,6 +1888,18 @@
     E.effects.forEach(function (f) { if (f.picture) (byType[f.type] = byType[f.type] || []).push(f); });
     function first(type) { return byType[type] ? byType[type][0] : null; }
     function live(f) { return f && f.on ? f.o : null; }
+    var progs, defs = shaderDefines(byType, px);
+    try {
+      progs = {
+        scene: compile(gl, GLSL_VERTEX, defs + GLSL_SCENE),
+        glow: compile(gl, GLSL_VERTEX, defs + GLSL_GLOW),
+        fin: compile(gl, GLSL_VERTEX, defs + GLSL_FINAL),
+        mist: compile(gl, GLSL_VERTEX, GLSL_MIST),
+      };
+    } catch (err) {
+      console.error('Promptpaper FX: WebGL shader failed: ' + err.message);
+      return null;
+    }
 
     // Masks: A = flow 1-4, B = sway 1-2, water, stars, C = haze, aurora,
     // cloud shadows.
@@ -1412,6 +1980,7 @@
     var lightsU = new Float32Array(128), lightsC = new Float32Array(96);
     var flowU = new Float32Array(8), flowK = new Float32Array(4);
     var flash = { next: 0, start: -10 }, strikes = mulberry32(E.seed + 7919);
+    var glitch = { next: 0, until: -1, rnd: mulberry32(E.seed + 4099) };
 
     function rgb01(c) { var r = parseColor(c); return [r[0] / 255, r[1] / 255, r[2] / 255]; }
 
@@ -1462,12 +2031,19 @@
       var hz = live(first('haze'));
       gl.uniform4f(u.uHaze, hz ? hz.amount : 0, hz ? hz.speed : 1, 0, 0);
 
+      // time of day: grades the picture, and by day stars fade and lights dim
+      var dl = live(first('daylight')), day = dl ? dayState(dl, new Date(Date.now())) : null;
+      E.night = day ? day.night : 1;
+      gl.uniform4f(u.uDayMul, day ? day.mul[0] : 1, day ? day.mul[1] : 1, day ? day.mul[2] : 1, day ? day.desat : 0);
+      gl.uniform4f(u.uDayTint, day ? day.tint[0] : 1, day ? day.tint[1] : 1, day ? day.tint[2] : 1, day ? day.tint[3] : 0);
+      var lit = day ? 0.12 + 0.88 * day.night : 1;
+
       var st = live(first('stars'));
       if (st) {
         var sc = rgb01(st.color);
-        gl.uniform4f(u.uStars, Math.max(0.05, st.amount), st.size * Math.max(0.6, E.scale), st.twinkle * (1 + A * (st.audio || 0)), 1);
+        gl.uniform4f(u.uStars, Math.max(0.05, st.amount), st.size * Math.max(0.6, E.scale), st.twinkle * (1 + A * (st.audio || 0)), day ? day.night : 1);
         gl.uniform3f(u.uStarC, sc[0], sc[1], sc[2]);
-        gl.uniform4f(u.uShoot, st.shooting, st.shooting > 0 ? 1 : 0, st.trail, 0);
+        gl.uniform4f(u.uShoot, st.shooting, st.shooting > 0 && E.night > 0.4 ? 1 : 0, st.trail, 0);
         gl.uniform4f(u.uStarBox, boxes.stars[0], boxes.stars[1], boxes.stars[2], boxes.stars[3]);
       } else {
         gl.uniform4f(u.uStars, 1, 1, 0, 0);
@@ -1498,7 +2074,7 @@
           lightsU[n * 4] = pt[0];
           lightsU[n * 4 + 1] = pt[1];
           lightsU[n * 4 + 2] = 0.03 * o.size * (pt[2] || 1);
-          lightsU[n * 4 + 3] = o.amount * lightLevel(o.mode, t, ph, o.speed) * (1 + A * (o.audio || 0) * 2);
+          lightsU[n * 4 + 3] = o.amount * lit * lightLevel(o.mode, t, ph, o.speed) * (1 + A * (o.audio || 0) * 2);
           lightsC[n * 3] = c[0]; lightsC[n * 3 + 1] = c[1]; lightsC[n * 3 + 2] = c[2];
         }
       });
@@ -1512,6 +2088,7 @@
         if (!flash.next) flash.next = t + lt.every * (0.5 + strikes());
         if (t > flash.next) {
           flash.start = t;
+          E.strikes = (E.strikes || 0) + 1; // thunder in the sound effect follows
           flash.next = t + lt.every * (0.5 + strikes());
         }
         var k = t - flash.start;
@@ -1595,6 +2172,19 @@
         gl.uniform4f(u.uWater, 0, 1, 1, 0);
       }
       gl.uniform4f(u.uGlass, gr ? gr.amount : 0, gr ? gr.speed : 1, gr ? gr.size : 1, gr ? gr.mist : 0);
+      var crt = live(first('crt'));
+      if (crt) {
+        // glitches come at random, glitches per minute on average, and last
+        // a fifth of a second or so
+        if (!glitch.next) glitch.next = t + 60 / Math.max(0.1, crt.glitches) * (0.5 + glitch.rnd());
+        if (crt.glitches > 0 && t > glitch.next) {
+          glitch.until = t + 0.12 + 0.25 * glitch.rnd();
+          glitch.next = t + 60 / crt.glitches * (0.4 + 1.2 * glitch.rnd());
+        }
+        gl.uniform4f(u.uCrt, crt.amount, crt.fringe, t < glitch.until ? Math.min(1, crt.amount) : 0, crt.amount * (E.pixelated ? 0 : 1));
+      } else {
+        gl.uniform4f(u.uCrt, 0, 0, 0, 0);
+      }
       gl.uniform1f(u.uAspect, E.W / E.H);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // how far the effects have faded in over the plain picture
@@ -1611,6 +2201,38 @@
       return { picture: true, setAmount: function (v) { o.amount = v; } };
     };
   });
+
+  // The old screen also draws over the 2D effects: scanlines and a slow band
+  // rolling down, as on a tube screen; the fringes and glitches are in the
+  // final shader pass.
+  EFFECTS.crt = function (o, E) {
+    var pattern = null, ph = 0;
+    return {
+      picture: true,
+      setAmount: function (v) { o.amount = v; },
+      draw: function (ctx, t) {
+        var a = clamp(o.amount, 0, 1.5);
+        if (o.scanlines > 0) {
+          var period = E.pixelated ? Math.max(2, Math.round(texel(E))) : Math.max(2, Math.round(E.H / 360));
+          if (!pattern || ph !== period) {
+            var c = canvas(1, period), g = c.getContext('2d');
+            g.fillStyle = '#000'; g.fillRect(0, period - Math.max(1, Math.floor(period / 3)), 1, Math.max(1, Math.floor(period / 3)));
+            pattern = ctx.createPattern(c, 'repeat'); ph = period;
+          }
+          ctx.globalAlpha = Math.min(1, 0.35 * o.scanlines * a);
+          ctx.fillStyle = pattern;
+          ctx.fillRect(0, 0, E.W, E.H);
+        }
+        var y = ((t / 9) % 1) * (E.H * 1.4) - E.H * 0.2, bh = E.H * 0.18;
+        var gr = ctx.createLinearGradient(0, y - bh, 0, y + bh);
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = 0.035 * a;
+        ctx.fillStyle = gr;
+        ctx.fillRect(0, y - bh, E.W, bh * 2);
+        ctx.globalAlpha = 1;
+      },
+    };
+  };
 
   // ---- layers --------------------------------------------------------------
 
@@ -1702,7 +2324,7 @@
       seen[spec.type] = (seen[spec.type] || 0) + 1;
       fx.id = spec.id || spec.type + (seen[spec.type] > 1 ? '_' + seen[spec.type] : '');
       fx.z = o.z !== undefined ? o.z : (def ? def.z : 60);
-      fx.on = true;
+      fx.on = !(def && def.off);   // Wallpaper Engine's settings switch it later
       E.effects.push(fx);
       if (fx.picture && !base[spec.type]) base[spec.type] = fx;
     });
@@ -1711,7 +2333,7 @@
       if (!spec.id) L.id = 'layer_' + (i + 1);
       E.layers.push(L);
     });
-    E.drawables = E.effects.filter(function (f) { return !f.picture; }).concat(E.layers);
+    E.drawables = E.effects.filter(function (f) { return !f.picture || f.draw; }).concat(E.layers);
     E.drawables.sort(function (a, b) { return a.z - b.z; });
 
     var pic = gl ? picture(cfg, E, gl) : null;
@@ -1750,7 +2372,7 @@
       applyUserProperties: function (p) {
         if (p.speed) E.speed = p.speed.value;
         E.effects.forEach(function (f) {
-          if (p[f.id]) f.on = !!p[f.id].value;
+          if (p[f.id]) { f.on = !!p[f.id].value; if (f.setOn) f.setOn(f.on); }
           if (p[f.id + '_amount'] && f.setAmount) f.setAmount(p[f.id + '_amount'].value);
           // switches the user has for this effect (clock_date)
           ((CATALOG.effects[f.type] || {}).user || []).forEach(function (name) {
@@ -1763,7 +2385,13 @@
         if (p.fps) E.frameInterval = 1000 / Math.max(10, p.fps);
         if (prev.applyGeneralProperties) prev.applyGeneralProperties(p);
       },
-      setPaused: function (paused) { if (prev.setPaused) prev.setPaused(paused); },
+      setPaused: function (paused) {
+        // Wallpaper Engine stops the frames, but sound would play on (over a
+        // full-screen game): suspend it too
+        if (E.audioCtx) (paused ? E.audioCtx.suspend() : E.audioCtx.resume()).catch(function () {});
+        E.effects.forEach(function (f) { if (f.setPaused) f.setPaused(paused); });
+        if (prev.setPaused) prev.setPaused(paused);
+      },
     };
 
     // Music: effects with an audio option pulse with the low end, and
@@ -1867,5 +2495,27 @@
     return E;
   }
 
-  window.PromptpaperFX = { start: start, effects: Object.keys(EFFECTS), version: 2 };
+  // Ambient sound on its own, for pages that draw everything themselves:
+  // var s = PromptpaperFX.sound({ kind: 'stream', amount: 0.3 }); then
+  // s.setAmount(v), s.setOn(bool) and s.setPaused(bool) from the page's
+  // wallpaperPropertyListener. It schedules itself; no frame loop needed.
+  function sound(opts) {
+    var def = CATALOG.effects.sound, o = withDefaults(opts || {}, def && def.options);
+    var E = { seed: (opts && opts.seed) || 1, strikes: 0 }, fx = EFFECTS.sound(o, E), on = true;
+    var timer = setInterval(function () { if (on) fx.update(); }, 100);
+    fx.update();
+    return {
+      setAmount: fx.setAmount,
+      setOn: function (v) { on = !!v; fx.setOn(on); },
+      setPaused: function (paused) {
+        if (E.audioCtx) (paused ? E.audioCtx.suspend() : E.audioCtx.resume()).catch(function () {});
+        fx.setPaused(paused);
+      },
+      thunder: function () { E.strikes++; },
+      // stop for good: the sound graph and this handle's own AudioContext are released
+      stop: function () { clearInterval(timer); fx.stop(); if (E.audioCtx) E.audioCtx.close().catch(function () {}); E.audioCtx = null; },
+    };
+  }
+
+  window.PromptpaperFX = { start: start, sound: sound, effects: Object.keys(EFFECTS), version: 2 };
 })();

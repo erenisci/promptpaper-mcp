@@ -27,6 +27,7 @@ type animateIn struct {
 	Layers      []map[string]any `json:"layers,omitempty" jsonschema:"pictures placed over the background, usually PNGs with transparency; image is a path or URL, the other options are in wallpaper_guide"`
 	Seed        int              `json:"seed,omitempty" jsonschema:"random seed for particle placement, default 1"`
 	Pixelated   *bool            `json:"pixelated,omitempty" jsonschema:"true for pixel art: scale without smoothing so pixels stay crisp"`
+	Tags        []string         `json:"tags,omitempty" jsonschema:"Workshop categories that fit, e.g. [\"Landscape\", \"Relaxing\"]; Wallpaper Engine shows and filters by them (see wallpaper_guide for the list)"`
 }
 
 type animateOut struct {
@@ -106,6 +107,9 @@ func animateImage(ctx context.Context, cat *fx.Catalog, in animateIn) (*mcp.Call
 // validated turns the request into an engine configuration and the layer
 // sources, checking everything before anything is written.
 func validated(cat *fx.Catalog, in animateIn) (fx.Config, []string, error) {
+	if _, err := we.CanonicalTags(in.Tags); err != nil {
+		return fx.Config{}, nil, err
+	}
 	cfg := fx.Config{Focus: in.Focus, Crop: in.Crop, Background: in.Background, Seed: in.Seed, Pixelated: in.Pixelated != nil && *in.Pixelated, Effects: in.Effects}
 	sources := make([]string, len(in.Layers))
 	for i, l := range in.Layers {
@@ -187,7 +191,8 @@ func keepSettings(in *animateIn, prev fx.Config) {
 }
 
 // backup keeps the named files of dir in memory and returns a function that
-// writes them back.
+// writes them back and removes files that appeared in assets/ since, so a
+// failed rebuild leaves no half-imported pictures or sounds behind.
 func backup(dir string, names ...string) func() {
 	saved := map[string][]byte{}
 	for _, n := range names {
@@ -195,9 +200,21 @@ func backup(dir string, names ...string) func() {
 			saved[n] = data
 		}
 	}
+	assets := filepath.Join(dir, "assets")
+	had := map[string]bool{}
+	entries, _ := os.ReadDir(assets)
+	for _, e := range entries {
+		had[e.Name()] = true
+	}
 	return func() {
 		for n, data := range saved {
 			_ = os.WriteFile(filepath.Join(dir, n), data, 0o644)
+		}
+		entries, _ := os.ReadDir(assets)
+		for _, e := range entries {
+			if !had[e.Name()] && !e.IsDir() {
+				_ = os.Remove(filepath.Join(assets, e.Name()))
+			}
 		}
 	}
 }
@@ -223,15 +240,17 @@ func inProject(dir, source string) string {
 // that are gone are removed, and title and description change with the rest.
 func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animateIn, cfg fx.Config, sources []string, prev *fx.Config) (*mcp.CallToolResult, animateOut, error) {
 	out := animateOut{Project: baseName(dir), Path: dir, Rebuilt: prev != nil}
-	picture := func(src string) (rel string, imported bool, err error) {
+	asset := func(src, kind string) (rel string, imported bool, err error) {
 		if rel := inProject(dir, src); rel != "" {
-			return rel, false, checkImage(filepath.Join(dir, filepath.FromSlash(rel)), src)
+			return rel, false, checkKind(filepath.Join(dir, filepath.FromSlash(rel)), src, kind)
 		}
-		rel, err = importImage(ctx, dir, src)
-		return rel, true, err
+		if rel, err = importInto(ctx, dir, src, ""); err != nil {
+			return "", false, err
+		}
+		return rel, true, checkKind(filepath.Join(dir, filepath.FromSlash(rel)), src, kind)
 	}
 	if in.Image != "" {
-		rel, imported, err := picture(in.Image)
+		rel, imported, err := asset(in.Image, media.KindImage)
 		if err != nil {
 			return nil, out, fmt.Errorf("image: %w", err)
 		}
@@ -246,12 +265,20 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 		}
 	}
 	for i, src := range sources {
-		rel, _, err := picture(src)
+		rel, _, err := asset(src, media.KindImage)
 		if err != nil {
 			return nil, out, fmt.Errorf("layers[%d]: %w", i, err)
 		}
 		cfg.Layers[i]["image"] = rel
 		out.Layers = append(out.Layers, rel)
+	}
+	for _, f := range cat.Files(cfg) {
+		e := cfg.Effects[f.Effect]
+		rel, _, err := asset(e[f.Option].(string), media.KindAudio)
+		if err != nil {
+			return nil, out, fmt.Errorf("effects[%d] (%v): %s: %w", f.Effect, e["type"], f.Option, err)
+		}
+		e[f.Option] = rel
 	}
 
 	files, err := fx.ProjectFiles()
@@ -273,7 +300,7 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 		return nil, out, err
 	}
 	props := cat.Properties(cfg)
-	update := we.ProjectUpdate{Properties: props}
+	update := we.ProjectUpdate{Properties: props, Tags: in.Tags}
 	audio := cat.UsesAudio(cfg)
 	if audio {
 		update.AudioReactive = &audio
@@ -295,6 +322,11 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 	summary, err := we.UpdateProject(dir, update)
 	if err != nil {
 		return nil, out, err
+	}
+	// a library thumbnail from the picture until a capture replaces it; a
+	// wallpaper without one still works, so a failure is not an error
+	if cfg.Image != "" {
+		_ = picturePreview(dir, cfg)
 	}
 	for _, e := range cfg.Effects {
 		out.Effects = append(out.Effects, fmt.Sprint(e["id"]))
@@ -323,24 +355,23 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 	return nil, out, nil
 }
 
-// importImage copies a picture into assets/ and makes sure it is an image.
-func importImage(ctx context.Context, dir, source string) (string, error) {
-	rel, err := importInto(ctx, dir, source, "")
-	if err != nil {
-		return "", err
-	}
-	return rel, checkImage(filepath.Join(dir, filepath.FromSlash(rel)), source)
-}
-
-func checkImage(path, source string) error {
+// checkKind makes sure the file at path is the kind of media expected.
+func checkKind(path, source, kind string) error {
 	info, err := media.Inspect(path)
 	if err != nil {
 		return err
 	}
-	if info.Kind != media.KindImage {
-		return fmt.Errorf("%s is a %s, not an image", filepath.Base(source), info.Kind)
+	if info.Kind != kind {
+		return fmt.Errorf("%s is not %s file (%s)", filepath.Base(source), article(kind), strings.Join(media.Extensions(kind), ", "))
 	}
 	return nil
+}
+
+func article(kind string) string {
+	if strings.IndexAny(kind[:1], "aeiou") == 0 {
+		return "an " + kind
+	}
+	return "a " + kind
 }
 
 func fxInfo() libraryInfo {
@@ -444,4 +475,21 @@ func softPicture(dir string, cfg fx.Config) string {
 		return ""
 	}
 	return media.SoftWarning(info.Width, info.Height, cfg.Crop)
+}
+
+// picturePreview stores the picture, cut to 16:9 around the focus as the
+// wallpaper shows it, as the project's library thumbnail.
+func picturePreview(dir string, cfg fx.Config) error {
+	img, err := media.Load(filepath.Join(dir, filepath.FromSlash(cfg.Image)), cfg.Crop, 2048)
+	if err != nil {
+		return err
+	}
+	fx0, fy0 := 0.5, 0.5
+	if len(cfg.Focus) == 2 {
+		fx0, fy0 = cfg.Focus[0], cfg.Focus[1]
+	}
+	if written, err := we.WriteThumbnail(dir, img, fx0, fy0, cfg.Pixelated); !written {
+		return err
+	}
+	return we.SetPreview(dir, "preview.jpg")
 }

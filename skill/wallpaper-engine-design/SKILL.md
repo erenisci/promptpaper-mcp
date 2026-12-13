@@ -14,7 +14,7 @@ Wallpaper Engine shows web wallpapers in an embedded Chromium. A wallpaper is a 
 1. **Understand the request.** Ask only what you need: mood, colors, motion, which picture. If they say "anything", decide yourself.
 2. **Look at their material.** If they attach a picture, look at it closely: where is the subject, where is water, where does the light come from, what is calm enough for icons?
 3. **Pick the route.**
-   - A picture to bring to life: use the effect engine (below). It is tested, fast and gives the user settings sliders for free. It also has rain on the window glass, a clock and a music visualizer, so a photo with a clock or bars that dance to music needs no code of your own.
+   - A picture to bring to life: use the effect engine (below). It is tested, fast and gives the user settings sliders for free. It also has rain on the window glass, a clock, a music visualizer, the song now playing, the real time of day, an old CRT screen and ambient sound, so a photo with a clock, bars that dance to music or rain you can hear needs no code of your own.
    - Anything else (generative art, abstract motion, a design without a picture): write your own page following `references/guide.md`.
 4. **Write the folder** (layout below) and deliver it as a zip if you can create files, otherwise as separate code blocks with their file names.
 5. **Check it.** If you can run a browser, open the page and look at a screenshot after a few seconds; fix what is wrong. If you cannot, reread the code for the hard rules in the guide (FPS limiter, no network, nothing that grows forever).

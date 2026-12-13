@@ -12,9 +12,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -36,9 +41,9 @@ const outDir = "../../out/e2e"
 
 // expectedTools must match manifest.json.
 var expectedTools = []string{
-	"add_library", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_video_wallpaper",
-	"create_web_wallpaper", "find_media", "import_asset", "inspect_media",
-	"list_wallpapers", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
+	"add_library", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_scene_wallpaper",
+	"create_video_wallpaper", "create_web_wallpaper", "find_media", "import_asset", "inspect_media",
+	"list_wallpapers", "scene_catalog", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
 }
 
 type e2e struct {
@@ -202,6 +207,7 @@ func TestEndToEnd(t *testing.T) {
 	t.Run("web", e.testWeb)
 	t.Run("photo", e.testPhoto)
 	t.Run("animate", e.testAnimate)
+	t.Run("scene", e.testScene)
 	t.Run("video", e.testVideo)
 	t.Run("media", e.testMedia)
 	t.Run("errors", e.testErrors)
@@ -222,13 +228,13 @@ func (e *e2e) testSetup(t *testing.T) {
 	var names []string
 	for _, tool := range tools.Tools {
 		names = append(names, tool.Name)
-		if tool.Annotations == nil || tool.Annotations.Title == "" {
-			t.Errorf("%s has no annotations", tool.Name)
+		if a := tool.Annotations; a == nil || a.Title == "" || a.DestructiveHint == nil || a.OpenWorldHint == nil {
+			t.Errorf("%s does not state all its hints", tool.Name)
 		}
 		// only tools that never write may claim to be read-only
 		if tool.Annotations != nil && tool.Annotations.ReadOnlyHint {
 			switch tool.Name {
-			case "we_status", "wallpaper_guide", "list_wallpapers", "find_media", "inspect_media":
+			case "we_status", "wallpaper_guide", "list_wallpapers", "find_media", "inspect_media", "scene_catalog":
 			default:
 				t.Errorf("%s is marked read-only but writes", tool.Name)
 			}
@@ -448,6 +454,9 @@ func (e *e2e) testErrors(t *testing.T) {
 	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Crop: []float64{0.9, 0, 0.1, 1}}, "crop")
 	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Layers: []map[string]any{{"x": 0.5}}}, "image is required")
 	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: abs(t, "testdata/loop.mp4")}, "not an image")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Tags: []string{"Cats"}}, "Wallpaper Engine accepts")
+	e.mustFail("animate_image", animateIn{Title: "E2E Bad", Image: photo, Effects: []map[string]any{{"type": "sound", "kind": "file", "file": photo}}}, "not an audio")
+	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Bad", HTML: "<html>", Tags: []string{"Cats"}}, "Wallpaper Engine accepts")
 	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Libraries: []string{"jquery"}}, "available")
 	e.mustFail("create_web_wallpaper", createIn{Title: "E2E Rollback", HTML: "<html>", Assets: []string{abs(t, "testdata/missing.png")}}, "asset")
 
@@ -477,9 +486,13 @@ func (e *e2e) testAnimate(t *testing.T) {
 	if err := os.WriteFile(photo, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	sound := filepath.Join(t.TempDir(), "brook.wav")
+	if err := os.WriteFile(sound, silentWAV(), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	var out animateOut
 	res := e.mustCall("animate_image", animateIn{
-		Title: "E2E Animate", Image: photo,
+		Title: "E2E Animate", Image: photo, Tags: []string{"landscape", "Relaxing"},
 		Effects: []map[string]any{
 			{"type": "snow"}, {"type": "snow", "size": 0.5}, {"type": "vignette"},
 			{"type": "flow", "area": []any{[]any{0.0, 0.0}, []any{1.0, 0.0}, []any{1.0, 0.3}, []any{0.0, 0.4}}, "speed": 0.3},
@@ -487,9 +500,22 @@ func (e *e2e) testAnimate(t *testing.T) {
 			{"type": "lights", "points": []any{[]any{0.3, 0.6}, []any{0.7, 0.6, 2.0}}, "mode": "blink"},
 			{"type": "light_rays", "x": 0.5, "y": 0.1},
 			{"type": "glass_rain", "amount": 0.6}, {"type": "clock", "seconds": true}, {"type": "visualizer", "style": "circle", "width": 0.2},
+			{"type": "daylight", "cycle": 1}, {"type": "crt", "amount": 0.4}, {"type": "now_playing"},
+			{"type": "sound", "kind": "rain"}, {"type": "sound", "kind": "file", "file": sound, "amount": 0.2},
 		},
 	}, &out)
 	e.projects = append(e.projects, out.Path)
+	// categories and the sound file land in the project
+	pj, _ := os.ReadFile(filepath.Join(out.Path, "project.json"))
+	if !strings.Contains(string(pj), `"Landscape"`) || !strings.Contains(string(pj), `"Relaxing"`) {
+		t.Errorf("tags missing from project.json: %s", pj)
+	}
+	if _, err := os.Stat(filepath.Join(out.Path, "assets", "brook.wav")); err != nil {
+		t.Errorf("sound file not copied: %v", err)
+	}
+	if page, _ := os.ReadFile(filepath.Join(out.Path, "index.html")); !strings.Contains(string(page), `"assets/brook.wav"`) {
+		t.Error("the page does not point at the copied sound file")
+	}
 	// the test photo is 1600x900: the model must be told it will look soft
 	if !strings.Contains(out.Next, "only 1600x900 pixels") {
 		t.Errorf("no warning about the small picture in %q", out.Next)
@@ -497,7 +523,8 @@ func (e *e2e) testAnimate(t *testing.T) {
 	// the map of where each effect acts comes back as a picture
 	os.WriteFile(filepath.Join(outDir, "animate-map.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
 	want := map[string]bool{"speed": false, "snow": false, "snow_amount": false, "snow_2": false, "vignette": false,
-		"glass_rain": false, "clock_date": false, "clock_seconds": false, "visualizer": false}
+		"glass_rain": false, "clock_date": false, "clock_seconds": false, "visualizer": false,
+		"daylight": false, "crt": false, "now_playing": false, "now_playing_cover": false, "sound": false, "sound_2_amount": false}
 	for _, p := range out.Properties {
 		if _, ok := want[p.Name]; ok {
 			want[p.Name] = true
@@ -530,21 +557,135 @@ func (e *e2e) testAnimate(t *testing.T) {
 	for _, p := range again.Properties {
 		names[p.Name] = true
 	}
-	if !names["rain"] || !names["sway"] || names["snow"] || names["snow_2"] || names["water"] {
+	if !names["rain"] || !names["sway"] || names["snow"] || names["snow_2"] || names["water"] || names["sound"] {
 		t.Errorf("properties after rebuild: %+v", again.Properties)
 	}
 	co = e.capture(captureIn{Project: again.Project, WaitMS: 5000, Motion: true}, "animate-rebuilt.png")
-	e.logf("  rebuilt: contrast %.1f, moving %.3f, visible %.3f", co.Contrast, co.Moving, co.Visible)
+	e.logf("  rebuilt: contrast %.1f, moving %.3f, visible %.3f", co.Contrast, deref(co.Moving), deref(co.Visible))
 	if co.Contrast < 20 {
 		t.Errorf("rebuilt: contrast %.1f", co.Contrast)
 	}
 	// rain falls everywhere, the sway is a corner: something moves, not everything
-	if co.Moving <= 0.001 || co.Moving >= 0.9 {
-		t.Errorf("motion map: %.3f of the frame moved", co.Moving)
+	if m := deref(co.Moving); m <= 0.001 || m >= 0.9 {
+		t.Errorf("motion map: %.3f of the frame moved", m)
 	}
-	if co.Visible > co.Moving {
-		t.Errorf("visible motion %.3f cannot exceed the pixels that moved %.3f", co.Visible, co.Moving)
+	if deref(co.Visible) > deref(co.Moving) {
+		t.Errorf("visible motion %.3f cannot exceed the pixels that moved %.3f", deref(co.Visible), deref(co.Moving))
 	}
+}
+
+// testScene builds a scene wallpaper from Wallpaper Engine's own effects and
+// particles, checks that it renders and that only the effect areas move, then
+// rebuilds it keeping the picture.
+func (e *e2e) testScene(t *testing.T) {
+	e.t = t
+	var cat catalogOut
+	e.mustCall("scene_catalog", catalogIn{}, &cat)
+	ids := map[string]bool{}
+	for _, c := range cat.Effects {
+		ids[c.ID] = c.Area
+	}
+	if !ids["waterwaves"] || len(cat.Particles["rain"]) == 0 {
+		t.Fatalf("catalog lacks waterwaves or rain: %d effects, %d presets", len(cat.Effects), len(cat.Particles))
+	}
+	var one catalogOut
+	e.mustCall("scene_catalog", catalogIn{Effect: "waterwaves"}, &one)
+	if one.Effect == nil || len(one.Effect.Params) == 0 {
+		t.Fatalf("waterwaves settings: %+v", one.Effect)
+	}
+
+	photo := abs(t, "testdata/photo.jpg")
+	// a cloud cut-out that drifts across the sky
+	cloud := image.NewNRGBA(image.Rect(0, 0, 160, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 160; x++ {
+			if dx, dy := float64(x-80)/80, float64(y-32)/32; dx*dx+dy*dy < 1 {
+				cloud.SetNRGBA(x, y, color.NRGBA{235, 235, 245, 230})
+			}
+		}
+	}
+	cloudPath := filepath.Join(t.TempDir(), "cloud.png")
+	var buf bytes.Buffer
+	png.Encode(&buf, cloud)
+	os.WriteFile(cloudPath, buf.Bytes(), 0o644)
+	// the patch unit table still matches the installed shaders
+	if inst, err := we.Locate(); err == nil {
+		if cat, err := we.LoadSceneCatalog(inst.Root); err == nil {
+			if missing := cat.PatchUnitsMissing(); len(missing) > 0 {
+				t.Errorf("patch units name settings the installed effects lack: %v", missing)
+			}
+		}
+	}
+	down, cx, cy := 90.0, 0.3, 0.15
+	var out sceneOut
+	res := e.mustCall("create_scene_wallpaper", sceneIn{
+		Title: "E2E Scene", Image: photo, Tags: []string{"Landscape"},
+		Effects: []sceneEffectIn{
+			{Effect: "waterwaves", Area: []any{0.0, 0.7, 1.0, 1.0}, Values: map[string]any{"strength": 0.04, "direction": 90}},
+			{Effect: "cloudmotion", Area: []any{0.0, 0.0, 1.0, 0.3}, Values: map[string]any{"amount": 0.006}},
+			{Effect: "waterflow", Area: []any{0.45, 0.3, 0.5, 0.65}, Angle: &down, Values: map[string]any{"strength": 0.4}},
+		},
+		Layers:    []sceneLayerIn{{Image: cloudPath, Name: "cloud", X: &cx, Y: &cy, Width: 0.15, Depth: 0.4, Motion: "drift", Speed: 1}},
+		Particles: []sceneParticlesIn{{Preset: "rain", Count: 0.5}},
+		Stars:     []sceneStarsIn{{Area: []any{0.0, 0.0, 1.0, 0.25}, Count: 20}},
+		Parallax:  &sceneSettingsParallax{},
+	}, &out)
+	e.projects = append(e.projects, out.Path)
+	os.WriteFile(filepath.Join(outDir, "scene-map.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	// the canvas is the largest screen; every effect, preset and star field
+	// has a switch, and so has the mouse parallax
+	if sw, sh := we.LargestScreen(); out.Canvas != fmt.Sprintf("%dx%d", sw, sh) || len(out.Properties) != 6 {
+		t.Errorf("scene = %+v", out)
+	}
+	// the waterfall's effect runs on its own patch, not the whole picture
+	for _, f := range []string{"scene.json", "materials/background.tex", "materials/background-patch1.tex", "materials/cloud.tex",
+		"particles/promptpaper/stars1.json", "materials/promptpaper/star.tex", "effects/waterflow/effect.json",
+		"effects/waterwaves/effect.json", "shaders/effects/waterwaves.frag", "preview.jpg"} {
+		if _, err := os.Stat(filepath.Join(out.Path, filepath.FromSlash(f))); err != nil {
+			t.Errorf("missing %s", f)
+		}
+	}
+	co := e.capture(captureIn{Project: out.Project, WaitMS: 4000, Motion: true}, "scene.png")
+	e.logf("  scene: contrast %.1f, moving %.3f, visible %.3f", co.Contrast, deref(co.Moving), deref(co.Visible))
+	if co.Contrast < 20 {
+		t.Errorf("scene: contrast %.1f, the picture did not load", co.Contrast)
+	}
+	if m := deref(co.Moving); m <= 0.001 || m >= 0.9 {
+		t.Errorf("scene motion map: %.3f of the frame moved", m)
+	}
+
+	var again sceneOut
+	e.mustCall("create_scene_wallpaper", sceneIn{
+		Project: out.Project, Effects: []sceneEffectIn{{Effect: "waterripple", Area: []any{0.0, 0.7, 1.0, 1.0}}},
+	}, &again)
+	if !again.Rebuilt || again.Canvas != out.Canvas || len(again.Properties) != 1 {
+		t.Errorf("rebuild = %+v", again)
+	}
+	if _, err := os.Stat(filepath.Join(out.Path, "effects", "waterwaves")); err == nil {
+		t.Error("the old effect's files should be gone")
+	}
+}
+
+// silentWAV is one second of silence: a valid sound file for the tests.
+func silentWAV() []byte {
+	const rate, n = 8000, 8000
+	b := make([]byte, 44+n)
+	copy(b, "RIFF")
+	binary.LittleEndian.PutUint32(b[4:], uint32(36+n))
+	copy(b[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(b[16:], 16)
+	binary.LittleEndian.PutUint16(b[20:], 1) // PCM
+	binary.LittleEndian.PutUint16(b[22:], 1) // mono
+	binary.LittleEndian.PutUint32(b[24:], rate)
+	binary.LittleEndian.PutUint32(b[28:], rate)
+	binary.LittleEndian.PutUint16(b[32:], 1)
+	binary.LittleEndian.PutUint16(b[34:], 8)
+	copy(b[36:], "data")
+	binary.LittleEndian.PutUint32(b[40:], n)
+	for i := 44; i < len(b); i++ {
+		b[i] = 128 // 8-bit silence
+	}
+	return b
 }
 
 // testExamples builds every wallpaper in examples/ the way a user's Claude
@@ -619,9 +760,9 @@ func (e *e2e) testExamples(t *testing.T) {
 		if ex.Animate != nil {
 			// animated pictures should move like popular scenic wallpapers:
 			// visibly, but far from everywhere (see capture.JudgeMotion)
-			e.logf("  %s: visible motion %.3f", name, co.Visible)
-			if co.Visible > 0.25 {
-				t.Errorf("%s: %.0f%% of the frame moves visibly; popular scenic wallpapers stay under 8%%", name, co.Visible*100)
+			e.logf("  %s: visible motion %.3f", name, deref(co.Visible))
+			if v := deref(co.Visible); v > 0.25 {
+				t.Errorf("%s: %.0f%% of the frame moves visibly; popular scenic wallpapers stay under 8%%", name, v*100)
 			}
 		}
 		if co.Preview == "" {
@@ -652,6 +793,9 @@ func (e *e2e) testDesktop(t *testing.T) {
 		if monitor, err = strconv.Atoi(v); err != nil || monitor < 0 {
 			t.Fatalf("PROMPTPAPER_E2E_MONITOR=%q is not a monitor index", v)
 		}
+	}
+	if n := we.Monitors(); monitor >= n {
+		t.Skipf("monitor %d is not connected (%d found); Wallpaper Engine would use monitor 0 instead", monitor, n)
 	}
 	key := fmt.Sprintf("Monitor%d", monitor)
 	html, _ := os.ReadFile("testdata/aurora.html")
@@ -742,4 +886,12 @@ func selectedWallpapers(t *testing.T, root string) map[string]string {
 		}
 	}
 	return out
+}
+
+// deref reads an optional measurement; a missing one counts as 0.
+func deref(p *float64) float64 {
+	if p == nil {
+		return 0
+	}
+	return *p
 }

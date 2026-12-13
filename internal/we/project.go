@@ -57,6 +57,8 @@ func Slugify(title string) string {
 			r = t
 		}
 		switch {
+		case r == '\'' || r == '’':
+			// apostrophes join their word: "Dragon's" is "dragons", not "dragon-s"
 		case r < unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r)):
 			b.WriteRune(r)
 			dash = false

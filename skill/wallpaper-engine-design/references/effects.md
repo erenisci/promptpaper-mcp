@@ -55,6 +55,26 @@ Shadows of passing clouds slide over the land.
 - `scale`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 
+## crt
+
+The picture as on an old tube screen or VHS tape: scanlines, color fringes, a slow rolling band, a faint flicker and now and then a glitch that tears a few lines sideways.
+
+- `amount`: number, default 0.6, 0 to 1.5
+- `fringe`: number, default 0.5, 0 to 2: red and blue pulled apart at the edges
+- `glitches`: number, default 3, 0 to 30: glitches per minute
+- `scanlines`: number, default 0.5, 0 to 1
+
+## daylight
+
+The picture follows the time of day on the computer: a cool dawn, plain day, a golden hour before sunset, a violet dusk and a dark blue night. At night lights glow brighter and stars come out; by day they fade.
+
+- `amount`: number, default 1, 0 to 1.5
+- `base`: choice, default "day", one of day|night|dusk: the light the picture already shows: a night photo is not darkened further at night but brightened by day
+- `cycle`: number, default 0, 0 to 120: minutes for a whole day instead of the clock; 0 follows the real time
+- `night`: number, default 0.8, 0 to 1: how dark the night gets
+- `sunrise`: number, default 6.5, 3 to 10: hour of sunrise, 6.5 = 6:30
+- `sunset`: number, default 19, 15 to 23: hour of sunset
+
 ## drift
 
 The camera slowly zooms in and out around the focus point.
@@ -170,14 +190,29 @@ Glowing lights at points of the picture: windows, lanterns, torches, candles, ey
 - `amount`: number, default 1, 0 to 3
 - `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
 - `color`: color, default "#ffc56b"
-- `mode`: choice, default "flicker", one of flicker|pulse|blink|steady
+- `mode`: choice, default "flicker", one of flicker|pulse|blink|neon|steady: flicker like fire, pulse like magic, blink like windows that go on and off, neon like a sign that buzzes and now and then drops out, steady
 - `points`: points, default [[0.5,0.5]]: list of [x, y] or [x, y, size] in fractions of the picture
 - `size`: number, default 1, 0.1 to 10: radius, 1 = 3 percent of the picture height
 - `speed`: number, default 1, 0.1 to 4
 
+## now_playing
+
+The song playing on the computer (Spotify, a browser, any player Windows knows): cover, title, artist and a progress bar, fading away when the music stops.
+
+- `align`: choice, default "left", one of left|center|right: which side of the block sits on x
+- `amount`: number, default 0.9, 0 to 1: opacity
+- `color`: color, default "": text color; empty is white, with the progress bar in the cover's main color
+- `cover`: bool, default true
+- `font`: choice, default "regular", one of light|regular|bold|serif|mono|pixel
+- `progress`: bool, default true: a thin bar with how far the song is, when the player tells
+- `shadow`: number, default 0.5, 0 to 1
+- `size`: number, default 1, 0.4 to 3: 1 = the cover is 8 percent of the screen height
+- `x`: number, default 0.04, 0 to 1: anchor point, fraction of the screen width
+- `y`: number, default 0.86, 0 to 1: middle of the block, fraction of the screen height
+
 ## parallax
 
-The picture and layers shift a little with the mouse; layers with more depth move more.
+The picture and layers shift a little with the mouse; layers with more depth move more. Its switch starts off, so the whole picture shows until the user turns it on.
 
 - `amount`: number, default 1, 0 to 2
 - `strength`: number, default 0.015, 0 to 0.06: fraction of the screen width the image may move
@@ -214,6 +249,15 @@ Snowflakes at several depths, swaying in the wind.
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 - `wind`: number, default 0.2, -2 to 2
+
+## sound
+
+Sound that fits the picture, made live and never repeating: rain, a storm (thunder follows the lightning effect), wind, waves, a stream or waterfall, a forest with birds, a night with crickets, a crackling fire, a distant city, a deep space hum. Or the user's own sound file, looped. Wallpaper Engine has no volume control for web wallpapers; this effect's volume slider is the only one.
+
+- `amount`: number, default 0.35, 0 to 1: volume
+- `file`: file, default "": with kind file: a sound file (mp3, ogg, wav, flac, m4a) as absolute path or URL; it is copied into the project and looped
+- `intensity`: number, default 0.5, 0 to 1: light rain to downpour, breeze to gale, calm sea to surf
+- `kind`: choice, default "rain", one of rain|storm|wind|waves|stream|forest|night|fire|city|space|file: file plays the file option
 
 ## stars
 

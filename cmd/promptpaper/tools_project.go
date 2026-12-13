@@ -21,6 +21,7 @@ import (
 
 type statusOut struct {
 	Found      bool   `json:"found"`
+	Running    bool   `json:"running"`
 	Root       string `json:"root,omitempty"`
 	MyProjects string `json:"my_projects,omitempty"`
 	Workshop   string `json:"workshop,omitempty"`
@@ -47,6 +48,7 @@ type createIn struct {
 	HTML        string   `json:"html" jsonschema:"complete index.html; reference assets as assets/<file name> and libraries as lib/<name>/..."`
 	Assets      []string `json:"assets,omitempty" jsonschema:"files to copy into assets/ first: absolute paths on this computer or http(s) URLs"`
 	Libraries   []string `json:"libraries,omitempty" jsonschema:"bundled libraries to copy into lib/, e.g. p5 or three (see wallpaper_guide)"`
+	Tags        []string `json:"tags,omitempty" jsonschema:"Workshop categories that fit, e.g. [\"Landscape\", \"Relaxing\"]; Wallpaper Engine shows and filters by them (see wallpaper_guide for the list)"`
 }
 
 type projectOut struct {
@@ -57,9 +59,10 @@ type projectOut struct {
 }
 
 type videoIn struct {
-	Title       string `json:"title"`
-	Description string `json:"description,omitempty"`
-	Source      string `json:"source" jsonschema:"video file: absolute path on this computer or http(s) URL (mp4, webm, m4v, mov, avi, wmv)"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Source      string   `json:"source" jsonschema:"video file: absolute path on this computer or http(s) URL (mp4, webm, m4v, mov, avi, wmv)"`
+	Tags        []string `json:"tags,omitempty" jsonschema:"Workshop categories that fit, e.g. [\"Landscape\", \"Relaxing\"]; Wallpaper Engine shows and filters by them (see wallpaper_guide for the list)"`
 }
 
 type writeIn struct {
@@ -93,7 +96,7 @@ type listOut struct {
 type applyIn struct {
 	Project string `json:"project"`
 	Preview bool   `json:"preview,omitempty" jsonschema:"open in a pop-out window instead of the desktop"`
-	Monitor int    `json:"monitor,omitempty" jsonschema:"monitor index for desktop mode, 0 is the first"`
+	Monitor int    `json:"monitor,omitempty" jsonschema:"monitor index for desktop mode, 0 is the first; must be connected"`
 	Width   int    `json:"width,omitempty" jsonschema:"preview window width in pixels"`
 	Height  int    `json:"height,omitempty" jsonschema:"preview window height in pixels"`
 }
@@ -119,9 +122,10 @@ type captureOut struct {
 	Blank    bool    `json:"blank" jsonschema:"true if the frame is a nearly flat color: not rendered yet or a script error"`
 	Contrast float64 `json:"contrast" jsonschema:"luminance standard deviation 0-255; under 2 is blank, quiet wallpapers are around 8-25"`
 	Preview  string  `json:"preview,omitempty" jsonschema:"path of the saved preview image"`
-	Moving   float64 `json:"moving,omitempty" jsonschema:"with motion: the share of the frame that moved, 0-1"`
-	Visible  float64 `json:"visible,omitempty" jsonschema:"with motion: the share of the frame whose motion is visible at a glance (measured on a 160x90 grid, as in the Workshop research), 0-1"`
-	Note     string  `json:"note,omitempty"`
+	// pointers: with motion a measured 0 is reported, without motion nothing
+	Moving  *float64 `json:"moving,omitempty" jsonschema:"with motion: the share of the frame that moved, 0-1"`
+	Visible *float64 `json:"visible,omitempty" jsonschema:"with motion: the share of the frame whose motion is visible at a glance (measured on a 160x90 grid, as in the Workshop research), 0-1"`
+	Note    string   `json:"note,omitempty"`
 }
 
 func registerProjectTools(s *mcp.Server) {
@@ -134,7 +138,7 @@ func registerProjectTools(s *mcp.Server) {
 		if err != nil {
 			return nil, statusOut{Found: false, Error: err.Error()}, nil
 		}
-		return nil, statusOut{Found: true, Root: inst.Root, MyProjects: inst.MyProjects, Workshop: inst.Workshop}, nil
+		return nil, statusOut{Found: true, Running: we.Running(), Root: inst.Root, MyProjects: inst.MyProjects, Workshop: inst.Workshop}, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -241,9 +245,12 @@ func registerProjectTools(s *mcp.Server) {
 			win = &we.WindowOpts{Width: in.Width, Height: in.Height}
 			mode = "preview window"
 		}
-		entry, err := we.Apply(ctx, inst, dir, in.Monitor, win)
+		entry, started, err := we.Apply(ctx, inst, dir, in.Monitor, win)
 		if err != nil {
 			return nil, applyOut{}, err
+		}
+		if started {
+			mode += "; Wallpaper Engine was not running and is starting, give it a few seconds"
 		}
 		return nil, applyOut{Applied: entry, Mode: mode}, nil
 	})
@@ -272,6 +279,9 @@ func libraryInfos() ([]libraryInfo, error) {
 }
 
 func createWebWallpaper(ctx context.Context, req *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, projectOut, error) {
+	if _, err := we.CanonicalTags(in.Tags); err != nil {
+		return nil, projectOut{}, err
+	}
 	inst, err := install()
 	if err != nil {
 		return nil, projectOut{}, err
@@ -301,10 +311,25 @@ func createWebWallpaper(ctx context.Context, req *mcp.CallToolRequest, in create
 		}
 		out.Libraries = append(out.Libraries, info)
 	}
+	if err := tagProject(dir, in.Tags); err != nil {
+		return fail(err)
+	}
 	return nil, out, nil
 }
 
+// tagProject gives a new project its Workshop categories.
+func tagProject(dir string, tags []string) error {
+	if len(tags) == 0 {
+		return nil
+	}
+	_, err := we.UpdateProject(dir, we.ProjectUpdate{Tags: tags})
+	return err
+}
+
 func createVideoWallpaper(ctx context.Context, req *mcp.CallToolRequest, in videoIn) (*mcp.CallToolResult, projectOut, error) {
+	if _, err := we.CanonicalTags(in.Tags); err != nil {
+		return nil, projectOut{}, err
+	}
 	inst, err := install()
 	if err != nil {
 		return nil, projectOut{}, err
@@ -318,6 +343,10 @@ func createVideoWallpaper(ctx context.Context, req *mcp.CallToolRequest, in vide
 	if err != nil {
 		return nil, projectOut{}, err
 	}
+	if err := tagProject(dir, in.Tags); err != nil {
+		os.RemoveAll(dir)
+		return nil, projectOut{}, err
+	}
 	return nil, projectOut{Project: baseName(dir), Path: dir}, nil
 }
 
@@ -326,9 +355,18 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 	if err != nil {
 		return nil, captureOut{}, err
 	}
-	win := &we.WindowOpts{Width: orDefault(in.Width, 1280), Height: orDefault(in.Height, 720)}
-	if _, err := we.Apply(ctx, inst, dir, 0, win); err != nil {
+	// Open the window on the primary monitor (its top-left is 0, 0), never on
+	// a screen Wallpaper Engine picks, and remember what was in front.
+	win := &we.WindowOpts{Width: orDefault(in.Width, 1280), Height: orDefault(in.Height, 720), Placed: true}
+	front, opened := capture.Foreground(), time.Now()
+	_, started, err := we.Apply(ctx, inst, dir, 0, win)
+	if err != nil {
 		return nil, captureOut{}, err
+	}
+	timeout := 15 * time.Second
+	if started {
+		// a cold start of Wallpaper Engine takes longer than opening a window
+		timeout = 60 * time.Second
 	}
 	var again time.Duration
 	if in.Motion {
@@ -336,12 +374,15 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 	}
 	img, second, err := capture.Window(ctx, capture.Options{
 		Title:   we.PreviewTitle,
-		Timeout: 15 * time.Second,
+		Timeout: timeout,
 		Delay:   time.Duration(orDefault(in.WaitMS, 2500)) * time.Millisecond,
 		// The user did not ask to see this window: keep it out of the way and close it.
 		Offscreen: true,
 		Close:     true,
 		Again:     again,
+		GiveBack:  front,
+		// checking a wallpaper should be silent; the user's own keeps its sound
+		MuteSince: opened,
 	})
 	if err != nil {
 		return nil, captureOut{}, err
@@ -385,7 +426,8 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 				return nil, captureOut{}, err
 			}
 			visible, left := capture.VisibleMotion(img, second)
-			out.Moving, out.Visible = math.Round(share*1000)/1000, math.Round(visible*1000)/1000
+			moving, seen := math.Round(share*1000)/1000, math.Round(visible*1000)/1000
+			out.Moving, out.Visible = &moving, &seen
 			content = append(content, &mcp.ImageContent{Data: jpg, MIMEType: "image/jpeg"})
 			summary += fmt.Sprintf(" The second picture is the motion map: red pixels moved in 0.6 s (%.0f%% of the frame). "+
 				"Check that "+stillThings+" are grey; a thin red outline on every edge is the slow drift zoom, "+

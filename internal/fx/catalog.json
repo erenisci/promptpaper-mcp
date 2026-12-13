@@ -13,7 +13,8 @@
     },
     "parallax": {
       "title": "Mouse parallax",
-      "summary": "The picture and layers shift a little with the mouse; layers with more depth move more.",
+      "summary": "The picture and layers shift a little with the mouse; layers with more depth move more. Its switch starts off, so the whole picture shows until the user turns it on.",
+      "off": true,
       "z": 0,
       "max": 1,
       "options": {
@@ -92,7 +93,7 @@
       "max": 2,
       "options": {
         "points": {"type": "points", "default": [[0.5, 0.5]], "help": "list of [x, y] or [x, y, size] in fractions of the picture"},
-        "mode": {"type": "choice", "default": "flicker", "choices": ["flicker", "pulse", "blink", "steady"]},
+        "mode": {"type": "choice", "default": "flicker", "choices": ["flicker", "pulse", "blink", "neon", "steady"], "help": "flicker like fire, pulse like magic, blink like windows that go on and off, neon like a sign that buzzes and now and then drops out, steady"},
         "color": {"type": "color", "default": "#ffc56b"},
         "size": {"type": "number", "default": 1, "min": 0.1, "max": 10, "help": "radius, 1 = 3 percent of the picture height"},
         "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
@@ -180,6 +181,32 @@
         "every": {"type": "number", "default": 12, "min": 2, "max": 120, "help": "average seconds between strikes"},
         "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
         "color": {"type": "color", "default": "#dfe8ff"}
+      }
+    },
+    "daylight": {
+      "title": "Day and night",
+      "summary": "The picture follows the time of day on the computer: a cool dawn, plain day, a golden hour before sunset, a violet dusk and a dark blue night. At night lights glow brighter and stars come out; by day they fade.",
+      "z": 40,
+      "max": 1,
+      "options": {
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 1.5},
+        "sunrise": {"type": "number", "default": 6.5, "min": 3, "max": 10, "help": "hour of sunrise, 6.5 = 6:30"},
+        "sunset": {"type": "number", "default": 19, "min": 15, "max": 23, "help": "hour of sunset"},
+        "night": {"type": "number", "default": 0.8, "min": 0, "max": 1, "help": "how dark the night gets"},
+        "cycle": {"type": "number", "default": 0, "min": 0, "max": 120, "help": "minutes for a whole day instead of the clock; 0 follows the real time"},
+        "base": {"type": "choice", "default": "day", "choices": ["day", "night", "dusk"], "help": "the light the picture already shows: a night photo is not darkened further at night but brightened by day"}
+      }
+    },
+    "crt": {
+      "title": "Old screen",
+      "summary": "The picture as on an old tube screen or VHS tape: scanlines, color fringes, a slow rolling band, a faint flicker and now and then a glitch that tears a few lines sideways.",
+      "z": 96,
+      "max": 1,
+      "options": {
+        "amount": {"type": "number", "default": 0.6, "min": 0, "max": 1.5},
+        "scanlines": {"type": "number", "default": 0.5, "min": 0, "max": 1},
+        "fringe": {"type": "number", "default": 0.5, "min": 0, "max": 2, "help": "red and blue pulled apart at the edges"},
+        "glitches": {"type": "number", "default": 3, "min": 0, "max": 30, "help": "glitches per minute"}
       }
     },
     "glass_rain": {
@@ -293,6 +320,25 @@
         "area": {"type": "area", "default": [0, 0, 1, 1], "help": "where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"}
       }
     },
+    "now_playing": {
+      "title": "Now playing",
+      "summary": "The song playing on the computer (Spotify, a browser, any player Windows knows): cover, title, artist and a progress bar, fading away when the music stops.",
+      "z": 86,
+      "max": 1,
+      "user": ["cover"],
+      "options": {
+        "amount": {"type": "number", "default": 0.9, "min": 0, "max": 1, "help": "opacity"},
+        "x": {"type": "number", "default": 0.04, "min": 0, "max": 1, "help": "anchor point, fraction of the screen width"},
+        "y": {"type": "number", "default": 0.86, "min": 0, "max": 1, "help": "middle of the block, fraction of the screen height"},
+        "align": {"type": "choice", "default": "left", "choices": ["left", "center", "right"], "help": "which side of the block sits on x"},
+        "size": {"type": "number", "default": 1, "min": 0.4, "max": 3, "help": "1 = the cover is 8 percent of the screen height"},
+        "cover": {"type": "bool", "default": true, "label": "album cover"},
+        "progress": {"type": "bool", "default": true, "help": "a thin bar with how far the song is, when the player tells"},
+        "color": {"type": "color", "default": "", "help": "text color; empty is white, with the progress bar in the cover's main color"},
+        "font": {"type": "choice", "default": "regular", "choices": ["light", "regular", "bold", "serif", "mono", "pixel"]},
+        "shadow": {"type": "number", "default": 0.5, "min": 0, "max": 1}
+      }
+    },
     "visualizer": {
       "title": "Music visualizer",
       "summary": "Bars that dance to the music playing on the computer (Wallpaper Engine's audio): a row of bars, a ring around a point, or a line. With no music they rest as a thin line of dots. Place it where the picture is calm, often along the bottom or around a moon or sun.",
@@ -308,6 +354,18 @@
         "count": {"type": "number", "default": 48, "min": 8, "max": 128, "help": "number of bars"},
         "color": {"type": "color", "default": "#ffffff"},
         "amount": {"type": "number", "default": 0.85, "min": 0, "max": 1, "help": "opacity"}
+      }
+    },
+    "sound": {
+      "title": "Ambient sound",
+      "summary": "Sound that fits the picture, made live and never repeating: rain, a storm (thunder follows the lightning effect), wind, waves, a stream or waterfall, a forest with birds, a night with crickets, a crackling fire, a distant city, a deep space hum. Or the user's own sound file, looped. Wallpaper Engine has no volume control for web wallpapers; this effect's volume slider is the only one.",
+      "z": 0,
+      "max": 3,
+      "options": {
+        "amount": {"type": "number", "default": 0.35, "min": 0, "max": 1, "label": "volume", "help": "volume"},
+        "kind": {"type": "choice", "default": "rain", "choices": ["rain", "storm", "wind", "waves", "stream", "forest", "night", "fire", "city", "space", "file"], "help": "file plays the file option"},
+        "file": {"type": "file", "default": "", "help": "with kind file: a sound file (mp3, ogg, wav, flac, m4a) as absolute path or URL; it is copied into the project and looped"},
+        "intensity": {"type": "number", "default": 0.5, "min": 0, "max": 1, "help": "light rain to downpour, breeze to gale, calm sea to surf"}
       }
     },
     "clock": {

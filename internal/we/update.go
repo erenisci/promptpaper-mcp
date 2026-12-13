@@ -75,7 +75,7 @@ func UpdateProject(projectDir string, u ProjectUpdate) ([]PropertySummary, error
 		top["description"] = mustJSON(*u.Description)
 	}
 	if len(u.Tags) > 0 {
-		tags, err := canonicalTags(u.Tags)
+		tags, err := CanonicalTags(u.Tags)
 		if err != nil {
 			return nil, err
 		}
@@ -235,7 +235,9 @@ func isColor(s string) bool {
 	return true
 }
 
-func canonicalTags(in []string) ([]string, error) {
+// CanonicalTags checks tags against WorkshopTags, ignoring case and
+// repeats, and returns them spelled as Wallpaper Engine spells them.
+func CanonicalTags(in []string) ([]string, error) {
 	var out []string
 	for _, t := range in {
 		match := ""

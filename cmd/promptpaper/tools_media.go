@@ -127,7 +127,8 @@ func registerMediaTools(s *mcp.Server) {
 			thumb, err = media.Thumbnail(in.Path, previewSide)
 		}
 		if err != nil {
-			return nil, out, nil // the facts are still useful without a preview
+			// the facts are still useful without a preview; say why it is missing
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text + " No preview: " + err.Error()}}}, out, nil
 		}
 		return &mcp.CallToolResult{Content: []mcp.Content{
 			&mcp.TextContent{Text: text},
