@@ -713,6 +713,7 @@ func (e *e2e) testExamples(t *testing.T) {
 			Audio       bool                      `json:"audio_reactive"`
 			Properties  map[string]map[string]any `json:"properties"`
 			Animate     *animateIn                `json:"animate"`
+			Scene       *sceneIn                  `json:"scene"`
 		}
 		data, err := os.ReadFile(meta)
 		if err != nil {
@@ -776,6 +777,28 @@ func (e *e2e) testExamples(t *testing.T) {
 		if jpg, err := os.ReadFile(co.Preview); err == nil {
 			os.WriteFile(filepath.Join(outDir, "examples", name+"-preview.jpg"), jpg, 0o644)
 		}
+		if ex.Scene != nil {
+			e.exampleScene(t, dir, name, ex.Title, ex.Description, ex.Tags, *ex.Scene)
+		}
+	}
+}
+
+// exampleScene builds an example's scene section with create_scene_wallpaper
+// and checks it like an animated picture: not blank, moving only in places.
+func (e *e2e) exampleScene(t *testing.T, dir, name, title, description string, tags []string, s sceneIn) {
+	s.Title, s.Description, s.Tags = "E2E "+title+" (scene)", description, tags
+	s.Image = abs(t, filepath.Join(dir, s.Image))
+	for i := range s.Layers {
+		s.Layers[i].Image = abs(t, filepath.Join(dir, s.Layers[i].Image))
+	}
+	proj := e.create("create_scene_wallpaper", s)
+	co := e.capture(captureIn{Project: proj.Project, WaitMS: 5000, Motion: true}, filepath.Join("examples", name+"-scene.png"))
+	e.logf("  %s scene: contrast %.1f, visible motion %.3f", name, co.Contrast, deref(co.Visible))
+	if co.Contrast < 20 {
+		t.Errorf("%s scene: contrast %.1f, the picture did not load", name, co.Contrast)
+	}
+	if v := deref(co.Visible); v > 0.25 {
+		t.Errorf("%s scene: %.0f%% of the frame moves visibly", name, v*100)
 	}
 }
 

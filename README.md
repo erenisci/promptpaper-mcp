@@ -22,6 +22,7 @@ One Go binary, no Node.js or Python, no account, no server: it runs on your PC w
 - [Tools](#tools)
 - [Effects](#effects)
 - [The effect engine](#the-effect-engine)
+- [Scene wallpapers](#scene-wallpapers)
 - [Development](#development)
 - [Roadmap](#roadmap)
 
@@ -201,6 +202,18 @@ flowchart LR
 - Masks are built in short slices between frames, so the picture shows within about a second and the effects fade in once they are ready. Pictures larger than 4K are scaled down when they are copied into the project.
 - Particle counts are fixed, and the engine rebuilds itself after a lost WebGL context (sleep, driver update, GPU reset).
 - Slider drags in Wallpaper Engine send every intermediate value; settings that rebuild anything are debounced.
+
+## Scene wallpapers
+
+[![Three scenes built with create_scene_wallpaper: Sierra Nevada, a pixel castle, a rainy street](.github/readme/scenes.jpg)](examples)
+
+`create_scene_wallpaper` writes Wallpaper Engine's own format instead of a web page: no browser runs behind it, and the result opens in Wallpaper Engine's editor for further work. It uses what the installed Wallpaper Engine ships, read from its files, so the catalog follows its version.
+
+- **Effects only where they belong.** Each effect gets a mask from the areas Claude traced. Wallpaper Engine runs an effect over the whole picture whatever its mask covers, so an effect with an area runs on its own patch, cut from the picture at the layer's proportions, with its settings converted so it looks the same. Six effects on a 1080p picture went from 5.6 to 13 fps on integrated graphics.
+- **Gentle by default.** Many of Wallpaper Engine's effects square their strength; the guide and the tool give values that keep a calm picture calm.
+- **Layers that move by themselves**: clouds drift, a ship patrols, a lantern sways, with SceneScripts. Pixel art stays on its own grid and moves in whole pixels.
+- **Switches that work while it runs.** Every effect, particle group and star field gets a switch in Wallpaper Engine's settings. Mouse parallax is one too, off at first: off, the whole picture shows.
+- **Safe to rebuild.** A scene keeps the pictures it was made from, so a rebuild never loses quality, a failed rebuild puts the earlier one back, and a scene changed in the editor is never overwritten.
 
 ## Development
 

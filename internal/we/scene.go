@@ -453,255 +453,326 @@ func buildScene(dir string, cat *SceneCatalog, spec SceneSpec) (*SceneResult, er
 	if W < 64 || H < 64 || W > 7680 || H > 7680 {
 		return nil, fmt.Errorf("canvas %dx%d is out of range (64 to 7680 px a side)", W, H)
 	}
-
-	res := &SceneResult{Width: W, Height: H}
-	ids := 0
-	next := func() int { ids++; return ids }
-	var objects []map[string]any
-	props := map[string]any{}
-	order := 1
-	// Switches go through a script: Wallpaper Engine applies a plain user
-	// binding of visible only when the wallpaper loads, so ticking it in the
-	// settings panel did nothing until a restart. Scripts run every frame.
-	// toggle adds a switch to the settings and returns the binding that
-	// shows an object or effect while it is on
-	toggle := func(key, label string, on bool) map[string]any {
-		props[key] = map[string]any{"order": order, "text": label, "type": "bool", "value": on}
-		res.Toggles = append(res.Toggles, PropertySummary{Name: key, Type: "bool", Text: label, Order: order})
-		order++
-		return switchBinding(key)
+	b := &sceneBuilder{
+		dir: dir, cat: cat, spec: spec, W: W, H: H,
+		res:   &SceneResult{Width: W, Height: H},
+		props: map[string]any{}, order: 1,
+		pl:          newPlacer(W, H, spec.Parallax, scenePropPrefix+"parallax"),
+		effectCount: map[string]int{}, seen: map[string]int{},
 	}
-	effectCount, seen := map[string]int{}, map[string]int{}
 	for _, l := range spec.Layers {
 		for _, u := range l.Effects {
-			effectCount[u.Effect]++
+			b.effectCount[u.Effect]++
 		}
 	}
-	// buildEffect writes an effect's mask and flow map at the size of the
-	// object it goes on and returns the effect for a given switch.
-	buildEffect := func(u SceneEffectUse, id string, w, h int) (func(vis map[string]any) map[string]any, error) {
-		e := cat.Effects[u.Effect]
-		var maskName, flowName string
-		if u.Area != nil {
-			m := polygonMask(u.Area, w, h, u.Feather)
-			maskName = "masks/" + id
-			mt, err := EncodeTexWith(m, TexOptions{Lossless: true})
-			if err != nil {
-				return nil, err
-			}
-			if err := writeOwned(dir, "materials/"+maskName+".tex", mt); err != nil {
-				return nil, err
-			}
-		}
-		if len(u.Flows) > 0 {
-			fm := flowMap(u.Flows, w, h)
-			flowName = "masks/" + id + "_flow"
-			ft, err := EncodeTexWith(fm, TexOptions{Lossless: true})
-			if err != nil {
-				return nil, err
-			}
-			if err := writeOwned(dir, "materials/"+flowName+".tex", ft); err != nil {
-				return nil, err
-			}
-		}
-		// Wallpaper Engine reads an effect's material and shaders from the
-		// project, as the editor copies them there
-		if err := copyEffect(dir, e); err != nil {
+	if b.pl.on {
+		b.toggle(b.pl.key, "Mouse parallax", false) // the placer's scripts read it
+	}
+	for li, l := range spec.Layers {
+		if err := b.layer(li, l); err != nil {
 			return nil, err
 		}
-		effectID := next()
-		passes := make([]any, e.Passes)
-		for pi := range passes {
-			vals := map[string]any{}
-			for k, v := range u.Values {
-				p := e.param(k)
-				for _, at := range e.paramPass[p.key] {
-					if at == pi {
-						vals[p.key], _ = effectValue(p, v) // checked above
+	}
+	if err := b.particles(); err != nil {
+		return nil, err
+	}
+	if err := b.stars(); err != nil {
+		return nil, err
+	}
+	scene := map[string]any{
+		"camera":  map[string]any{"center": "0.00000 0.00000 -1.00000", "eye": "0.00000 0.00000 0.00000", "up": "0.00000 1.00000 0.00000"},
+		"general": b.general(),
+		"objects": b.objects,
+		"version": 1,
+	}
+	if err := writeJSON(filepath.Join(dir, "scene.json"), scene); err != nil {
+		return nil, err
+	}
+	if err := stampScene(dir); err != nil {
+		return nil, err
+	}
+	if _, err := WriteThumbnail(dir, b.bgPic, 0.5, 0.5, spec.Pixelated); err != nil {
+		return nil, err
+	}
+	if err := writeSceneProject(dir, spec, b.props); err != nil {
+		return nil, err
+	}
+	return b.res, nil
+}
+
+// sceneBuilder collects the objects and settings of one scene build.
+type sceneBuilder struct {
+	dir   string
+	cat   *SceneCatalog
+	spec  SceneSpec
+	W, H  int
+	res   *SceneResult
+	pl    placer
+	ids   int
+	order int
+
+	objects []map[string]any
+	props   map[string]any // the settings panel's switches
+
+	effectCount, seen map[string]int // to number effects used more than once
+
+	bgPlace *placed      // where the background landed
+	bgPic   *image.NRGBA // and the picture stored for it
+}
+
+func (b *sceneBuilder) next() int { b.ids++; return b.ids }
+
+// toggle adds a switch to the settings and returns the binding that shows
+// an object or effect while it is on. Switches go through a script:
+// Wallpaper Engine applies a plain user binding of visible only when the
+// wallpaper loads, so ticking it in the settings panel did nothing until a
+// restart. Scripts run every frame.
+func (b *sceneBuilder) toggle(key, label string, on bool) map[string]any {
+	b.props[key] = map[string]any{"order": b.order, "text": label, "type": "bool", "value": on}
+	b.res.Toggles = append(b.res.Toggles, PropertySummary{Name: key, Type: "bool", Text: label, Order: b.order})
+	b.order++
+	return switchBinding(key)
+}
+
+// effect writes an effect's mask and flow map at the size of the object it
+// goes on and returns the effect for a given switch.
+func (b *sceneBuilder) effect(u SceneEffectUse, id string, w, h int) (func(vis map[string]any) map[string]any, error) {
+	dir, cat := b.dir, b.cat
+	e := cat.Effects[u.Effect]
+	var maskName, flowName string
+	if u.Area != nil {
+		m := polygonMask(u.Area, w, h, u.Feather)
+		maskName = "masks/" + id
+		mt, err := EncodeTexWith(m, TexOptions{Lossless: true})
+		if err != nil {
+			return nil, err
+		}
+		if err := writeOwned(dir, "materials/"+maskName+".tex", mt); err != nil {
+			return nil, err
+		}
+	}
+	if len(u.Flows) > 0 {
+		fm := flowMap(u.Flows, w, h)
+		flowName = "masks/" + id + "_flow"
+		ft, err := EncodeTexWith(fm, TexOptions{Lossless: true})
+		if err != nil {
+			return nil, err
+		}
+		if err := writeOwned(dir, "materials/"+flowName+".tex", ft); err != nil {
+			return nil, err
+		}
+	}
+	// Wallpaper Engine reads an effect's material and shaders from the
+	// project, as the editor copies them there
+	if err := copyEffect(dir, e); err != nil {
+		return nil, err
+	}
+	effectID := b.next()
+	passes := make([]any, e.Passes)
+	for pi := range passes {
+		vals := map[string]any{}
+		for k, v := range u.Values {
+			p := e.param(k)
+			for _, at := range e.paramPass[p.key] {
+				if at == pi {
+					vals[p.key], _ = effectValue(p, v) // checked above
+				}
+			}
+		}
+		pass := map[string]any{"id": b.next(), "constantshadervalues": vals}
+		if len(u.Options) > 0 {
+			pass["combos"] = u.Options
+		}
+		if pi == 0 && (maskName != "" || flowName != "") {
+			tx := make([]any, max(e.MaskSlot, e.FlowSlot)+1)
+			if maskName != "" {
+				tx[e.MaskSlot] = maskName
+			}
+			if flowName != "" {
+				tx[e.FlowSlot] = flowName
+			}
+			pass["textures"] = tx
+		}
+		passes[pi] = pass
+	}
+	return func(vis map[string]any) map[string]any {
+		return map[string]any{"file": e.file, "id": effectID, "name": "", "passes": passes, "visible": vis}
+	}, nil
+}
+
+// layer adds one picture layer, its effects and the patches that carry
+// effects limited to an area.
+func (b *sceneBuilder) layer(li int, l SceneLayer) error {
+	W, H, pl, spec, dir, cat := b.W, b.H, b.pl, b.spec, b.dir, b.cat
+	pic := toNRGBA(l.Image)
+	pw, ph := pic.Rect.Dx(), pic.Rect.Dy()
+	var scale float64
+	if l.Width > 0 {
+		scale = l.Width * float64(W) / float64(pw)
+	} else {
+		scale = pl.cover(pw, ph)
+	}
+	// store the picture at the size it is shown: effects run at the
+	// texture's resolution, so a 4K picture on a 1080p canvas costs four
+	// times the work for nothing. Pixel art keeps its texels.
+	if spec.Pixelated {
+		if k := PixelSize(pic); k > 1 {
+			pic = unscale(pic, k)
+			scale *= float64(k)
+			pw, ph = pic.Rect.Dx(), pic.Rect.Dy()
+		}
+	} else if scale < 0.98 {
+		tw, th := max(1, int(math.Round(float64(pw)*scale))), max(1, int(math.Round(float64(ph)*scale)))
+		pic = resize(pic, tw, th, false)
+		scale *= float64(pw) / float64(tw)
+		pw, ph = tw, th
+	}
+	// pixel art stays lossless: JPEG put colors between the palette's
+	if err := writePicture(dir, l.Name, pic, TexOptions{Mips: !spec.Pixelated, Point: spec.Pixelated, Lossless: spec.Pixelated}); err != nil {
+		return fmt.Errorf("layer %q: %v", l.Name, err)
+	}
+
+	cx, cy := 0.5, 0.5
+	if l.Width > 0 {
+		cx, cy = l.X, l.Y
+	}
+	where := pl.place(cx*float64(W), cy*float64(H))
+	if li == 0 {
+		where.w, where.h, where.texel = float64(pw)*scale, float64(ph)*scale, scale
+		b.bgPlace, b.bgPic = &where, pic
+	}
+	sx := scale
+	if l.Flip {
+		sx = -scale
+	}
+	obj := map[string]any{
+		"id": b.next(), "name": l.Name, "image": "models/" + l.Name + ".json",
+		"origin": where.origin(), "size": vec2(float64(pw), float64(ph)),
+		"scale": vec(sx, scale, 1), "angles": "0.00000 0.00000 0.00000", "visible": true,
+		"parallaxDepth": vec2(l.Depth, l.Depth),
+	}
+	if l.Alpha > 0 && l.Alpha < 1 {
+		obj["alpha"] = l.Alpha
+	}
+	if l.Motion != "" && l.Motion != "none" {
+		snap := 0.0
+		if spec.Pixelated {
+			snap = scale // move whole texels so pixel art stays on its grid
+		}
+		addMotion(obj, l, where, float64(pw)*scale, float64(ph)*scale, W, H, snap, pl)
+	} else {
+		pl.follow(obj, where, l.Depth, l.Width == 0, true, pixelSnap(spec.Pixelated, scale))
+	}
+
+	// An effect runs over the whole texture of the object it is on,
+	// whatever its mask covers: on a slow GPU each one over a 1080p
+	// layer cost about 10 ms a frame. Effects that stay inside their
+	// area therefore get a patch of their own: the area's part of the
+	// picture, placed exactly over it, so they cost only that part.
+	var effects []any
+	var patches []patch
+	for ei, u := range l.Effects {
+		e := cat.Effects[u.Effect]
+		label := e.Title
+		if len(spec.Layers) > 1 {
+			label += " (" + l.Name + ")"
+		}
+		if b.effectCount[u.Effect] > 1 {
+			b.seen[u.Effect]++
+			label += fmt.Sprintf(" %d", b.seen[u.Effect])
+		}
+		key := fmt.Sprintf("%s%s_%s", scenePropPrefix, strings.ReplaceAll(l.Name, "-", ""), u.Effect)
+		if _, dup := b.props[key]; dup {
+			key = fmt.Sprintf("%s%d", key, ei+1)
+		}
+		id := fmt.Sprintf("%s_%s_%d", l.Name, u.Effect, ei+1)
+		vis := b.toggle(key, label, true)
+		if tiles, ok := patchTiles(u, l, spec.Pixelated, pw, ph); ok {
+			for ti, t := range tiles {
+				pi := -1
+				for k := range patches {
+					if patches[k].box == t.box {
+						pi = k
 					}
 				}
-			}
-			pass := map[string]any{"id": next(), "constantshadervalues": vals}
-			if len(u.Options) > 0 {
-				pass["combos"] = u.Options
-			}
-			if pi == 0 && (maskName != "" || flowName != "") {
-				tx := make([]any, max(e.MaskSlot, e.FlowSlot)+1)
-				if maskName != "" {
-					tx[e.MaskSlot] = maskName
+				if pi < 0 {
+					patches = append(patches, patch{tile: t})
+					pi = len(patches) - 1
 				}
-				if flowName != "" {
-					tx[e.FlowSlot] = flowName
+				// tiles of one area share its switch
+				tid := id
+				if len(tiles) > 1 {
+					tid = fmt.Sprintf("%s_%d", id, ti+1)
 				}
-				pass["textures"] = tx
+				patches[pi].uses = append(patches[pi].uses, patchUse{u: u, id: tid, vis: vis})
 			}
-			passes[pi] = pass
+			continue
 		}
-		return func(vis map[string]any) map[string]any {
-			return map[string]any{"file": e.file, "id": effectID, "name": "", "passes": passes, "visible": vis}
-		}, nil
+		fx, err := b.effect(u, id, pw, ph)
+		if err != nil {
+			return err
+		}
+		effects = append(effects, fx(vis))
 	}
-	pl := newPlacer(W, H, spec.Parallax, scenePropPrefix+"parallax")
-	if pl.on {
-		toggle(pl.key, "Mouse parallax", false) // the placer's scripts read it
+	if len(effects) > 0 {
+		obj["effects"] = effects
 	}
-	var bgPlace *placed
-	var bgPic *image.NRGBA
+	b.objects = append(b.objects, obj)
+	b.res.Layers = append(b.res.Layers, l.Name)
+	return b.patchObjects(l, pic, patches, where, scale, obj["alpha"])
+}
 
-	for li, l := range spec.Layers {
-		pic := toNRGBA(l.Image)
-		pw, ph := pic.Rect.Dx(), pic.Rect.Dy()
-		var scale float64
-		if l.Width > 0 {
-			scale = l.Width * float64(W) / float64(pw)
-		} else {
-			scale = pl.cover(pw, ph)
+// patchObjects adds the patches of one layer: each a piece of its picture
+// placed exactly over the layer, carrying the effects that stay inside it.
+func (b *sceneBuilder) patchObjects(l SceneLayer, pic *image.NRGBA, patches []patch, where placed, scale float64, alpha any) error {
+	pl, spec, dir, cat := b.pl, b.spec, b.dir, b.cat
+	pw, ph := pic.Rect.Dx(), pic.Rect.Dy()
+	sx := scale
+	if l.Flip {
+		sx = -scale
+	}
+	for k, pt := range patches {
+		box := pt.box
+		name := fmt.Sprintf("%s-patch%d", l.Name, k+1)
+		sub := cropPatch(pic, pt.tile, pt.areas())
+		if err := writePicture(dir, name, sub, TexOptions{Lossless: true, Point: spec.Pixelated}); err != nil {
+			return err
 		}
-		// store the picture at the size it is shown: effects run at the
-		// texture's resolution, so a 4K picture on a 1080p canvas costs four
-		// times the work for nothing. Pixel art keeps its texels.
-		if spec.Pixelated {
-			if k := PixelSize(pic); k > 1 {
-				pic = unscale(pic, k)
-				scale *= float64(k)
-				pw, ph = pic.Rect.Dx(), pic.Rect.Dy()
-			}
-		} else if scale < 0.98 {
-			tw, th := max(1, int(math.Round(float64(pw)*scale))), max(1, int(math.Round(float64(ph)*scale)))
-			pic = resize(pic, tw, th, false)
-			scale *= float64(pw) / float64(tw)
-			pw, ph = tw, th
-		}
-		// pixel art stays lossless: JPEG put colors between the palette's
-		if err := writePicture(dir, l.Name, pic, TexOptions{Mips: !spec.Pixelated, Point: spec.Pixelated, Lossless: spec.Pixelated}); err != nil {
-			return nil, fmt.Errorf("layer %q: %v", l.Name, err)
-		}
-
-		cx, cy := 0.5, 0.5
-		if l.Width > 0 {
-			cx, cy = l.X, l.Y
-		}
-		where := pl.place(cx*float64(W), cy*float64(H))
-		if li == 0 {
-			where.w, where.h, where.texel = float64(pw)*scale, float64(ph)*scale, scale
-			bgPlace, bgPic = &where, pic
-		}
-		sx := scale
+		// the patch's center on the canvas, with the layer's placement
+		dx := (float64(box.Min.X+box.Max.X)/2 - float64(pw)/2) * scale
+		dy := (float64(box.Min.Y+box.Max.Y)/2 - float64(ph)/2) * scale
 		if l.Flip {
-			sx = -scale
+			dx = -dx
 		}
-		obj := map[string]any{
-			"id": next(), "name": l.Name, "image": "models/" + l.Name + ".json",
-			"origin": where.origin(), "size": vec2(float64(pw), float64(ph)),
+		at := pl.place(where.x+dx, where.y+dy)
+		po := map[string]any{
+			"id": b.next(), "name": name, "image": "models/" + name + ".json",
+			"origin": at.origin(), "size": vec2(float64(box.Dx()), float64(box.Dy())),
 			"scale": vec(sx, scale, 1), "angles": "0.00000 0.00000 0.00000", "visible": true,
 			"parallaxDepth": vec2(l.Depth, l.Depth),
 		}
-		if l.Alpha > 0 && l.Alpha < 1 {
-			obj["alpha"] = l.Alpha
+		if alpha != nil {
+			po["alpha"] = alpha
 		}
-		if l.Motion != "" && l.Motion != "none" {
-			snap := 0.0
-			if spec.Pixelated {
-				snap = scale // move whole texels so pixel art stays on its grid
-			}
-			addMotion(obj, l, where, float64(pw)*scale, float64(ph)*scale, W, H, snap, pl)
-		} else {
-			pl.follow(obj, where, l.Depth, l.Width == 0, true, pixelSnap(spec.Pixelated, scale))
-		}
-
-		// An effect runs over the whole texture of the object it is on,
-		// whatever its mask covers: on a slow GPU each one over a 1080p
-		// layer cost about 10 ms a frame. Effects that stay inside their
-		// area therefore get a patch of their own: the area's part of the
-		// picture, placed exactly over it, so they cost only that part.
-		var effects []any
-		var patches []patch
-		for ei, u := range l.Effects {
-			e := cat.Effects[u.Effect]
-			label := e.Title
-			if len(spec.Layers) > 1 {
-				label += " (" + l.Name + ")"
-			}
-			if effectCount[u.Effect] > 1 {
-				seen[u.Effect]++
-				label += fmt.Sprintf(" %d", seen[u.Effect])
-			}
-			key := fmt.Sprintf("%s%s_%s", scenePropPrefix, strings.ReplaceAll(l.Name, "-", ""), u.Effect)
-			if _, dup := props[key]; dup {
-				key = fmt.Sprintf("%s%d", key, ei+1)
-			}
-			id := fmt.Sprintf("%s_%s_%d", l.Name, u.Effect, ei+1)
-			vis := toggle(key, label, true)
-			if tiles, ok := patchTiles(u, l, spec.Pixelated, pw, ph); ok {
-				for ti, t := range tiles {
-					pi := -1
-					for k := range patches {
-						if patches[k].box == t.box {
-							pi = k
-						}
-					}
-					if pi < 0 {
-						patches = append(patches, patch{tile: t})
-						pi = len(patches) - 1
-					}
-					// tiles of one area share its switch
-					tid := id
-					if len(tiles) > 1 {
-						tid = fmt.Sprintf("%s_%d", id, ti+1)
-					}
-					patches[pi].uses = append(patches[pi].uses, patchUse{u: u, id: tid, vis: vis})
-				}
-				continue
-			}
-			fx, err := buildEffect(u, id, pw, ph)
+		pl.follow(po, at, l.Depth, l.Width == 0, true, pixelSnap(spec.Pixelated, scale))
+		var pe []any
+		for _, pu := range pt.uses {
+			k := float64(pw) / float64(box.Dx())
+			fx, err := b.effect(pu.u.within(box, pw, ph).scaled(cat.Effects[pu.u.Effect], k), pu.id, box.Dx(), box.Dy())
 			if err != nil {
-				return nil, err
+				return err
 			}
-			effects = append(effects, fx(vis))
+			pe = append(pe, fx(pu.vis))
 		}
-		if len(effects) > 0 {
-			obj["effects"] = effects
-		}
-		objects = append(objects, obj)
-		res.Layers = append(res.Layers, l.Name)
-		for k, pt := range patches {
-			b := pt.box
-			name := fmt.Sprintf("%s-patch%d", l.Name, k+1)
-			sub := cropPatch(pic, pt.tile, pt.areas())
-			if err := writePicture(dir, name, sub, TexOptions{Lossless: true, Point: spec.Pixelated}); err != nil {
-				return nil, err
-			}
-			// the patch's center on the canvas, with the layer's placement
-			dx := (float64(b.Min.X+b.Max.X)/2 - float64(pw)/2) * scale
-			dy := (float64(b.Min.Y+b.Max.Y)/2 - float64(ph)/2) * scale
-			if l.Flip {
-				dx = -dx
-			}
-			at := pl.place(where.x+dx, where.y+dy)
-			po := map[string]any{
-				"id": next(), "name": name, "image": "models/" + name + ".json",
-				"origin": at.origin(), "size": vec2(float64(b.Dx()), float64(b.Dy())),
-				"scale": vec(sx, scale, 1), "angles": "0.00000 0.00000 0.00000", "visible": true,
-				"parallaxDepth": vec2(l.Depth, l.Depth),
-			}
-			if a, ok := obj["alpha"]; ok {
-				po["alpha"] = a
-			}
-			pl.follow(po, at, l.Depth, l.Width == 0, true, pixelSnap(spec.Pixelated, scale))
-			var pe []any
-			for _, pu := range pt.uses {
-				k := float64(pw) / float64(b.Dx())
-				fx, err := buildEffect(pu.u.within(b, pw, ph).scaled(cat.Effects[pu.u.Effect], k), pu.id, b.Dx(), b.Dy())
-				if err != nil {
-					return nil, err
-				}
-				pe = append(pe, fx(pu.vis))
-			}
-			po["effects"] = pe
-			objects = append(objects, po)
-		}
+		po["effects"] = pe
+		b.objects = append(b.objects, po)
 	}
+	return nil
+}
 
+// particles adds Wallpaper Engine's particle presets with their overrides.
+func (b *sceneBuilder) particles() error {
+	W, H, pl, spec, dir, cat := b.W, b.H, b.pl, b.spec, b.dir, b.cat
 	partCount := map[string]int{}
 	for _, p := range spec.Particles {
 		g := cat.Particles[p.Preset]
@@ -709,17 +780,17 @@ func buildScene(dir string, cat *SceneCatalog, spec SceneSpec) (*SceneResult, er
 		for _, dep := range v.deps {
 			src, err := SafeJoin(g.dir, dep)
 			if err != nil || !fileExists(src) {
-				return nil, fmt.Errorf("particles %s: preset file %s is missing from the install", p.Preset, dep)
+				return fmt.Errorf("particles %s: preset file %s is missing from the install", p.Preset, dep)
 			}
 			dst, err := SafeJoin(dir, dep)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-				return nil, err
+				return err
 			}
 			if err := copyFile(src, dst); err != nil {
-				return nil, err
+				return err
 			}
 		}
 		partCount[p.Preset]++
@@ -737,15 +808,15 @@ func buildScene(dir string, cat *SceneCatalog, spec SceneSpec) (*SceneResult, er
 		for k, raw := range v.objects {
 			var obj map[string]any
 			if err := json.Unmarshal(raw, &obj); err != nil {
-				return nil, fmt.Errorf("particles %s: preset object: %v", p.Preset, err)
+				return fmt.Errorf("particles %s: preset object: %v", p.Preset, err)
 			}
-			obj["id"] = next()
+			obj["id"] = b.next()
 			obj["origin"] = where.origin()
 			obj["scale"] = vec(sc, sc, 1)
 			obj["parallaxDepth"] = vec2(p.Depth, p.Depth)
 			pl.follow(obj, where, p.Depth, false, false, 0)
 			if k == 0 {
-				vis = toggle(key, v.Name, true)
+				vis = b.toggle(key, v.Name, true)
 			}
 			obj["visible"] = vis
 			over := map[string]any{}
@@ -759,36 +830,47 @@ func buildScene(dir string, cat *SceneCatalog, spec SceneSpec) (*SceneResult, er
 				over["colorn"] = fmt.Sprintf("%.5f %.5f %.5f", r, g, b)
 			}
 			if len(over) > 0 {
-				over["id"] = next()
+				over["id"] = b.next()
 				obj["instanceoverride"] = over
 			}
-			objects = append(objects, obj)
+			b.objects = append(b.objects, obj)
 		}
 	}
+	return nil
+}
 
+// stars adds the star fields, placed over the background.
+func (b *sceneBuilder) stars() error {
+	W, H, pl, spec, dir := b.W, b.H, b.pl, b.spec, b.dir
 	for i, st := range spec.Stars {
-		if bgPlace == nil {
-			return nil, errors.New("stars need a background picture")
+		if b.bgPlace == nil {
+			return errors.New("stars need a background picture")
 		}
 		texel := 0.0
 		if spec.Pixelated {
-			texel = bgPlace.texel
+			texel = b.bgPlace.texel
 		}
-		obj, err := starField(dir, i, st, *bgPlace, spec.Layers[0].Depth, H, texel)
+		obj, err := starField(dir, i, st, *b.bgPlace, spec.Layers[0].Depth, H, texel)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		pl.follow(obj, pl.place(float64(W)/2, float64(H)/2), spec.Layers[0].Depth, true, false, 0)
-		obj["id"] = next()
+		obj["id"] = b.next()
 		key := fmt.Sprintf("%sstars%d", scenePropPrefix, i+1)
 		label := "Twinkling stars"
 		if len(spec.Stars) > 1 {
 			label = fmt.Sprintf("Twinkling stars %d", i+1)
 		}
-		obj["visible"] = toggle(key, label, true)
-		objects = append(objects, obj)
+		obj["visible"] = b.toggle(key, label, true)
+		b.objects = append(b.objects, obj)
 	}
+	return nil
+}
 
+// general is scene.json's general section: the canvas, clear color, bloom.
+// Wallpaper Engine's camera parallax stays off: scripts move the layers.
+func (b *sceneBuilder) general() map[string]any {
+	W, H, spec := b.W, b.H, b.spec
 	clear := [3]float64{0, 0, 0}
 	if spec.Clear != "" {
 		clear[0], clear[1], clear[2] = hexRGB(spec.Clear)
@@ -811,26 +893,7 @@ func buildScene(dir string, cat *SceneCatalog, spec SceneSpec) (*SceneResult, er
 			general["bloomthreshold"] = spec.Bloom.Threshold
 		}
 	}
-	scene := map[string]any{
-		"camera":  map[string]any{"center": "0.00000 0.00000 -1.00000", "eye": "0.00000 0.00000 0.00000", "up": "0.00000 1.00000 0.00000"},
-		"general": general,
-		"objects": objects,
-		"version": 1,
-	}
-
-	if err := writeJSON(filepath.Join(dir, "scene.json"), scene); err != nil {
-		return nil, err
-	}
-	if err := stampScene(dir); err != nil {
-		return nil, err
-	}
-	if _, err := WriteThumbnail(dir, bgPic, 0.5, 0.5, spec.Pixelated); err != nil {
-		return nil, err
-	}
-	if err := writeSceneProject(dir, spec, props); err != nil {
-		return nil, err
-	}
-	return res, nil
+	return general
 }
 
 // writeSceneProject writes project.json, keeping fields and properties

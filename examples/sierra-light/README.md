@@ -27,3 +27,7 @@ One `animate_image` call; the arguments are in [`example.json`](example.json) un
 Checked with a motion map: two frames half a second apart, subtracted. Only the sky, the mist, the waterfalls, the lake, the trees and the grass light up.
 
 Cost at 1920x1080 in Edge on integrated graphics: 0.4 ms of CPU per frame; the effects themselves run on the GPU in three passes.
+
+## As a scene
+
+The `scene` section builds the painting with `create_scene_wallpaper`, in Wallpaper Engine's own format: `cloudmotion` on the sky, `waterflow` along the three falls and the drifting mist (each area with its own direction), `waterwaves` on the lake, `foliagesway` on the trees and on the grass below the deer, plus the `lightshafts` presets for sun shafts and dust. The values are gentle on purpose (`foliagesway` and the water effects square their strength), and every effect runs on a patch of the picture around its area, so six effects cost about what two cost on the whole picture. `godrays` and `bloom` looked good but halved the frame rate on integrated graphics, so the sun shafts are particles. About 13 fps on an Intel UHD at 1080p, in the range of popular Workshop scenes on the same machine.

@@ -25,5 +25,41 @@
       {"type": "visualizer", "y": 0.95, "width": 0.4, "height": 0.08, "count": 40, "color": "#ffd9a8", "amount": 0.6},
       {"type": "vignette", "amount": 0.35, "left": 0.15}
     ]
+  },
+  "scene": {
+    "image": "source.jpg",
+    "effects": [
+      {
+        "effect": "waterripple",
+        "area": [[[0.0, 0.62], [0.22, 0.5], [0.45, 0.5], [0.45, 0.76], [0, 0.76]], [[0.56, 0.5], [0.79, 0.5], [0.86, 0.6], [0.94, 0.7], [0.94, 0.76], [0.56, 0.76]], [[0, 0.76], [1, 0.76], [1, 1], [0, 1]]],
+        "feather": 0.02,
+        "values": {
+          "ripplestrength": 0.04,
+          "scale": 3,
+          "animationspeed": 0.12
+        }
+      }
+    ],
+    "particles": [
+      {
+        "preset": "rain",
+        "variant": "Rain perspective",
+        "count": 0.6
+      },
+      {
+        "preset": "rain",
+        "variant": "Rain splashes",
+        "y": 0.9,
+        "count": 0.7
+      }
+    ],
+    "bloom": {
+      "strength": 1.2,
+      "threshold": 0.75
+    },
+    "parallax": {
+
+    },
+    "depth": 0.08
   }
 }

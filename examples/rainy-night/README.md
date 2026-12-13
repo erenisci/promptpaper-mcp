@@ -21,3 +21,7 @@ One `animate_image` call; the arguments are in [`example.json`](example.json) un
 - A soft `vignette` finishes it.
 
 Rain on glass and music visualizers are among the most common features of popular Workshop wallpapers in the Relaxing, Landscape and Music tags.
+
+## As a scene
+
+The `scene` section builds the photograph with `create_scene_wallpaper`: `waterripple` on the wet road only (traced around the walking man and the signs, so they stay still), Wallpaper Engine's perspective rain and splashes on the ground, and its bloom on the lights. About 18 fps on an Intel UHD at 1080p.

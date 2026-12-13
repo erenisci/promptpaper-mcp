@@ -29,3 +29,7 @@ One `animate_image` call; the arguments are in [`example.json`](example.json) un
 - A `clock` with `font: "pixel"` sits in the sky at the top left, drawn on the art's own pixel grid with a one-pixel shadow.
 
 Cost at 1920x1080: under 1 ms of CPU per frame at 30 fps.
+
+## As a scene
+
+The `scene` section builds the same art with `create_scene_wallpaper`, in Wallpaper Engine's own format, so it opens in the editor. The picture is stored on its own grid (one texel per art pixel) and drawn without smoothing, lossless. `foliagesway` moves the pines and `waterwaves` the lake, each on a patch cut around its area; the two clouds are layers that drift by themselves in whole-pixel steps; a star field of our own (3x3 pixel stars) twinkles in the sky and Wallpaper Engine's fireflies drift by the trees. Mouse parallax is a switch in the settings, off at first. It runs at Wallpaper Engine's 20 fps limit on integrated graphics.
