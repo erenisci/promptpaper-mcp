@@ -2,6 +2,8 @@
 
 A study of the most popular Wallpaper Engine Workshop wallpapers, made to give Promptpaper's design rules and automatic checks real numbers instead of taste. December 2026.
 
+Subjects, styles and features per tag are in [categories.md](categories.md).
+
 ## Method
 
 - **Sample.** 18 Workshop tags: Abstract, Animal, Anime, Cartoon, CGI, Cyberpunk, Fantasy, Game, Landscape, Medieval, Music, Nature, Pixel art, Relaxing, Retro, Sci-Fi, Technology and Vehicle. Each tag contributed its 200 most subscribed wallpapers and its 100 trending ones of the past year. Only wallpapers rated for everyone were included. That gives 5,400 entries, 5,253 of them unique.

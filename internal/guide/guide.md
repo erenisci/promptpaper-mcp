@@ -36,13 +36,7 @@ Text in a wallpaper is rare. Add it only if the user asks (a quote, a clock, a n
 
 People decide in a few seconds whether a wallpaper is alive, fits its category and was made with care. These are the most common reasons a wallpaper gets rejected.
 
-**Fit the category.** A Workshop tag promises a subject, and a wallpaper that misses it feels wrong however good it looks.
-- Girls and Guys: an attractive character is the subject, styled and confident, usually anime or illustration style, original (never a real person), never explicit. A painting of a milkmaid or a man from behind in a landscape is not what people browse these tags for.
-- Sports: modern action (a surfer on a wave, a match under floodlights), not old paintings of boats.
-- Vehicle: cars and motorbikes first. Fantasy: dragons, castles, magic, other worlds; a real town in winter is not fantasy.
-- Cyberpunk: neon that glows and flickers, wet streets that reflect it, haze and signs; rain alone on a city photo is not enough.
-- Anime: Japanese summer cues (a tall mountain on the horizon, power lines, torii, cumulus skies, cherry trees), drawn with depth.
-- Landscape is nature; a city street belongs under Cyberpunk, Relaxing or another tag. Memes must be funny to most people: light jokes about everyday life and work, never dark humor.
+**Fit the category.** A Workshop tag promises a subject, and a wallpaper that misses it feels wrong however good it looks. See the category playbook below.
 
 **Choose pictures with care.**
 - No identifiable real people: faces turned away or too small to recognize, or use an illustration.
@@ -64,6 +58,44 @@ People decide in a few seconds whether a wallpaper is alive, fits its category a
 - Invented places stay invented: map names that sound like real towns make viewers ask whether it is real.
 
 **Finish.** Draw at the screen's full resolution with smooth edges (canvas sized by `devicePixelRatio`, antialiasing on). Nothing appears or vanishes in one frame: fade in and out over a second or more.
+
+## Category playbook
+
+What the 200 most popular wallpapers of each Workshop tag show, and how to make an original one. Many popular wallpapers use characters from films, series and games, real people or brands; never copy those. Instead, build an original subject that creates the same mood. The `Tags` of `update_project` should name the tag the wallpaper really fits.
+
+Across tags:
+- One strong subject that fills a third of the frame, usually on one side, with calm space on the other.
+- One or two committed hues, not a rainbow.
+- Night, dusk, rain, fog and glow are the common moods.
+- A lone figure seen from behind gives scale and mood without a face.
+- Clocks, the date or a wide-spaced weekday are welcome in many tags, and so is music reactivity.
+
+| Tag | What viewers expect | What moves | Original route |
+| --- | --- | --- | --- |
+| Abstract | One glowing form on black (orb, ring, eclipse), spectrums, flowing gradients, topographic lines, ink | Slow flow, beat pulses | Generative code, one palette, audio reactive |
+| Animal | Cats above all, watching a sunset or city; cute flat-cartoon animals | Blinks, tail, ears, breathing | One animal in a calm place with idle loops |
+| Anime | Close anime portraits; vast summer skies with power lines, torii, a tall mountain; lofi rooms; night cities | Hair and cloth in wind, petals, clouds, stars | A layered sky scene, or an original illustration with hair and sky moving |
+| Cartoon | Round, lovable creatures in cozy rituals (a pond, a picnic, a campfire) | Bobbing, blinking, steam, fireflies | Invent one character and give it a daily ritual |
+| CGI | Rendered black holes, astronauts, samurai in fog, cars, isometric neon rooms | Camera drift, particles, fluid | three.js with lighting, fog, bloom and a slow camera |
+| Cyberpunk | Dense night skylines from a balcony, sign-packed alleys, masked figures with glowing visors | Neon flicker, rain catching neon, mirrored wet ground, traffic, glitch | Every light glows and some flicker; rain on a city photo is not enough |
+| Fantasy | A great glowing tree at sunset, floating islands, portals, dragons, castles on cliffs | Petals, glowing motes, embers, fog, light rays, swirling portals | Invented places with something impossible; a real town is not fantasy |
+| Game | Hooded warriors in ruins, a figure facing fire, voxel or pixel worlds, menus | Embers, fog, idle characters, UI blinks | An invented game world that follows game logic, or a title screen for a game that does not exist |
+| Girls | Painted beautiful women (semi-realistic or anime): close portraits, open-back gowns seen from behind, swordswomen, snow queens; glamorous, never explicit | Hair and dress in wind, blinking, snow, petals, glowing particles, light sweeps | Animate an illustration the user owns or may use; in code, a backlit silhouette with long simulated hair and a flowing dress. Never photos of real women or old paintings |
+| Guys | Ink-wash swordsmen, anime men with glowing eyes, dark armored knights, a man in a long coat | Coat and hair in wind, ink splashes, rain, crackling energy | A strong, styled male figure ready for action with weather around him |
+| Landscape | Painted skies and seas, a peak reflected in a lake, lone trees, seas of clouds, the Milky Way over water | Clouds, water shimmer, plants, stars, falling stars, light rays | Nature only; move clouds, water and plants together, keep rocks still |
+| Medieval | Battle-worn knights, a samurai on a cliff under a full moon, wanderers, candlelit desks, castles at dusk | Embers, ash, snow, fog, cloaks, banners, candles | A figure, a weapon and weather; castles stand on their ground |
+| MMD | Toon-shaded 3D characters dancing on lit stages (almost all video) | The dance, hair, skirts, lights on the beat | A procedural stage; vary dancers, outfits and genders, each with its own timing |
+| Memes | Animals vibing to music, absurd things on a classic desktop, fake "everything is fine" system screens | A short loop on a beat | Light everyday humor about computers, work and pets; never dark |
+| Music | Ring and bar visualizers, now-playing widgets, characters with headphones, turntables | Everything reacts to audio | Real audio reactivity that idles well in silence |
+| Nature | Misty forests, rivers, curling waves, shores from above, blossom close-ups, flat-vector mountains | Water first, then fog, leaves, fire, birds | Animated water and forest photos, or layered vector scenes with depth |
+| Pixel art | Dusk skylines in pink and purple, lofi rooms, isometric dioramas, rainy streets, cozy shops | Rain, neon, passing trains, fireflies, idle characters | Work on the art's own grid; clean slopes and outlines |
+| Relaxing | Lofi rooms with a rainy window, lit cottages in snow, Japanese rooms in autumn, sleeping pets, big calm clocks | Rain on glass, steam, curtains, snow, fire, slow clouds, ambient sound | A cozy place with one window to the weather; nothing fast |
+| Retro | Striped sun over a neon grid, palms, sports cars into the sunset, magenta skylines, CRTs, vaporwave | Scrolling grid and road, sliding sun stripes, VHS noise | Perfect perspective in code; original car shapes |
+| Sci-Fi | Astronauts in neon nebulae, black holes with glowing disks, ringed planets, Earth from orbit | Nebula drift, swirling disks, stars, slow rotation | Physically right space (rings behind planets) with a small figure for scale |
+| Sports | F1-style cars, drift smoke, a hoop in a park, surfers on big waves, a numbered jersey, stadium lights | Tire smoke, rain under floodlights, ball and net, spray, crowd flashes | Invented teams and athletes at a decisive moment, seen from behind or as silhouettes; modern photos, never old paintings |
+| Technology | Clocks above all, system monitors, solar systems, terminals, HUD rings, RGB setups | Ticking seconds, rotating HUDs, streaming data | Useful widgets made beautiful; web wallpapers fit well |
+| Television | Poster moments: a backlit antihero, a mask with glowing eyes, one iconic prop, the weekday in huge letters | Rain, smoke, flicker, particles in a beam | An original show's poster, or a TV showing a channel that does not exist; names must not sound real |
+| Vehicle | Sports cars from the rear three-quarter with glowing taillights, wet night streets, neon garages, motorbikes | Rain, reflections, lights, exhaust and drift smoke | A generic sports car without badges at night in rain; a train is not what this tag means |
 
 ## Generative techniques
 
