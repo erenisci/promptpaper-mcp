@@ -22,3 +22,7 @@ One `animate_image` call; the arguments are in [`example.json`](example.json) un
 - Light `snow`, a slow `drift` and a `vignette` finish it.
 
 Cost at 1920x1080: under 1 ms of CPU per frame at 30 fps.
+
+## As a scene
+
+The `scene` section builds the photograph with `create_scene_wallpaper`: `waterwaves` on the harbour (on patches around it, so the reflections tremble and the houses stay still), a slow `cloudmotion` on the sky, twinkling stars, Wallpaper Engine's flat snow and its bloom on the lights.

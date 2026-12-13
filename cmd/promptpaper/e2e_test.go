@@ -640,11 +640,19 @@ func (e *e2e) testScene(t *testing.T) {
 	// the waterfall's effect runs on its own patch, not the whole picture
 	for _, f := range []string{"scene.json", "materials/background.tex", "materials/background-patch1.tex", "materials/cloud.tex",
 		"particles/promptpaper/stars1.json", "materials/promptpaper/star.tex", "effects/waterflow/effect.json",
-		"effects/waterwaves/effect.json", "shaders/effects/waterwaves.frag", "preview.jpg",
-		"sources/background.jpg", "sources/cloud.png"} {
+		"effects/waterwaves/effect.json", "shaders/effects/waterwaves.frag", "preview.jpg"} {
 		if _, err := os.Stat(filepath.Join(out.Path, filepath.FromSlash(f))); err != nil {
 			t.Errorf("missing %s", f)
 		}
+	}
+	// the pictures it was built from are kept for rebuilds
+	for _, name := range []string{"background", "cloud"} {
+		if _, ok, err := we.LoadSource(out.Path, name); !ok || err != nil {
+			t.Errorf("no kept picture for %s: %v", name, err)
+		}
+	}
+	if out.Warning != "" {
+		t.Errorf("scene warning: %s", out.Warning)
 	}
 	co := e.capture(captureIn{Project: out.Project, WaitMS: 4000, Motion: true}, "scene.png")
 	e.logf("  scene: contrast %.1f, moving %.3f, visible %.3f", co.Contrast, deref(co.Moving), deref(co.Visible))

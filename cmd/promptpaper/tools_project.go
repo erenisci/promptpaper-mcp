@@ -376,6 +376,8 @@ func captureWallpaper(ctx context.Context, req *mcp.CallToolRequest, in captureI
 		Title:   we.PreviewTitle,
 		Timeout: timeout,
 		Delay:   time.Duration(orDefault(in.WaitMS, 2500)) * time.Millisecond,
+		// a blank frame is often a late start, not a broken wallpaper
+		UntilDrawn: 10 * time.Second,
 		// The user did not ask to see this window: keep it out of the way and close it.
 		Offscreen: true,
 		Close:     true,

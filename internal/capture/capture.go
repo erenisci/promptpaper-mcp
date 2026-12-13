@@ -24,6 +24,12 @@ type Options struct {
 	Title   string        // exact window title to look for
 	Timeout time.Duration // how long to wait for the window to appear
 	Delay   time.Duration // extra wait after it appears, so the page can render
+	// UntilDrawn keeps looking, for at most this long after Delay, while the
+	// frame is still blank; once it draws, Delay (at most 3 s) passes again
+	// before the capture. A scene preview opened right after another one
+	// closed sometimes starts drawing seconds late (seen up to a quarter of
+	// back-to-back captures; none with a pause in between).
+	UntilDrawn time.Duration
 
 	// Offscreen moves the window outside the visible desktop as soon as it
 	// appears, so it does not cover the user's work while rendering.

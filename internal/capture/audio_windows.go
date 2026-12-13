@@ -65,6 +65,13 @@ const (
 )
 
 // comCall calls method slot of the COM object obj and returns its HRESULT.
+// Callers pass out-parameters as uintptr(unsafe.Pointer(&v)). Without
+// uintptrescapes such a v may stay on the goroutine's stack, which can move
+// before the call (the append below may grow it): COM then writes to the old
+// address and v stays nil. The directive moves v to the heap, which does not
+// move, as LazyProc.Call does for its arguments.
+//
+//go:uintptrescapes
 func comCall(obj unsafe.Pointer, slot int, args ...uintptr) uintptr {
 	vtbl := *(**[32]uintptr)(obj)
 	r, _, _ := syscall.SyscallN(vtbl[slot], append([]uintptr{uintptr(obj)}, args...)...)

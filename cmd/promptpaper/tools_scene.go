@@ -112,6 +112,7 @@ type sceneOut struct {
 	Layers     []string             `json:"layers"`
 	Properties []we.PropertySummary `json:"properties" jsonschema:"switches the user gets in Wallpaper Engine: one per effect and particle system"`
 	Rebuilt    bool                 `json:"rebuilt,omitempty"`
+	Warning    string               `json:"warning,omitempty"`
 	Next       string               `json:"next"`
 }
 
@@ -325,12 +326,13 @@ func createScene(ctx context.Context, in sceneIn) (*mcp.CallToolResult, sceneOut
 				return nil, err
 			}
 			defer cleanup()
-			// pixel art is never resampled: that would blur it off its grid
-			side := media.ShrinkSide
+			// pixel art is never resampled: that would blur it off its grid.
+			// A photo is kept whole, large enough for its crop to stay sharp.
+			side, limit := media.ShrinkSide, 2*media.ShrinkSide
 			if pixel {
-				side = math.MaxInt32
+				side, limit = math.MaxInt32, math.MaxInt32
 			}
-			img, err := media.Load(path, nil, side)
+			img, err := media.LoadWhole(path, crop, side, limit)
 			if err != nil {
 				return nil, err
 			}
@@ -395,8 +397,11 @@ func createScene(ctx context.Context, in sceneIn) (*mcp.CallToolResult, sceneOut
 	if err != nil {
 		return nil, out, err
 	}
+	// the scene is built: failing here would only make the caller build it
+	// again as a second project
 	if err := we.SaveSources(dir, sources); err != nil {
-		return nil, out, fmt.Errorf("keeping the pictures for later rebuilds: %w", err)
+		out.Warning = "The scene is built, but keeping its pictures for later rebuilds failed (" + err.Error() +
+			"): a rebuild that leaves a picture out uses its texture, which is scaled to the screen, so give the pictures again."
 	}
 	out.Project, out.Path = baseName(dir), dir
 	out.Canvas = fmt.Sprintf("%dx%d", res.Width, res.Height)

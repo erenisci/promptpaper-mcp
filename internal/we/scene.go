@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"image"
 	"image/jpeg"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -900,9 +901,15 @@ func (b *sceneBuilder) general() map[string]any {
 // that the scene build does not own (a Workshop id, a scheme color).
 func writeSceneProject(dir string, spec SceneSpec, toggles map[string]any) error {
 	path := filepath.Join(dir, "project.json")
+	// a project.json that cannot be read is an error, not a fresh start: it
+	// may hold a Workshop id, and the failed build puts the scene back
 	doc := map[string]json.RawMessage{}
 	if data, err := os.ReadFile(path); err == nil {
-		json.Unmarshal(stripBOM(data), &doc)
+		if err := decodeStrict(stripBOM(data), &doc); err != nil {
+			return fmt.Errorf("project.json: %w", err)
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	set := func(k string, v any) { doc[k] = mustJSON(v) }
 	set("type", "scene")
@@ -927,11 +934,15 @@ func writeSceneProject(dir string, spec SceneSpec, toggles map[string]any) error
 
 	general := map[string]json.RawMessage{}
 	if raw, ok := doc["general"]; ok {
-		json.Unmarshal(raw, &general)
+		if err := decodeStrict(raw, &general); err != nil {
+			return fmt.Errorf("project.json general: %w", err)
+		}
 	}
 	props := map[string]json.RawMessage{}
 	if raw, ok := general["properties"]; ok {
-		json.Unmarshal(raw, &props)
+		if err := decodeStrict(raw, &props); err != nil {
+			return fmt.Errorf("project.json general.properties: %w", err)
+		}
 	}
 	for k := range props {
 		if strings.HasPrefix(k, scenePropPrefix) {

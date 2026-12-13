@@ -50,6 +50,8 @@ const (
 	smXVirtualScreen     = 76
 	wmClose              = 0x0010
 	offscreenMargin      = 200
+	drawnPoll            = 500 * time.Millisecond
+	maxSettle            = 3 * time.Second
 	closeTimeout         = 3 * time.Second
 	pollInterval         = 50 * time.Millisecond
 	defaultWindowTimeout = 10 * time.Second
@@ -109,6 +111,22 @@ func Window(ctx context.Context, opts Options) (*image.RGBA, *image.RGBA, error)
 		return nil, nil, err
 	}
 	first, err := printWindow(hwnd)
+	late := false
+	for waited := time.Duration(0); err == nil && waited < opts.UntilDrawn && Contrast(first) < BlankThreshold; waited += drawnPoll {
+		if err := waitMuting(ctx, drawnPoll, mute); err != nil {
+			return nil, nil, err
+		}
+		first, err = printWindow(hwnd)
+		late = true
+	}
+	if late && err == nil && Contrast(first) >= BlankThreshold {
+		// it has only just started drawing: effects still fade in, which a
+		// motion map would read as motion
+		if err := waitMuting(ctx, min(opts.Delay, maxSettle), mute); err != nil {
+			return nil, nil, err
+		}
+		first, err = printWindow(hwnd)
+	}
 	if err != nil || opts.Again <= 0 {
 		return first, nil, err
 	}

@@ -21,3 +21,7 @@ One `animate_image` call; the arguments are in [`example.json`](example.json) un
 - A slow `drift` and a `vignette` finish it.
 
 Cost at 1920x1080: under 1 ms of CPU per frame at 30 fps.
+
+## As a scene
+
+The `scene` section builds the photograph with `create_scene_wallpaper`, in Wallpaper Engine's own format: `waterflow` down the two falls and along the stream (the same traced areas as above, each with its own direction), `waterwaves` on the pool, a slow `cloudmotion` on the sky and a field of twinkling stars over it. Wallpaper Engine has no aurora effect; the cloud motion keeps the lights drifting very slowly.

@@ -261,3 +261,21 @@ func Load(path string, crop []float64, maxSide int) (image.Image, error) {
 	}
 	return scaled(src, crop, maxSide), nil
 }
+
+// LoadWhole decodes a whole picture, crop not applied, scaled down just
+// enough that the part inside crop is at most maxSide on its longest side
+// and the whole picture at most limit. A crop applied later then keeps its
+// detail, and can still be changed.
+func LoadWhole(path string, crop []float64, maxSide, limit int) (image.Image, error) {
+	src, err := decodeLimited(path)
+	if err != nil {
+		return nil, err
+	}
+	b := src.Bounds()
+	cw, ch := CroppedSize(b.Dx(), b.Dy(), crop)
+	side := min(float64(maxSide)*float64(max(b.Dx(), b.Dy()))/max(cw, ch, 1), float64(limit))
+	if float64(max(b.Dx(), b.Dy())) <= side {
+		return src, nil
+	}
+	return scaled(src, nil, int(side)), nil
+}

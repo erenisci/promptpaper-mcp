@@ -311,3 +311,26 @@ func TestShrink(t *testing.T) {
 		t.Error("a small picture must be left alone")
 	}
 }
+
+func TestLoadWhole(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "wide.png")
+	writePNG(t, path, 1000, 500)
+	for _, c := range []struct {
+		crop         []float64
+		maxSide, lim int
+		want         int
+	}{
+		{nil, 400, 800, 400},                           // no crop: as Load
+		{[]float64{0.25, 0, 0.75, 1}, 400, 2000, 800},  // the crop's 500 px shrink to 400 of 800
+		{[]float64{0.45, 0, 0.55, 0.1}, 400, 600, 600}, // a tiny crop stops at the limit
+		{[]float64{0, 0, 0.5, 1}, 800, 2000, 1000},     // never enlarged
+	} {
+		img, err := LoadWhole(path, c.crop, c.maxSide, c.lim)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w := img.Bounds().Dx(); w != c.want {
+			t.Errorf("crop %v: width %d, want %d", c.crop, w, c.want)
+		}
+	}
+}

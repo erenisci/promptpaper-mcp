@@ -702,26 +702,41 @@ func TestSceneSources(t *testing.T) {
 		t.Fatal(err)
 	}
 	// a photo as JPEG, a cut-out as PNG, each with its crop
-	for _, f := range []string{"background.jpg", "cloud.png", "sources.json"} {
-		if _, err := os.Stat(filepath.Join(dir, "sources", f)); err != nil {
-			t.Fatalf("missing sources/%s", f)
+	index := readSourceIndex(dir)
+	if !strings.HasSuffix(index["background"].File, ".jpg") || !strings.HasSuffix(index["cloud"].File, ".png") {
+		t.Fatalf("index %+v", index)
+	}
+	for _, e := range index {
+		if _, err := os.Stat(filepath.Join(dir, "sources", e.File)); err != nil {
+			t.Fatalf("missing sources/%s", e.File)
 		}
 	}
 	bg, ok, err := LoadSource(dir, "background")
 	if err != nil || !ok || !bg.Kept || bg.Image.Bounds().Dx() != 300 || len(bg.Crop) != 4 || bg.Crop[1] != 0.1 {
 		t.Fatalf("background %+v %v %v", bg, ok, err)
 	}
-	info, _ := os.Stat(filepath.Join(dir, "sources", "background.jpg"))
+	bgFile := filepath.Join(dir, "sources", index["background"].File)
+	info, _ := os.Stat(bgFile)
 	// a kept source is not written again, and a layer that is gone loses its file
 	if err := SaveSources(dir, map[string]Source{"background": bg}); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := os.Stat(filepath.Join(dir, "sources", "background.jpg"))
-	if !again.ModTime().Equal(info.ModTime()) {
+	again, _ := os.Stat(bgFile)
+	if again == nil || !again.ModTime().Equal(info.ModTime()) {
 		t.Error("the kept picture was encoded again")
 	}
-	if _, err := os.Stat(filepath.Join(dir, "sources", "cloud.png")); err == nil {
+	if _, err := os.Stat(filepath.Join(dir, "sources", index["cloud"].File)); err == nil {
 		t.Error("the removed layer's picture is still there")
+	}
+	// a new picture gets a new file; the old one goes once the index names the new
+	if err := SaveSources(dir, map[string]Source{"background": {Image: solid(300, 200, color.NRGBA{9, 9, 9, 255})}}); err != nil {
+		t.Fatal(err)
+	}
+	if f := readSourceIndex(dir)["background"].File; f == index["background"].File {
+		t.Error("a new picture should get a new file name")
+	}
+	if _, err := os.Stat(bgFile); err == nil {
+		t.Error("the replaced picture is still there")
 	}
 	if _, ok, _ := LoadSource(dir, "cloud"); ok {
 		t.Error("a removed layer has no source")
@@ -774,5 +789,53 @@ func BenchmarkBoxBlur(b *testing.B) {
 	v := make([]float64, 1920*1080)
 	for i := 0; i < b.N; i++ {
 		boxBlur(v, 1920, 1080, 12)
+	}
+}
+
+func TestCorruptProjectFailsRebuild(t *testing.T) {
+	cat, err := LoadSceneCatalog(fakeInstall(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := SceneSpec{Title: "Kept", Layers: []SceneLayer{{Image: solid(200, 100, color.NRGBA{40, 60, 80, 255})}}}
+	dir, _, err := CreateScene(t.TempDir(), cat, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scene, _ := os.ReadFile(filepath.Join(dir, "scene.json"))
+	bad := []byte(`{"title": "Kept", "workshopid": "123`)
+	os.WriteFile(filepath.Join(dir, "project.json"), bad, 0o644)
+	if _, err := BuildScene(dir, cat, spec); err == nil || !strings.Contains(err.Error(), "project.json") {
+		t.Fatalf("a corrupt project.json should fail the build, got %v", err)
+	}
+	if now, _ := os.ReadFile(filepath.Join(dir, "project.json")); !bytes.Equal(now, bad) {
+		t.Fatal("project.json was rewritten")
+	}
+	if now, _ := os.ReadFile(filepath.Join(dir, "scene.json")); !bytes.Equal(now, scene) {
+		t.Fatal("the scene was not put back")
+	}
+}
+
+func TestFailedSaveForgetsSources(t *testing.T) {
+	dir := t.TempDir()
+	if err := SaveSources(dir, map[string]Source{"background": {Image: solid(30, 20, color.NRGBA{1, 2, 3, 255})}}); err != nil {
+		t.Fatal(err)
+	}
+	// saving the same picture again leaves its file as it is
+	file := filepath.Join(dir, "sources", readSourceIndex(dir)["background"].File)
+	before, _ := os.Stat(file)
+	if err := SaveSources(dir, map[string]Source{"background": {Image: solid(30, 20, color.NRGBA{1, 2, 3, 255})}}); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := os.Stat(file); after == nil || !after.ModTime().Equal(before.ModTime()) {
+		t.Error("the same picture was written again")
+	}
+	// an empty picture cannot be encoded: the old index must not survive
+	// and name the previous build's pictures
+	if err := SaveSources(dir, map[string]Source{"background": {Image: solid(0, 0, color.NRGBA{}), Lossless: true}}); err == nil {
+		t.Fatal("an empty picture should fail")
+	}
+	if _, ok, _ := LoadSource(dir, "background"); ok {
+		t.Error("a failed save left the previous picture as the kept one")
 	}
 }

@@ -106,6 +106,8 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Scripted parallax checked in Wallpaper Engine's preview: off, the picture covers the canvas exactly; on, it grows and follows the cursor with no edge showing even with the cursor clamped to a corner. Screenshots of a monitor only show the wallpaper while nothing covers it; use `capture_wallpaper` (its own window) to check a wallpaper.
 - Scenes keep the pictures they were built from in `sources/` (photos as JPEG q95 up to 3840 px, pixel art and cut-outs as PNG, with their crop): rebuilds start from them, so a kept picture is never encoded twice and a new crop applies. A `.promptpaper-scene` stamp (SHA-256 of `scene.json`) lets a rebuild refuse scenes edited in the editor.
 - Go 1.27.4's standard library had four govulncheck findings (`net/http`, `encoding/json`), fixed in 1.27.5; `go.mod` pins `toolchain go1.27.5`, which CI and the release build follow.
+- A scene preview opened right after another one closed sometimes stays black for several seconds (up to a quarter of back-to-back captures, none with a 3 s pause, none when waiting 15 s; on screen or off, focus given back or not). `capture.Options.UntilDrawn` keeps looking while the frame is blank; `capture_wallpaper` allows 10 s.
+- `comCall` (COM over raw vtables) crashed with a nil interface: out-parameters passed as `uintptr(unsafe.Pointer(&v))` to our own Go function can stay on a stack that moves before the call. `//go:uintptrescapes` on `comCall` moves them to the heap, as `LazyProc.Call` does.
 
 ## Testing
 

@@ -2,6 +2,7 @@ package we
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -70,8 +71,20 @@ func LoadSource(dir, name string) (src Source, ok bool, err error) {
 }
 
 // SaveSources stores the sources of a finished build by layer name and
-// removes those of layers that are gone.
+// removes those of layers that are gone. New pictures are named after their
+// content, so no file the index names is ever rewritten, and the index is
+// replaced in one rename. If saving fails the index is removed: it would
+// name the pictures of the previous build, and a rebuild without them falls
+// back to the textures of this one.
 func SaveSources(dir string, sources map[string]Source) error {
+	err := saveSources(dir, sources)
+	if err != nil {
+		os.Remove(filepath.Join(dir, sourcesDir, "sources.json"))
+	}
+	return err
+}
+
+func saveSources(dir string, sources map[string]Source) error {
 	root := filepath.Join(dir, sourcesDir)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return err
@@ -81,20 +94,24 @@ func SaveSources(dir string, sources map[string]Source) error {
 		file := s.file
 		if !s.Kept || file == "" {
 			var buf bytes.Buffer
+			ext := ".jpg"
 			if s.Lossless || !opaque(s.Image) {
-				file = name + ".png"
+				ext = ".png"
 				err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, s.Image)
 				if err != nil {
 					return err
 				}
-			} else {
-				file = name + ".jpg"
-				if err := jpeg.Encode(&buf, s.Image, &jpeg.Options{Quality: 95}); err != nil {
+			} else if err := jpeg.Encode(&buf, s.Image, &jpeg.Options{Quality: 95}); err != nil {
+				return err
+			}
+			sum := sha256.Sum256(buf.Bytes())
+			file = fmt.Sprintf("%s-%x%s", name, sum[:4], ext)
+			// the same name is the same picture: leave the file alone
+			if path := filepath.Join(root, file); !fileExists(path) {
+				if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+					os.Remove(path)
 					return err
 				}
-			}
-			if err := os.WriteFile(filepath.Join(root, file), buf.Bytes(), 0o644); err != nil {
-				return err
 			}
 		}
 		index[name] = sourceEntry{File: file, Crop: s.Crop}
@@ -103,7 +120,12 @@ func SaveSources(dir string, sources map[string]Source) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(root, "sources.json"), data, 0o644); err != nil {
+	tmp := filepath.Join(root, ".sources.json.new")
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, filepath.Join(root, "sources.json")); err != nil {
+		os.Remove(tmp)
 		return err
 	}
 	used := map[string]bool{"sources.json": true}
