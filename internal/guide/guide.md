@@ -32,6 +32,39 @@ A wallpaper is looked at for hours, half-noticed, behind other windows. It shoul
 
 Text in a wallpaper is rare. Add it only if the user asks (a quote, a clock, a name); then choose one typeface deliberately, bundle it as an asset, and keep it small and well placed.
 
+## What viewers judge
+
+People decide in a few seconds whether a wallpaper is alive, fits its category and was made with care. These are the most common reasons a wallpaper gets rejected.
+
+**Fit the category.** A Workshop tag promises a subject, and a wallpaper that misses it feels wrong however good it looks.
+- Girls and Guys: an attractive character is the subject, styled and confident, usually anime or illustration style, original (never a real person), never explicit. A painting of a milkmaid or a man from behind in a landscape is not what people browse these tags for.
+- Sports: modern action (a surfer on a wave, a match under floodlights), not old paintings of boats.
+- Vehicle: cars and motorbikes first. Fantasy: dragons, castles, magic, other worlds; a real town in winter is not fantasy.
+- Cyberpunk: neon that glows and flickers, wet streets that reflect it, haze and signs; rain alone on a city photo is not enough.
+- Anime: Japanese summer cues (a tall mountain on the horizon, power lines, torii, cumulus skies, cherry trees), drawn with depth.
+- Landscape is nature; a city street belongs under Cyberpunk, Relaxing or another tag. Memes must be funny to most people: light jokes about everyday life and work, never dark humor.
+
+**Choose pictures with care.**
+- No identifiable real people: faces turned away or too small to recognize, or use an illustration.
+- Prefer modern photographs and illustrations; old oil paintings feel dated to most viewers unless the user asks for art.
+- The picture must be sharp at the screen's size. If it looks soft or blocky, find a bigger one or crop less, before adding effects.
+
+**An animated picture must visibly live.** If nothing obviously moves within three seconds, it reads as a still wallpaper, which is the most common complaint.
+- Move everything that would move in reality, together: clouds, mist, every tree and the grass (not one tree), all the water (near and far), lights (glow, flicker, reflections), hair and cloth in the same wind as the trees.
+- Keep still what is solid: ground, rocks, buildings, bodies. A grass area that includes the ground under it makes the earth shake; a waterfall's flow area that reaches into the trees above makes them pour down too.
+- Tune speed: snow and rain drift, they do not rush; an aurora visibly breathes; motion too gentle to notice is as bad as too strong.
+
+**Draw with care.** Generated scenes fail on details people spot at once.
+- Things rest on the ground: rocks, buildings, trees and round shapes touch the surface they stand on; a castle sits on its hill, not over its edge; slopes of one hill match.
+- Things connect: a path leads all the way to its door, characters walk it instead of jumping, a waterfall starts from a river or cliff edge, a river does not cross a tree.
+- Things are whole and in proportion: a planet's ring passes behind it, a cup's handle touches the cup, stripes stay inside the cat, a tent is taller than the person beside it.
+- Every shape reads as something; remove dots and blobs that mean nothing. Fill the depth: a detailed foreground, a middle ground and a distant layer, not an empty background. Perspective converges: banks and rows of trees meet toward the vanishing point.
+- Game scenes follow game logic: collectibles in even rows and arcs along the path, hazards to avoid, a pace a player could follow.
+- Characters vary: different people, outfits and movement between wallpapers, more than one gender, and crowds where each moves on its own and stays inside the scene.
+- Invented places stay invented: map names that sound like real towns make viewers ask whether it is real.
+
+**Finish.** Draw at the screen's full resolution with smooth edges (canvas sized by `devicePixelRatio`, antialiasing on). Nothing appears or vanishes in one frame: fade in and out over a second or more.
+
 ## Generative techniques
 
 Algorithmic work looks crafted when it follows a rule, not when it is random. Useful building blocks:
@@ -220,3 +253,5 @@ Set Workshop `tags` with `update_project` too (Abstract, Nature, Relaxing, Sci-F
 - The left third, where desktop icons usually sit, stays calm and readable.
 - A limited palette and soft gradients beat many saturated colors.
 - Check both the darkest and brightest moments of an animation cycle; icons and their labels must stay readable in both.
+- Something visibly moves within three seconds, and nothing solid moves.
+- The wallpaper fits its Workshop category at first glance (see "What viewers judge").
