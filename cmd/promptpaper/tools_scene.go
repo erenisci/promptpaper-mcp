@@ -91,8 +91,8 @@ type sceneIn struct {
 	Project     string                 `json:"project,omitempty" jsonschema:"name of a scene made by create_scene_wallpaper to rebuild in place with this call's settings; pictures you omit stay as they are"`
 	Title       string                 `json:"title,omitempty" jsonschema:"short human readable title; required for a new scene"`
 	Description string                 `json:"description,omitempty"`
-	Image       string                 `json:"image,omitempty" jsonschema:"the background picture: absolute path or http(s) URL; it sets the canvas size (at most 3840 on its longest side). When rebuilding, omit it to keep the current one"`
-	Crop        []float64              `json:"crop,omitempty" jsonschema:"[left, top, right, bottom] part of the background picture to use, as fractions"`
+	Image       string                 `json:"image,omitempty" jsonschema:"the background picture: absolute path or http(s) URL; the scene keeps it, so a rebuild starts from it again. When rebuilding, omit it to keep the current one"`
+	Crop        []float64              `json:"crop,omitempty" jsonschema:"[left, top, right, bottom] part of the background picture to use, as fractions. When rebuilding, omit it to keep the current crop; [0, 0, 1, 1] removes it"`
 	Depth       float64                `json:"depth,omitempty" jsonschema:"parallax depth of the background, usually 0.1 to 0.3"`
 	Effects     []sceneEffectIn        `json:"effects,omitempty" jsonschema:"built-in effects on the background picture; areas are fractions of it"`
 	Layers      []sceneLayerIn         `json:"layers,omitempty" jsonschema:"pictures over the background, back to front"`
@@ -286,31 +286,59 @@ func createScene(ctx context.Context, in sceneIn) (*mcp.CallToolResult, sceneOut
 	}
 
 	// pictures: from the call, or kept from the previous build
+	// the pictures as given, kept in the project for the next rebuild
+	sources := map[string]we.Source{}
 	picture := func(src, name string, crop []float64) (image.Image, error) {
+		// a crop not given keeps a kept picture's; [0, 0, 1, 1] removes it
+		given := len(crop) == 4
+		if given && crop[0] == 0 && crop[1] == 0 && crop[2] == 1 && crop[3] == 1 {
+			crop = nil
+		}
+		var s we.Source
 		if src == "" {
 			if dir == "" {
 				return nil, errors.New("give a picture (image)")
 			}
-			data, err := os.ReadFile(filepath.Join(dir, "materials", name+".tex"))
-			if err != nil {
-				return nil, fmt.Errorf("no picture given and the scene has no layer %q to keep", name)
-			}
-			return we.DecodeTex(data)
-		}
-		path, _, cleanup, err := resolveSource(ctx, src)
-		if err != nil {
-			return nil, err
-		}
-		defer cleanup()
-		if pixel {
-			// pixel art is never resampled: that would blur it off its grid
-			img, err := media.Load(path, nil, math.MaxInt32)
+			kept, ok, err := we.LoadSource(dir, name)
 			if err != nil {
 				return nil, err
 			}
-			return pixelCrop(img, crop), nil
+			if !ok {
+				// built before sources were kept: the texture is all there is
+				data, err := os.ReadFile(filepath.Join(dir, "materials", name+".tex"))
+				if err != nil {
+					return nil, fmt.Errorf("no picture given and the scene has no layer %q to keep", name)
+				}
+				img, err := we.DecodeTex(data)
+				if err != nil {
+					return nil, err
+				}
+				kept = we.Source{Image: img, Lossless: true}
+			}
+			s = kept
+			if !given {
+				crop = s.Crop
+			}
+		} else {
+			path, _, cleanup, err := resolveSource(ctx, src)
+			if err != nil {
+				return nil, err
+			}
+			defer cleanup()
+			// pixel art is never resampled: that would blur it off its grid
+			side := media.ShrinkSide
+			if pixel {
+				side = math.MaxInt32
+			}
+			img, err := media.Load(path, nil, side)
+			if err != nil {
+				return nil, err
+			}
+			s = we.Source{Image: img, Lossless: pixel}
 		}
-		return media.Load(path, crop, media.ShrinkSide)
+		s.Crop = crop
+		sources[name] = s
+		return cropTo(s.Image, crop, pixel), nil
 	}
 
 	bg, err := picture(in.Image, "background", in.Crop)
@@ -366,6 +394,9 @@ func createScene(ctx context.Context, in sceneIn) (*mcp.CallToolResult, sceneOut
 	}
 	if err != nil {
 		return nil, out, err
+	}
+	if err := we.SaveSources(dir, sources); err != nil {
+		return nil, out, fmt.Errorf("keeping the pictures for later rebuilds: %w", err)
 	}
 	out.Project, out.Path = baseName(dir), dir
 	out.Canvas = fmt.Sprintf("%dx%d", res.Width, res.Height)
@@ -438,14 +469,18 @@ func heading(deg float64) string {
 	return names[i]
 }
 
-// pixelCrop cuts crop ([left, top, right, bottom] fractions, nil for all)
-// from pixel art on whole art pixels, so the grid stays where it was.
-func pixelCrop(img image.Image, crop []float64) image.Image {
+// cropTo cuts crop ([left, top, right, bottom] fractions, nil for all)
+// from a picture on whole pixels; pixel art on whole art pixels, so its
+// grid stays where it was.
+func cropTo(img image.Image, crop []float64, pixel bool) image.Image {
 	if len(crop) != 4 {
 		return img
 	}
 	b := img.Bounds()
-	k := we.PixelSize(img)
+	k := 1
+	if pixel {
+		k = we.PixelSize(img)
+	}
 	at := func(f float64, n int) int { return int(math.Round(f*float64(n)/float64(k))) * k }
 	r := image.Rect(b.Min.X+at(crop[0], b.Dx()), b.Min.Y+at(crop[1], b.Dy()), b.Min.X+at(crop[2], b.Dx()), b.Min.Y+at(crop[3], b.Dy())).Intersect(b)
 	if r.Empty() {

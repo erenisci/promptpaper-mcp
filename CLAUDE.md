@@ -101,6 +101,12 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Pixel art in scenes: stored on its own grid (pixel size detected like `fx.js` does), drawn with the texture's point flag and kept lossless; JPEG had put 455 off-palette colours on screen. Wallpaper Engine's `particle/halo` sprite is mostly glow, so small stars use a sprite of our own.
 - Library thumbnails: 54 web projects had none. Existing ones were rendered in headless Edge (no window on the user's screen); `animate_image` now writes one from the picture until a capture replaces it.
 
+## Verified on this machine (2026-12-13)
+
+- Scripted parallax checked in Wallpaper Engine's preview: off, the picture covers the canvas exactly; on, it grows and follows the cursor with no edge showing even with the cursor clamped to a corner. Screenshots of a monitor only show the wallpaper while nothing covers it; use `capture_wallpaper` (its own window) to check a wallpaper.
+- Scenes keep the pictures they were built from in `sources/` (photos as JPEG q95 up to 3840 px, pixel art and cut-outs as PNG, with their crop): rebuilds start from them, so a kept picture is never encoded twice and a new crop applies. A `.promptpaper-scene` stamp (SHA-256 of `scene.json`) lets a rebuild refuse scenes edited in the editor.
+- Go 1.27.4's standard library had four govulncheck findings (`net/http`, `encoding/json`), fixed in 1.27.5; `go.mod` pins `toolchain go1.27.5`, which CI and the release build follow.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).

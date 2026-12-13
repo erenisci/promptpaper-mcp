@@ -1035,23 +1035,34 @@ func spanCover(row []float64, x0, x1, weight float64) {
 }
 
 func boxBlur(v []float64, w, h, r int) {
+	n := float64(2*r + 1)
 	tmp := make([]float64, len(v))
-	blur1 := func(get func(int) float64, set func(int, float64), n int) {
+	for y := 0; y < h; y++ {
+		row, out := v[y*w:(y+1)*w], tmp[y*w:(y+1)*w]
 		sum := 0.0
 		for i := -r; i <= r; i++ {
-			sum += get(clampInt(i, 0, n-1))
+			sum += row[clampInt(i, 0, w-1)]
 		}
-		for i := 0; i < n; i++ {
-			set(i, sum/float64(2*r+1))
-			sum += get(clampInt(i+r+1, 0, n-1)) - get(clampInt(i-r, 0, n-1))
+		for x := range out {
+			out[x] = sum / n
+			sum += row[clampInt(x+r+1, 0, w-1)] - row[clampInt(x-r, 0, w-1)]
+		}
+	}
+	// down the columns with one row of running sums, reading rows in order
+	sums := make([]float64, w)
+	for i := -r; i <= r; i++ {
+		src := tmp[clampInt(i, 0, h-1)*w:]
+		for x := range sums {
+			sums[x] += src[x]
 		}
 	}
 	for y := 0; y < h; y++ {
-		row := y * w
-		blur1(func(i int) float64 { return v[row+i] }, func(i int, x float64) { tmp[row+i] = x }, w)
-	}
-	for x := 0; x < w; x++ {
-		blur1(func(i int) float64 { return tmp[i*w+x] }, func(i int, val float64) { v[i*w+x] = val }, h)
+		dst := v[y*w : (y+1)*w]
+		add, sub := tmp[clampInt(y+r+1, 0, h-1)*w:], tmp[clampInt(y-r, 0, h-1)*w:]
+		for x := range dst {
+			dst[x] = sums[x] / n
+			sums[x] += add[x] - sub[x]
+		}
 	}
 }
 

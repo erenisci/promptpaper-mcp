@@ -640,7 +640,8 @@ func (e *e2e) testScene(t *testing.T) {
 	// the waterfall's effect runs on its own patch, not the whole picture
 	for _, f := range []string{"scene.json", "materials/background.tex", "materials/background-patch1.tex", "materials/cloud.tex",
 		"particles/promptpaper/stars1.json", "materials/promptpaper/star.tex", "effects/waterflow/effect.json",
-		"effects/waterwaves/effect.json", "shaders/effects/waterwaves.frag", "preview.jpg"} {
+		"effects/waterwaves/effect.json", "shaders/effects/waterwaves.frag", "preview.jpg",
+		"sources/background.jpg", "sources/cloud.png"} {
 		if _, err := os.Stat(filepath.Join(out.Path, filepath.FromSlash(f))); err != nil {
 			t.Errorf("missing %s", f)
 		}

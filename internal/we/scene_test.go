@@ -690,3 +690,89 @@ func TestUnfinishedBuildRecovered(t *testing.T) {
 		t.Fatalf("scene.json = %q, want the last whole build", data)
 	}
 }
+
+func TestSceneSources(t *testing.T) {
+	dir := t.TempDir()
+	photo := solid(300, 200, color.NRGBA{120, 80, 40, 255})
+	cutout := solid(50, 50, color.NRGBA{255, 255, 255, 0})
+	if err := SaveSources(dir, map[string]Source{
+		"background": {Image: photo, Crop: []float64{0, 0.1, 1, 0.9}},
+		"cloud":      {Image: cutout},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// a photo as JPEG, a cut-out as PNG, each with its crop
+	for _, f := range []string{"background.jpg", "cloud.png", "sources.json"} {
+		if _, err := os.Stat(filepath.Join(dir, "sources", f)); err != nil {
+			t.Fatalf("missing sources/%s", f)
+		}
+	}
+	bg, ok, err := LoadSource(dir, "background")
+	if err != nil || !ok || !bg.Kept || bg.Image.Bounds().Dx() != 300 || len(bg.Crop) != 4 || bg.Crop[1] != 0.1 {
+		t.Fatalf("background %+v %v %v", bg, ok, err)
+	}
+	info, _ := os.Stat(filepath.Join(dir, "sources", "background.jpg"))
+	// a kept source is not written again, and a layer that is gone loses its file
+	if err := SaveSources(dir, map[string]Source{"background": bg}); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := os.Stat(filepath.Join(dir, "sources", "background.jpg"))
+	if !again.ModTime().Equal(info.ModTime()) {
+		t.Error("the kept picture was encoded again")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sources", "cloud.png")); err == nil {
+		t.Error("the removed layer's picture is still there")
+	}
+	if _, ok, _ := LoadSource(dir, "cloud"); ok {
+		t.Error("a removed layer has no source")
+	}
+}
+
+// boxBlurRef is the plain blur boxBlur must match.
+func boxBlurRef(v []float64, w, h, r int) {
+	tmp := make([]float64, len(v))
+	at := func(i, n int) int { return min(max(i, 0), n-1) }
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			s := 0.0
+			for i := -r; i <= r; i++ {
+				s += v[y*w+at(x+i, w)]
+			}
+			tmp[y*w+x] = s / float64(2*r+1)
+		}
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			s := 0.0
+			for i := -r; i <= r; i++ {
+				s += tmp[at(y+i, h)*w+x]
+			}
+			v[y*w+x] = s / float64(2*r+1)
+		}
+	}
+}
+
+func TestBoxBlur(t *testing.T) {
+	w, h := 37, 23
+	for _, r := range []int{1, 4, 30} {
+		a, b := make([]float64, w*h), make([]float64, w*h)
+		for i := range a {
+			a[i] = float64((i*7919)%251) / 250
+			b[i] = a[i]
+		}
+		boxBlur(a, w, h, r)
+		boxBlurRef(b, w, h, r)
+		for i := range a {
+			if math.Abs(a[i]-b[i]) > 1e-9 {
+				t.Fatalf("r %d: pixel %d is %g, want %g", r, i, a[i], b[i])
+			}
+		}
+	}
+}
+
+func BenchmarkBoxBlur(b *testing.B) {
+	v := make([]float64, 1920*1080)
+	for i := 0; i < b.N; i++ {
+		boxBlur(v, 1920, 1080, 12)
+	}
+}

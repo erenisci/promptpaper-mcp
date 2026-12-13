@@ -954,6 +954,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
 
   EFFECTS.sound = function (o, E) {
     var ctx = null, out = null, tick = null, el = null, on = true, rnd = mulberry32(E.seed + 1777 + hashString(o.id || ''));
+    var unplug = 0;   // switched off, the sound leaves the graph once faded, so it costs nothing
     function volume() { return on ? Math.pow(clamp(o.amount, 0, 1), 1.6) : 0; }
     function start() {
       ctx = audioContext(E);
@@ -988,10 +989,14 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       setOn: function (v) {
         on = v;
         if (!out) return;
+        clearTimeout(unplug);
+        if (v) { try { out.connect(ctx.destination); } catch (e) {} }
         out.gain.setTargetAtTime(volume(), ctx.currentTime, 0.3);
+        if (!v) unplug = setTimeout(function () { if (out && !on) out.disconnect(); }, 1500);
         if (el) { if (v) el.play().catch(function () {}); else el.pause(); }
       },
       stop: function () {
+        clearTimeout(unplug);
         if (el) { el.pause(); el.removeAttribute('src'); el.load(); el = null; }
         if (out) { out.disconnect(); out = null; }
         tick = null;
@@ -1792,6 +1797,17 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     ['s', 0.0, 0.35, '#ff7a5a', 0.35], ['s', 0.6, 0.7, '#8a6ad0', 0.25], ['s', 1.2, 1.0, '#5a6ad0', 0.12],
   ];
   var BASE_DARK = { day: 0, dusk: 0.4, night: 1 };
+  // the time of day moves slowly: worked out once a second (ten times a
+  // second for a fast demo cycle) instead of every frame
+  var dayCache = { at: -1e9, key: '', state: null };
+  function dayNow(o) {
+    var now = Date.now(), key = o.sunrise + ',' + o.sunset + ',' + o.cycle;
+    if (key !== dayCache.key || now - dayCache.at >= (o.cycle > 0 ? 100 : 1000)) {
+      dayCache = { at: now, key: key, state: dayState(o, new Date(now)) };
+    }
+    return dayCache.state;
+  }
+
   function dayState(o, date) {
     var h = o.cycle > 0
       ? (date.getTime() / 60000 / o.cycle * 24) % 24
@@ -2034,7 +2050,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
       gl.uniform4f(u.uHaze, hz ? hz.amount : 0, hz ? hz.speed : 1, 0, 0);
 
       // time of day: grades the picture, and by day stars fade and lights dim
-      var dl = live(first('daylight')), day = dl ? dayState(dl, new Date(Date.now())) : null;
+      var dl = live(first('daylight')), day = dl ? dayNow(dl) : null;
       E.night = day ? day.night : 1;
       gl.uniform4f(u.uDayMul, day ? day.mul[0] : 1, day ? day.mul[1] : 1, day ? day.mul[2] : 1, day ? day.desat : 0);
       gl.uniform4f(u.uDayTint, day ? day.tint[0] : 1, day ? day.tint[1] : 1, day ? day.tint[2] : 1, day ? day.tint[3] : 0);
