@@ -156,5 +156,5 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 ## Next steps
 
 1. Update the website (`docs/`, `go run ./tools/generate -site`) for the new examples, once the owner has checked it.
-2. Scene examples (a few hand-tuned ones per Workshop tag), once the owner has seen the first scene.
+2. Owner rates the 62 category wallpapers (a local gallery: `out/gallery/index.html`); fix or drop the ones they dislike. Kirkjufell, Northern Lights, Pixel Castle, Rainy Night and Sierra Light also build as scenes (their `scene` sections, checked by the e2e examples test).
 3. GitHub Pages is live from `docs/` on `main` (https://erenisci.github.io/promptpaper-mcp/).
