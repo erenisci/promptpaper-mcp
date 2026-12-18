@@ -624,8 +624,27 @@ func (b *sceneBuilder) layer(li int, l SceneLayer) error {
 		}
 	} else if scale < 0.98 {
 		tw, th := max(1, int(math.Round(float64(pw)*scale))), max(1, int(math.Round(float64(ph)*scale)))
+		if l.Width == 0 {
+			// a covering picture is centered: with the canvas's parity its
+			// edges fall on whole pixels; otherwise every texel is sampled
+			// between two screen pixels and the whole picture looks soft
+			tw += (W - tw) & 1
+			th += (H - th) & 1
+		}
 		pic = resize(pic, tw, th, false)
-		scale *= float64(pw) / float64(tw)
+		if pic.Opaque() {
+			// area averaging softens; a light unsharp mask restores the
+			// detail a 4K photo had at screen size
+			pic = sharpen(pic, 0.35)
+		}
+		if l.Width == 0 {
+			// both sides still reach past the canvas: one texel to one
+			// screen pixel (a side bumped for parity changes the aspect
+			// by at most a pixel, so no single scale fits both exactly)
+			scale = math.Max(1, pl.cover(tw, th))
+		} else {
+			scale *= float64(pw) / float64(tw)
+		}
 		pw, ph = tw, th
 	}
 	// pixel art stays lossless: JPEG put colors between the palette's

@@ -101,7 +101,7 @@ func EncodeTexWith(img image.Image, o TexOptions) ([]byte, error) {
 		var buf bytes.Buffer
 		var err error
 		if opaque {
-			err = jpeg.Encode(&buf, cur, &jpeg.Options{Quality: 92})
+			err = jpeg.Encode(&buf, cur, &jpeg.Options{Quality: 95})
 		} else {
 			err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, cur)
 		}
@@ -302,6 +302,35 @@ func average(img *image.NRGBA) color.NRGBA {
 		return color.NRGBA{0, 0, 0, 0}
 	}
 	return color.NRGBA{uint8(r / a), uint8(g / a), uint8(b / a), uint8(a / n)}
+}
+
+// sharpen applies an unsharp mask to an opaque picture: each channel moves
+// away from its 3x3 blur (weights 1 2 1) by amount.
+func sharpen(src *image.NRGBA, amount float64) *image.NRGBA {
+	w, h := src.Rect.Dx(), src.Rect.Dy()
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	at := func(x, y, c int) float64 {
+		x, y = clampInt(x, 0, w-1), clampInt(y, 0, h-1)
+		return float64(src.Pix[y*src.Stride+x*4+c])
+	}
+	k := [3]float64{1, 2, 1}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			o := y*dst.Stride + x*4
+			for c := 0; c < 3; c++ {
+				var blur float64
+				for j := -1; j <= 1; j++ {
+					for i := -1; i <= 1; i++ {
+						blur += k[i+1] * k[j+1] * at(x+i, y+j, c)
+					}
+				}
+				v := at(x, y, c)
+				dst.Pix[o+c] = uint8(math.Round(math.Max(0, math.Min(255, v+amount*(v-blur/16)))))
+			}
+			dst.Pix[o+3] = src.Pix[y*src.Stride+x*4+3]
+		}
+	}
+	return dst
 }
 
 // resize scales a picture to w x h: area averaging (with premultiplied

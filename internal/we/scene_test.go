@@ -767,6 +767,72 @@ func boxBlurRef(v []float64, w, h, r int) {
 	}
 }
 
+// A covering picture whose shown height is odd would sit half a pixel off
+// the screen's grid and look soft; its texture gets the canvas's parity.
+func TestCoverAlignsToPixels(t *testing.T) {
+	cat, err := LoadSceneCatalog(fakeInstall(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 5604 x 4003 covers 1920 x 1080 at 1920 x 1371.4 (odd when rounded);
+	// 5001 x 2000 covers it at 2700.5 x 1080, so the wide side is bumped
+	for _, size := range [][2]int{{5604, 4003}, {5001, 2000}} {
+		spec := SceneSpec{Title: "Aligned", Width: 1920, Height: 1080,
+			Layers: []SceneLayer{{Image: solid(size[0], size[1], color.NRGBA{40, 80, 120, 255})}}}
+		dir, _, err := CreateScene(t.TempDir(), cat, spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _ := os.ReadFile(filepath.Join(dir, "materials", "background.tex"))
+		info, _, err := ReadTex(data)
+		if err != nil || (1920-info.ImgW)%2 != 0 || (1080-info.ImgH)%2 != 0 {
+			t.Fatalf("%v: background texture %+v %v: its edges must fall on whole pixels", size, info, err)
+		}
+		// shown one texel to one pixel, so it still covers the canvas
+		var scene struct {
+			Objects []struct {
+				Name  string `json:"name"`
+				Scale string `json:"scale"`
+			} `json:"objects"`
+		}
+		raw, _ := os.ReadFile(filepath.Join(dir, "scene.json"))
+		if err := json.Unmarshal(raw, &scene); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, o := range scene.Objects {
+			if o.Name == "background" {
+				found = true
+				if !strings.HasPrefix(o.Scale, "1.00000 1.00000") {
+					t.Fatalf("%v: background scale %q, want 1:1", size, o.Scale)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("%v: no background object in scene.json", size)
+		}
+	}
+}
+
+func TestSharpen(t *testing.T) {
+	// a soft step gets steeper; flat areas and alpha stay as they are
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			v := []uint8{50, 50, 50, 100, 150, 200, 200, 200}[x]
+			img.SetNRGBA(x, y, color.NRGBA{v, v, v, 255})
+		}
+	}
+	out := sharpen(img, 0.5)
+	at := func(x int) uint8 { return out.NRGBAAt(x, 1).R }
+	if at(0) != 50 || at(7) != 200 || out.NRGBAAt(3, 1).A != 255 {
+		t.Fatalf("flat parts or alpha changed: %v", out.Pix[out.Stride:out.Stride*2])
+	}
+	if at(2) >= 50 || at(5) <= 200 {
+		t.Fatalf("the step was not sharpened: %d %d", at(2), at(5))
+	}
+}
+
 func TestBoxBlur(t *testing.T) {
 	w, h := 37, 23
 	for _, r := range []int{1, 4, 30} {
