@@ -24,6 +24,7 @@ const P = {
   interval: 6,    // seconds between drops
   maxDrops: 22,
 };
+const FADE_S = 5; // seconds an old drop takes to fade away
 
 // Palettes: the water, the "clear water" rings, the inks (deep tones most
 // of the time, light ones as highlights) and a rare accent drop. Each keeps
@@ -152,7 +153,13 @@ function addDrop(instant) {
   const d = { cx, cy, R, r: 0, rings, grow: instant ? 1 : 0, fade: 1 };
   drops.push(d);
   if (instant) growTo(d, 1);
-  while (drops.length > P.maxDrops) drops.shift();
+  // Retire the oldest drops by fading them out (FADE_S seconds) rather than
+  // removing them in one frame, which the eye catches at once.
+  let alive = drops.filter((x) => !x.dying).length;
+  for (const x of drops) {
+    if (alive <= P.maxDrops) break;
+    if (!x.dying) { x.dying = true; alive--; }
+  }
 }
 
 // Grow drop d to progress g (0..1), displacing all older ink.
@@ -356,7 +363,9 @@ function draw() {
   }
   for (const d of drops) {
     if (d.grow < 1) growTo(d, min(1, d.grow + dt / 2.4));
+    if (d.dying) d.fade -= dt / FADE_S;
   }
+  drops = drops.filter((d) => d.fade > 0);
 
   updateFlow();
   advect(dt);
@@ -366,6 +375,7 @@ function draw() {
   const ctx = drawingContext;
   background(GROUND);
   for (const d of drops) {
+    ctx.globalAlpha = d.fade < 1 ? d.fade * d.fade * (3 - 2 * d.fade) : 1;
     for (const ring of d.rings) {
       // skip rings whose (slightly stale) bounding box is off screen
       const b = ring.box;
@@ -383,6 +393,7 @@ function draw() {
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
   image(veil, 0, 0);
   image(grain, 0, 0);
 }

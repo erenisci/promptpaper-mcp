@@ -105,14 +105,14 @@ function scene() {
   // left, the castle on its flat top. Drawn before the castle so the walls
   // stand on it.
   const top = 114, rock = rng(5);
-  const edgeL = ridge(0, 10, 17), edgeR = ridge(0, 12, 23); // sampled over their whole width
+  const edgeL = ridge(0, 11, 17), edgeR = ridge(0, 11, 23); // sampled over their whole width
   const cliff = (x) => {
-    if (x < 292 || x > 458) return 999;
+    if (x < 276 || x > 444) return 999;
     if (x >= 316 && x <= 404) return top + (x % 13 === 0 ? 1 : 0);
-    // the left face drops in ledges, the right one in a long rough slope
-    const t = x < 316 ? (316 - x) / 24 : (x - 404) / 54;
-    const ledges = x < 316 ? Math.floor(t * 4) / 4 * 0.35 + t * 0.65 : t;
-    return top + Math.pow(ledges, 1.35) * (horizon - top + 2) + (x < 316 ? edgeL((x - 292) * 20) : edgeR((x - 404) * 8.8)) * 0.35;
+    // both faces fall the same way, in rough ledges
+    const t = x < 316 ? (316 - x) / 40 : (x - 404) / 40;
+    const ledges = Math.floor(t * 4) / 4 * 0.35 + t * 0.65;
+    return top + Math.pow(ledges, 1.35) * (horizon - top + 2) + (x < 316 ? edgeL((x - 276) * 12) : edgeR((x - 404) * 12)) * 0.35;
   };
   // smooth value noise for the rock
   const lattice = rng(31), cells = [];
@@ -129,7 +129,7 @@ function scene() {
     return v / 0.99;
   }
   const ROCK = ['#0c0b26', '#131136', '#1b1948', '#25235c', '#34317a', '#4a4598'];
-  for (let x = 292; x <= 458; x++) {
+  for (let x = 276; x <= 444; x++) {
     const c0 = cliff(x);
     if (c0 > horizon + 2) continue;
     // faces turned to the moon (left) catch light, the rest is in shadow

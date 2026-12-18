@@ -17,9 +17,14 @@ Grouped like Wallpaper Engine's Workshop tags.
 | [sierra-light](sierra-light) | `animate_image` on a Bierstadt painting: clouds, three waterfalls, a lake around still deer, trees and grass, light rays. Also as a scene: Wallpaper Engine's own effects on traced areas, light shafts and dust |
 | [northern-lights](northern-lights) | `animate_image` on a 6K photograph: the aurora in the photo comes alive over a lit fishing village, the harbour reflections tremble, a clock in the sky. Also as a scene: harbour reflections, stars, snow and bloom |
 | [kirkjufell](kirkjufell) | `animate_image` on a 5K photograph: aurora over the mountain, two waterfalls and a stream, spray over the pool. Also as a scene: the falls and the stream flow, stars twinkle |
-| [rainy-night](rainy-night) | `animate_image` on a 7K photograph: rain on the window glass, ripples on a wet street, a music visualizer. Also as a scene: ripples on the wet street only, rain and splashes, bloom on the lights |
 | [resonance](resonance) | Audio reactive without a library: a sunset sea with islands, a boat and birds; music arrives as ripples |
 | [contours](contours) | three.js and shaders: noise terrain, map contour lines, fog, a GPU budget on integrated graphics |
+
+**Relaxing**
+
+| Example | What it shows |
+| --- | --- |
+| [rainy-night](rainy-night) | `animate_image` on a 7K photograph: rain on the window glass, ripples on a wet street, a music visualizer. Also as a scene: ripples on the wet street only, rain and splashes, bloom on the lights |
 
 **Abstract**
 
