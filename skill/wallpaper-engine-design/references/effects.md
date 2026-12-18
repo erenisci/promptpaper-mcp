@@ -29,6 +29,17 @@ A soft glow around the brightest parts (lamps, the moon, magic, neon), gently br
 - `radius`: number, default 1, 0.2 to 4
 - `threshold`: number, default 0.6, 0 to 0.95: how bright a part must be to glow
 
+## breathe
+
+A sleeping animal or resting person breathes: the area swells slowly away from the side it rests on and settles again. Trace the body, not the ground under it; up to four bodies as a list of polygons, each swelling on its own.
+
+- `amount`: number, default 1, 0 to 3
+- `anchor`: choice, default "bottom", one of bottom|top|left|right: the side the body rests on, which stays still
+- `area`: area, default [0.3,0.3,0.7,0.8]: the body; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `rate`: number, default 18, 4 to 40: breaths per minute: about 12 for a resting person, 20 to 30 for a sleeping cat or dog
+
 ## clock
 
 The time, and the date below it, over the picture: thin and calm by default, a pixel font for pixel art. The user can switch the date, seconds and the 12-hour format in Wallpaper Engine.

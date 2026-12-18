@@ -1189,6 +1189,9 @@
     'uniform float uFlowP;',
     'uniform vec4 uSway;',      // strength and speed of sway 1 and 2
     'uniform vec4 uHaze;',      // strength, speed
+    'uniform vec4 uBreath;',    // strength, breaths per minute, axis weights x and y
+    'uniform vec4 uBreathB[4];', // each body's box (empty when x1 < x0)
+    'uniform vec2 uBreathC[4];', // the point each body swells away from
     'uniform vec4 uStars;',     // density, size in px, twinkle, strength
     'uniform vec3 uStarC;',
     'uniform vec4 uShoot;',     // per minute, on, length
@@ -1228,6 +1231,20 @@
     '  if (hw > 0.001) { float s = t * uHaze.y;',
     '    d += hw * 0.003 * vec2(noise(p * vec2(50.0, 30.0) + vec2(0.0, s * 2.0)) - 0.5, noise(p * vec2(30.0, 60.0) + vec2(s * 1.7, 9.0)) - 0.5); }',
     '#endif',
+    '#if defined(FX_BREATHE)',
+    // breathing: the area swells away from its resting side and settles,
+    // a quick inhale and a slower exhale
+    '  float bw = mc.a * uBreath.x;',
+    '  if (bw > 0.001) { float ph = fract(t * uBreath.y / 60.0);',
+    '    float b = ph < 0.4 ? smoothstep(0.0, 0.4, ph) : 1.0 - smoothstep(0.4, 1.0, ph);',
+    // each body swells about its own point: the one whose box holds p,
+    // or the nearest box in the feathered edge just outside it
+    '    vec2 bc = uBreathC[0]; float bd = 1e9;',
+    '    for (int i = 0; i < 4; i++) { vec4 bx = uBreathB[i];',
+    '      vec2 q = max(bx.xy - p, p - bx.zw); float o = max(max(q.x, q.y), 0.0);',
+    '      if (bx.z >= bx.x && o < bd) { bd = o; bc = uBreathC[i]; } }',
+    '    d += bw * b * 0.03 * (p - bc) * uBreath.zw; }',
+    '#endif',
     '#if defined(FX_AURORA)',
     '  float aw = mc.g * uAur.x, s = t * uAur.y, ax = p.x * uPx.x / uPx.y;',
     '  if (uAur.z > 0.5 && aw > 0.001)',
@@ -1236,9 +1253,9 @@
     // a pixel only moves if the pixel it shows also belongs to a moving
     // area, so nothing is dragged in from outside the mask
     '  vec2 q = p - d;',
-    '#if defined(FX_SWAY) || defined(FX_HAZE) || defined(FX_AURORA)',
+    '#if defined(FX_SWAY) || defined(FX_HAZE) || defined(FX_AURORA) || defined(FX_BREATHE)',
     '  if (dot(d, d) > 0.0) { vec4 sb = texture2D(uB, snap(q)), sc = texture2D(uC, snap(q));',
-    '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x);',
+    '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x) + sc.a * step(0.001, uBreath.x);',
     '    q = p - d * smoothstep(0.0, 0.5, inside); }',
     '#endif',
     '  vec3 col = pic(q);',
@@ -1569,7 +1586,7 @@
 
   // How many of each picture effect one wallpaper may have: they share mask
   // channels and uniform slots. The server checks the same limits.
-  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1, daylight: 1, crt: 1 };
+  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, breathe: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1, daylight: 1, crt: 1 };
 
   function compile(gl, vs, fs) {
     function shader(type, src) {
@@ -1871,6 +1888,7 @@
     def('FX_SWAY', byType.sway);
     def('FX_HAZE', byType.haze);
     def('FX_AURORA', byType.aurora);
+    def('FX_BREATHE', byType.breathe);
     def('FX_SHADOW', byType.cloud_shadows);
     def('FX_STARS', byType.stars);
     def('FX_LIGHTS', byType.lights);
@@ -1918,7 +1936,7 @@
     }
 
     // Masks: A = flow 1-4, B = sway 1-2, water, stars, C = haze, aurora,
-    // cloud shadows.
+    // cloud shadows, breathe.
     // The work is a list of steps; load runs them between frames.
     function maskSteps() {
       var img = E.image;
@@ -1944,6 +1962,8 @@
       if (h) mask(2, 0, h);
       if (a) { mask(2, 1, a); boxes.aurora = bbox(a.o.area); }
       if (c) mask(2, 2, c);
+      var br = first('breathe');
+      if (br) { mask(2, 3, br); boxes.breathe = polygons(br.o.area).slice(0, 4).map(function (poly) { return bbox([poly]); }); }
       if (snap) steps = guideSteps(img, E.crop, mw, mh, function (g) { G = g; }).concat(steps);
       steps.push(function () {
         chans.forEach(function (ch, k) {
@@ -2046,6 +2066,22 @@
       gl.uniform4f(u.uSway, s0 ? s0.amount : 0, s0 ? s0.speed : 1, s1 ? s1.amount : 0, s1 ? s1.speed : 1);
       var hz = live(first('haze'));
       gl.uniform4f(u.uHaze, hz ? hz.amount : 0, hz ? hz.speed : 1, 0, 0);
+      var bt = live(first('breathe'));
+      if (bt) {
+        // swell away from the resting side, mostly across it
+        var an = bt.anchor, side = an === 'left' || an === 'right', bxs = [], cs = [];
+        gl.uniform4f(u.uBreath, bt.amount, bt.rate, side ? 1 : 0.35, side ? 0.35 : 1);
+        for (var bi = 0; bi < 4; bi++) {
+          var bb = boxes.breathe[bi] || [1, 1, 0, 0];
+          bxs.push(bb[0], bb[1], bb[2], bb[3]);
+          cs.push(an === 'left' ? bb[0] : an === 'right' ? bb[2] : (bb[0] + bb[2]) / 2,
+            an === 'top' ? bb[1] : an === 'bottom' ? bb[3] : (bb[1] + bb[3]) / 2);
+        }
+        gl.uniform4fv(u.uBreathB, bxs);
+        gl.uniform2fv(u.uBreathC, cs);
+      } else {
+        gl.uniform4f(u.uBreath, 0, 0, 0, 0);
+      }
 
       // time of day: grades the picture, and by day stars fade and lights dim
       var dl = live(first('daylight')), day = dl ? dayNow(dl) : null;

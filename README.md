@@ -168,6 +168,7 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | --- | --- | --- |
 | `flow` | a part of the picture along a direction, looping seamlessly (cinemagraph) | clouds, waterfalls, rivers, smoke, a sea of clouds |
 | `sway` | a part as if in wind, anchored on one side | trees, grass, hair, banners |
+| `breathe` | a body swelling and settling, anchored on the side it rests on | sleeping animals, resting people |
 | `water` | ripples and glints; `reflect` mirrors everything above the waterline | lakes, seas, pixel-art water |
 | `aurora` | `mode: "animate"` moves an aurora already in the photo; otherwise draws one | night skies |
 | `stars` | twinkling stars and shooting stars, only where the sky is dark | night skies, reflected in water |

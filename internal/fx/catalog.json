@@ -158,6 +158,20 @@
         "feather": {"type": "number", "default": 0.05, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
       }
     },
+    "breathe": {
+      "title": "Breathe",
+      "summary": "A sleeping animal or resting person breathes: the area swells slowly away from the side it rests on and settles again. Trace the body, not the ground under it; up to four bodies as a list of polygons, each swelling on its own.",
+      "z": 0,
+      "max": 1,
+      "options": {
+        "area": {"type": "area", "default": [0.3, 0.3, 0.7, 0.8], "help": "the body; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
+        "rate": {"type": "number", "default": 18, "min": 4, "max": 40, "help": "breaths per minute: about 12 for a resting person, 20 to 30 for a sleeping cat or dog"},
+        "anchor": {"type": "choice", "default": "bottom", "choices": ["bottom", "top", "left", "right"], "help": "the side the body rests on, which stays still"},
+        "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
+        "feather": {"type": "number", "default": 0.02, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
+      }
+    },
     "cloud_shadows": {
       "title": "Cloud shadows",
       "summary": "Shadows of passing clouds slide over the land.",
