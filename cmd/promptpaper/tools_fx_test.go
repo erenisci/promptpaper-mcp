@@ -72,6 +72,30 @@ func TestBackupRestores(t *testing.T) {
 	}
 }
 
+func TestDropUnused(t *testing.T) {
+	dir := t.TempDir()
+	assets := filepath.Join(dir, "assets")
+	os.MkdirAll(assets, 0o755)
+	for _, n := range []string{"source.jpg", "source-2.jpg", "rain.mp3", "mine.png"} {
+		os.WriteFile(filepath.Join(assets, n), []byte("x"), 0o644)
+	}
+	os.WriteFile(filepath.Join(dir, "preview.jpg"), []byte("x"), 0o644)
+	// the picture was imported again; the sound stays; files the old page
+	// did not use and files outside assets/ are left alone
+	dropUnused(dir, []string{"assets/source.jpg", "assets/rain.mp3", "preview.jpg", "assets/../preview.jpg"},
+		[]string{"assets/source-2.jpg", "assets/rain.mp3"})
+	for n, want := range map[string]bool{"assets/source.jpg": false, "assets/source-2.jpg": true, "assets/rain.mp3": true, "assets/mine.png": true, "preview.jpg": true} {
+		if _, err := os.Stat(filepath.Join(dir, n)); (err == nil) != want {
+			t.Errorf("%s: exists %v, want %v", n, err == nil, want)
+		}
+	}
+	// the same file named with other capitals is still in use
+	dropUnused(dir, []string{"assets/source-2.jpg"}, []string{"Assets/Source-2.jpg"})
+	if _, err := os.Stat(filepath.Join(assets, "source-2.jpg")); err != nil {
+		t.Errorf("a picture still in use was removed: %v", err)
+	}
+}
+
 func TestPicturePreview(t *testing.T) {
 	dir, err := we.CreateWeb(t.TempDir(), "Thumb", "", "<html></html>")
 	if err != nil {

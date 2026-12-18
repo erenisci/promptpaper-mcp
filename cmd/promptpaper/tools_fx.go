@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -51,7 +52,7 @@ func registerFXTools(s *mcp.Server) {
 		Description: `Bring a still picture to life: the user's photo, artwork or game screenshot (or a plain background) plus tested effects and moving layers, in one call. ` +
 			`Prefer this to hand-written code whenever the user wants a picture animated ("make the waterfall run", "add rain", "animate my artwork"). ` +
 			`First look at the picture with inspect_media and grid: true: every area and point is in fractions of the picture (0,0 top left, 1,1 bottom right), so you can place them on the things that should move. ` +
-			`Picture effects move the picture's own pixels: flow (clouds, waterfalls, rivers, smoke, hair in wind), sway (trees, grass, cloth), water (ripples, glints, reflections), ` +
+			`Picture effects move the picture's own pixels: flow (clouds, waterfalls, rivers, smoke, hair in wind), sway (trees, grass, cloth), breathe (a sleeping animal or resting person), water (ripples, glints, reflections), ` +
 			`stars (with shooting stars), lights (windows, lanterns, torches, eyes, magic), light_rays (beams from a sun, moon or window), bloom, aurora, cloud_shadows, haze, lightning, drift, parallax. ` +
 			`Overlay effects draw on top: snow, rain, petals, leaves, fireflies, embers, dust, fog, tint, vignette. Options are in wallpaper_guide. ` +
 			`An area is a rectangle [left, top, right, bottom], a polygon [[x, y], ...] or a list of polygons: trace the thing tightly (only the water, not the animals standing in it), zooming in with inspect_media where it meets something that must stay still; ` +
@@ -219,6 +220,46 @@ func backup(dir string, names ...string) func() {
 	}
 }
 
+// assetFiles lists the project files a page uses: its picture, its layers'
+// pictures and its sound files.
+func assetFiles(cat *fx.Catalog, cfg fx.Config) []string {
+	var files []string
+	if cfg.Image != "" {
+		files = append(files, cfg.Image)
+	}
+	for _, l := range cfg.Layers {
+		if s, ok := l["image"].(string); ok {
+			files = append(files, s)
+		}
+	}
+	for _, f := range cat.Files(cfg) {
+		if s, ok := cfg.Effects[f.Effect][f.Option].(string); ok {
+			files = append(files, s)
+		}
+	}
+	return files
+}
+
+// dropUnused removes the assets the replaced page used that the new one does
+// not, so a rebuild with a new or re-imported picture leaves no copies behind.
+// Only files under assets/ are touched. Names are compared without case,
+// as Windows opens them: "Assets/Source.jpg" is the same file.
+func dropUnused(dir string, old, used []string) {
+	key := func(f string) string { return strings.ToLower(path.Clean(filepath.ToSlash(f))) }
+	keep := map[string]bool{}
+	for _, f := range used {
+		keep[key(f)] = true
+	}
+	for _, f := range old {
+		if keep[key(f)] || !strings.HasPrefix(key(f), "assets/") {
+			continue
+		}
+		if full, err := we.SafeJoin(dir, f); err == nil {
+			_ = os.Remove(full)
+		}
+	}
+}
+
 // inProject returns source as a project path when it already names a file
 // inside dir (rebuilding), or "".
 func inProject(dir, source string) string {
@@ -322,6 +363,9 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 	summary, err := we.UpdateProject(dir, update)
 	if err != nil {
 		return nil, out, err
+	}
+	if prev != nil {
+		dropUnused(dir, assetFiles(cat, *prev), assetFiles(cat, cfg))
 	}
 	// a library thumbnail from the picture until a capture replaces it; a
 	// wallpaper without one still works, so a failure is not an error
