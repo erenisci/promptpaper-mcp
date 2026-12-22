@@ -5,11 +5,14 @@
   (window.EXAMPLES || []).forEach(function (e) { byId[e.id] = e; });
   var reduced = window.Clips.reduced;
   var PIXEL = { 'pixel-castle': true };
+  var all = window.GALLERY || [];
+  var entry = {};
+  all.forEach(function (it) { entry[it.id] = it; });
 
   // "Alone, by Romain Guy (2014), CC0, ..." -> "Photo by Romain Guy";
   // "Albert Bierstadt, Among the Sierra Nevada, California, 1868. ..." -> "After Albert Bierstadt, 1868"
   function shortCredit(e) {
-    if (!e.credit || /^Original/.test(e.credit)) return 'Original, made for Promptpaper';
+    if (!e.credit || /^Original/.test(e.credit)) return 'Drawn from scratch by Claude';
     var by = e.credit.match(/, by ([^,(]+)/);
     if (by) return 'Photo by ' + by[1].trim();
     var artist = e.credit.split(',')[0];
@@ -28,10 +31,11 @@
   if (reduced) { hero.removeAttribute('autoplay'); hero.pause(); }
   document.querySelectorAll('[data-hero]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var id = b.dataset.hero, e = byId[id];
+      var id = b.dataset.hero, e = byId[id] || {};
       document.querySelectorAll('[data-hero]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      var it = entry[id];
       setVideo(hero, id);
-      document.getElementById('hero-title').textContent = e.title;
+      document.getElementById('hero-title').textContent = it.title;
       document.getElementById('hero-credit').textContent = shortCredit(e);
     });
   });
@@ -90,12 +94,11 @@
   document.querySelectorAll('[data-pick]').forEach(function (b) {
     b.addEventListener('click', function () { pick(b.dataset.pick); });
   });
-  pick('rainy-night');
+  pick('northern-lights');
 
-  // ---- made by Claude (best first) and the examples in the repository ----
-  var all = window.GALLERY || [];
-  var made = document.getElementById('made-list');
-  all.slice(0, 10).forEach(function (it) { made.appendChild(window.Clips.card(it)); });
-  var list = document.getElementById('gallery-list');
-  all.filter(function (it) { return it.example; }).forEach(function (it) { list.appendChild(window.Clips.card(it, { inRepo: true })); });
+  // ---- made by Claude: the best ten not already in the hero or among the examples ----
+  var inHero = {};
+  document.querySelectorAll('[data-hero]').forEach(function (b) { inHero[b.dataset.hero] = true; });
+  window.Clips.wall(document.getElementById('made-list'), all.filter(function (it) { return !it.example && !inHero[it.id]; }).slice(0, 10));
+  window.Clips.wall(document.getElementById('gallery-list'), all.filter(function (it) { return it.example; }));
 })();

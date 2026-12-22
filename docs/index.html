@@ -18,7 +18,7 @@
 
 <header class="hero" id="top">
   <div class="stage" aria-hidden="true">
-    <video id="hero-video" muted loop playsinline autoplay poster="media/rainy-night-after.jpg" src="media/rainy-night.mp4"></video>
+    <video id="hero-video" muted loop playsinline autoplay poster="media/koi-pond-after.jpg" src="media/koi-pond.mp4"></video>
   </div>
   <div class="hero-text">
     <p class="brand">Promptpaper</p>
@@ -33,15 +33,16 @@
   </div>
   <figure class="label" aria-live="polite">
     <figcaption>
-      <span class="label-title" id="hero-title">Rainy Night</span>
-      <span class="label-credit" id="hero-credit">Photo by Romain Guy</span>
+      <span class="label-title" id="hero-title">Koi Pond</span>
+      <span class="label-credit" id="hero-credit">Drawn from scratch by Claude</span>
     </figcaption>
     <div class="switch" role="group" aria-label="Show another wallpaper">
-      <button type="button" data-hero="rainy-night" aria-pressed="true"><img src="media/rainy-night-after.jpg" alt="Rainy Night"></button>
-      <button type="button" data-hero="northern-lights" aria-pressed="false"><img src="media/northern-lights-after.jpg" alt="Northern Lights"></button>
-      <button type="button" data-hero="kirkjufell" aria-pressed="false"><img src="media/kirkjufell-after.jpg" alt="Kirkjufell"></button>
-      <button type="button" data-hero="sierra-light" aria-pressed="false"><img src="media/sierra-light-after.jpg" alt="Sierra Light"></button>
+      <button type="button" data-hero="koi-pond" aria-pressed="true"><img src="media/koi-pond-after.jpg" alt="Koi Pond"></button>
       <button type="button" data-hero="pixel-castle" aria-pressed="false"><img src="media/pixel-castle-after.jpg" alt="Pixel Castle"></button>
+      <button type="button" data-hero="contours" aria-pressed="false"><img src="media/contours-after.jpg" alt="Contours"></button>
+      <button type="button" data-hero="floating-ink" aria-pressed="false"><img src="media/floating-ink-after.jpg" alt="Floating Ink"></button>
+      <button type="button" data-hero="resonance" aria-pressed="false"><img src="media/resonance-after.jpg" alt="Resonance"></button>
+      <button type="button" data-hero="sierra-light" aria-pressed="false"><img src="media/sierra-light-after.jpg" alt="Sierra Light"></button>
     </div>
   </figure>
 </header>
@@ -50,8 +51,8 @@
 
 <section class="made" aria-labelledby="made-h">
   <h2 id="made-h">Made by Claude</h2>
-  <p>Wallpapers Claude built with Promptpaper, best first. Some started from a free photo or painting; the ones drawn from scratch are pure code.</p>
-  <ul class="made-grid" id="made-list"></ul>
+  <p>A few of the wallpapers Claude has built with Promptpaper. Some started from a free photo or illustration; the ones drawn from scratch are pure code. Open one to see what moves.</p>
+  <ul class="bento" id="made-list"></ul>
   <p class="more"><a class="button primary" href="gallery.html">See all of them, by category</a></p>
 </section>
 
@@ -90,15 +91,14 @@
     <p>Drag the line. On the left the picture as it was given, on the right the wallpaper Claude made from it with one tool call.</p>
   </div>
   <div class="compare-tabs" role="tablist" aria-label="Pictures">
-    <button role="tab" type="button" data-pick="rainy-night" aria-selected="true">Rainy Night</button>
-    <button role="tab" type="button" data-pick="northern-lights" aria-selected="false">Northern Lights</button>
+    <button role="tab" type="button" data-pick="northern-lights" aria-selected="true">Northern Lights</button>
     <button role="tab" type="button" data-pick="kirkjufell" aria-selected="false">Kirkjufell</button>
     <button role="tab" type="button" data-pick="sierra-light" aria-selected="false">Sierra Light</button>
-    <button role="tab" type="button" data-pick="pixel-castle" aria-selected="false">Pixel Castle</button>
+    <button role="tab" type="button" data-pick="rainy-night" aria-selected="false">Rainy Night</button>
   </div>
   <div class="slider" id="slider" style="--cut: 50%">
-    <video id="after" muted loop playsinline autoplay preload="auto" poster="media/rainy-night-after.jpg" src="media/rainy-night.mp4"></video>
-    <img id="before" src="media/rainy-night-before.jpg" alt="">
+    <video id="after" muted loop playsinline autoplay preload="auto" poster="media/northern-lights-after.jpg" src="media/northern-lights.mp4"></video>
+    <img id="before" src="media/northern-lights-before.jpg" alt="">
     <span class="tag tag-before">Your picture</span>
     <span class="tag tag-after">Wallpaper</span>
     <input type="range" id="cut" min="0" max="100" value="50" aria-label="Show more of the original or of the wallpaper">
@@ -152,7 +152,7 @@
 <section class="gallery" aria-labelledby="gallery-h">
   <h2 id="gallery-h">Examples to rebuild</h2>
   <p>These live in the repository with their pictures and settings. Each one is built through the same tools you get, and the test suite rebuilds and checks it in Wallpaper Engine.</p>
-  <ul id="gallery-list"></ul>
+  <ul class="bento" id="gallery-list"></ul>
 </section>
 
 </main>

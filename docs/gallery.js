@@ -13,7 +13,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "koi-pond",
@@ -29,27 +30,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
- },
- {
-  "id": "rainy-night",
-  "title": "Rainy Night",
-  "description": "A side street in Tokyo in the rain, seen through a café window: drops gather on the glass and run down, each a small lens, the glass between them misted; rain ripples the reflections on the wet street, the signs glow, and bars along the bottom move with your music.",
-  "tags": [
-   "Relaxing",
-   "Music"
-  ],
-  "video": "media/rainy-night.mp4",
-  "poster": "media/rainy-night-after.jpg",
-  "credit": {
-   "text": "Alone, by Romain Guy (2014), CC0",
-   "url": "https://commons.wikimedia.org/wiki/File:Alone_(16974639801).jpg",
-   "site": "Wikimedia Commons"
-  },
-  "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/rainy-night",
-  "pixel": false,
-  "scene": true,
-  "drawn": false
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "silk",
@@ -64,7 +46,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "kirkjufell",
@@ -84,7 +67,8 @@ window.GALLERY = [
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/kirkjufell",
   "pixel": false,
   "scene": true,
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by vaidyanathan"
  },
  {
   "id": "northern-lights",
@@ -104,7 +88,8 @@ window.GALLERY = [
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/northern-lights",
   "pixel": false,
   "scene": true,
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Christoph Strässler"
  },
  {
   "id": "open-ocean",
@@ -120,7 +105,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "neon-sprawl",
@@ -135,7 +121,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "resonance",
@@ -151,7 +138,8 @@ window.GALLERY = [
    "text": "Original, drawn in code"
   },
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/resonance",
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "pixel-castle",
@@ -170,7 +158,8 @@ window.GALLERY = [
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/pixel-castle",
   "pixel": true,
   "scene": true,
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "floating-ink",
@@ -186,7 +175,8 @@ window.GALLERY = [
    "text": "Original, drawn in code"
   },
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/floating-ink",
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "ember-ronin",
@@ -204,7 +194,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-japan-mythology-kojiki-8897607/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "crimson-moon-blade",
@@ -222,7 +213,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-anime-woman-8693034/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "sierra-light",
@@ -242,7 +234,8 @@ window.GALLERY = [
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/sierra-light",
   "pixel": false,
   "scene": true,
-  "drawn": false
+  "drawn": false,
+  "by": "Painting by Albert Bierstadt"
  },
  {
   "id": "chrome-drops",
@@ -257,7 +250,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "riverside-dream",
@@ -275,7 +269,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-woman-sleep-nap-lake-8769375/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "festival-sparklers",
@@ -292,7 +287,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-kimono-girl-fireworks-8253933/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "rune-circle",
@@ -310,7 +306,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-fairy-sorcerer-mage-8759380/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "meadow-hours",
@@ -325,7 +322,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "neon-rain",
@@ -342,7 +340,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/girl-comic-anime-cyberpunk-woman-8728976/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "emerald-falls",
@@ -359,7 +358,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/time-lapse-photography-of-flowing-multi-tier-waterfall-OPOg0fz5uIs",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "tokyo-aventador",
@@ -376,7 +376,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/tokyo-night-lamborghini-street-car-4132144/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "kabukicho-rain",
@@ -392,7 +393,29 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Kabukich%C5%8D_Ichibangai_-_2026_-_01.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by ProtoplasmaKid"
+ },
+ {
+  "id": "rainy-night",
+  "title": "Rainy Night",
+  "description": "A side street in Tokyo in the rain, seen through a café window: drops gather on the glass and run down, each a small lens, the glass between them misted; rain ripples the reflections on the wet street, the signs glow, and bars along the bottom move with your music.",
+  "tags": [
+   "Relaxing",
+   "Music"
+  ],
+  "video": "media/rainy-night.mp4",
+  "poster": "media/rainy-night-after.jpg",
+  "credit": {
+   "text": "Alone, by Romain Guy (2014), CC0",
+   "url": "https://commons.wikimedia.org/wiki/File:Alone_(16974639801).jpg",
+   "site": "Wikimedia Commons"
+  },
+  "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/rainy-night",
+  "pixel": false,
+  "scene": true,
+  "drawn": false,
+  "by": "Photo by Romain Guy"
  },
  {
   "id": "mong-kok-neon",
@@ -404,11 +427,12 @@ window.GALLERY = [
   "video": "media/gallery/mong-kok-neon.mp4",
   "poster": "media/gallery/mong-kok-neon.jpg",
   "credit": {
-   "text": "Annie Spratt anniespratt, CC0",
+   "text": "Photo by Annie Spratt, CC0",
    "url": "https://commons.wikimedia.org/wiki/File:Hong_Kong_(Unsplash_cGUbzDqLCyg).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Annie Spratt"
  },
  {
   "id": "contours",
@@ -424,7 +448,8 @@ window.GALLERY = [
    "text": "Original, drawn in code"
   },
   "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/contours",
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "event-horizon",
@@ -439,7 +464,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "cosmic-cliffs",
@@ -452,11 +478,12 @@ window.GALLERY = [
   "video": "media/gallery/cosmic-cliffs.mp4",
   "poster": "media/gallery/cosmic-cliffs.jpg",
   "credit": {
-   "text": "Image: National Aeronautics and Space Administration (a U.S. federal government agency; https://www.nasa.gov/) European space agency...",
+   "text": "NASA, ESA, CSA and STScI, Public domain",
    "url": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Image by NASA, ESA, CSA and STScI"
  },
  {
   "id": "moonlit-keep",
@@ -473,7 +500,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-castle-architecture-8821671/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "castle-in-the-clouds",
@@ -490,7 +518,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/stone-castle-on-mountain-peak-ffIZQAagsec",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "dragon-coast",
@@ -506,7 +535,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/fantasy-sun-sea-dragon-flying-4033001/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "golden-palace",
@@ -522,7 +552,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-castle-magical-palace-8242193/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "sunset-drive",
@@ -537,7 +568,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "maple-blade",
@@ -554,7 +586,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-woman-warrior-samurai-8083208/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "winter-sunset",
@@ -572,7 +605,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-man-morning-anime-8750166/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "the-detective",
@@ -589,7 +623,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/male-hat-detective-spy-evening-8885807/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "shades-after-dark",
@@ -607,7 +642,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-man-sunglasses-anime-8952878/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "summer-shades",
@@ -624,7 +660,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-woman-sunny-anime-8560105/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "red-dress",
@@ -641,7 +678,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-woman-beach-beauty-8346824/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "headphones",
@@ -658,7 +696,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-woman-face-character-8172974/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "dance-floor",
@@ -676,7 +715,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/ai-generated-girl-dancer-dance-8885140/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "last-shuttle",
@@ -693,7 +733,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Brightly_lit_STS-135_on_launch_pad_39a.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Bill Ingalls"
  },
  {
   "id": "artemis-night-launch",
@@ -710,7 +751,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Artemis_I_Launch_(NHQ202211160015).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Joel Kowsky"
  },
  {
   "id": "floodlights",
@@ -724,7 +766,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "tahiti-lineup",
@@ -736,11 +779,12 @@ window.GALLERY = [
   "video": "media/gallery/tahiti-lineup.mp4",
   "poster": "media/gallery/tahiti-lineup.jpg",
   "credit": {
-   "text": "Photo by Brigittebourger Brigitte Bourger, CC BY-SA 4.0",
+   "text": "Photo by Brigitte Bourger, CC BY-SA 4.0",
    "url": "https://commons.wikimedia.org/wiki/File:La_horde_-_Surfers_riding_a_wave_in_Paea,_Tahiti.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Brigitte Bourger"
  },
  {
   "id": "alpine-mirror",
@@ -757,7 +801,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/lake-in-the-middle-of-green-mountains-z_f2JrBRbOg",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "kermorvan-light",
@@ -774,7 +819,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/lighthouse-shining-light-on-a-rocky-coast-at-night-WuHZXhs_4ZQ",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "curled-fox",
@@ -791,7 +837,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/fox-laying-on-snow-qQUtvVdurHg",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "tiger-at-dusk",
@@ -807,7 +854,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-large-tiger-walks-through-dry-grass-in-a-forest-AwEuTojkQdA",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "bodiam-castle",
@@ -824,7 +872,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Bodiam_Castle,_East_Sussex,_England.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Elno78"
  },
  {
   "id": "late-arcade",
@@ -841,7 +890,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/gaming-room-with-arcade-machines-m3hn2Kn5Bns",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "rgb-station",
@@ -858,7 +908,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/black-flat-screen-computer-monitor-turned-on-beside-black-computer-keyboard-xxL1FavYOh0",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "smoke-show",
@@ -874,7 +925,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/black-car-concept-vehicle-auto-4340959/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "m3-in-the-rain",
@@ -890,7 +942,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/cars-auto-classic-bmw-e30-4779177/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "m4-after-hours",
@@ -906,7 +959,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/car-vehicle-parking-lot-auto-893224/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "911-gt3",
@@ -922,7 +976,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_Touring,_IAA_2017,_Frankfurt_(1Y7A2766).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Matti Blume"
  },
  {
   "id": "huayra-in-paris",
@@ -938,7 +993,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/pagani-hauyra-pearl-carbon-fiber-2769165/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "blue-spyder",
@@ -954,7 +1010,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Wiesmann_Sports_Cars,_Wiesmann_Spyder_Concept_--_2018_--_9978_(cinematic).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Dietmar Rabich"
  },
  {
   "id": "bel-air",
@@ -971,7 +1028,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Chevy_Bel_Air_in_the_Presidio_of_San_Francisco.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Frank Schulenburg"
  },
  {
   "id": "front-row",
@@ -987,7 +1045,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/concert-photos-NcdG9mK3PBY",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "soap-film",
@@ -1003,7 +1062,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-multicolored-image-of-a-liquid-substance-DjOuLQtis-s",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "glass-forms",
@@ -1020,7 +1080,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/abstract-fluid-shapes-in-green-and-blue-hues-uHeyeJDbi2s",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "circuit-flow",
@@ -1035,7 +1096,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "server-hall",
@@ -1050,7 +1112,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "circuit-gold",
@@ -1067,7 +1130,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/close-up-of-dark-blue-circuit-board-pfR18JNEMv8",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "pixel-campfire",
@@ -1083,7 +1147,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "pixel-farm",
@@ -1100,7 +1165,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/pixelart-retro-cute-pixels-8-bit-9644216/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "channel-surf",
@@ -1115,7 +1181,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "tiny-planet",
@@ -1130,7 +1197,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "windmill-hills",
@@ -1145,7 +1213,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "reef-doodle",
@@ -1160,7 +1229,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "spotlight-stage",
@@ -1175,7 +1245,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "mavericks",
@@ -1192,7 +1263,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Mavericks_Surf_Contest_2010b.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Shalom Jacobovitz"
  },
  {
   "id": "over-the-volcanoes",
@@ -1205,11 +1277,12 @@ window.GALLERY = [
   "video": "media/gallery/over-the-volcanoes.mp4",
   "poster": "media/gallery/over-the-volcanoes.jpg",
   "credit": {
-   "text": "Photo by Another one of my pictures:\n\n\n\nThis photograph was taken by Medium69 (William Crochot) and released under the license stated...",
+   "text": "Photo by William Crochot (Medium69), CC BY-SA 4.0",
    "url": "https://commons.wikimedia.org/wiki/File:Parapente_-_166.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by William Crochot (Medium69)"
  },
  {
   "id": "whip-at-sundown",
@@ -1225,7 +1298,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/motocross-dirtbike-jump-whip-ramp-7926839/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "skate-silhouettes",
@@ -1242,7 +1316,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/skateboard-pipe-sunset-silhouette-4030508/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "palm-court",
@@ -1259,7 +1334,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/silhouette-photo-of-basketball-system-57rD2oDZquc",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "kick-off",
@@ -1275,7 +1351,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/man-playing-soccer-game-on-field-AWdCgDDedH0",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "line-of-scrimmage",
@@ -1291,7 +1368,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/athletes-american-football-players-1867185/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "clay-serve",
@@ -1307,7 +1385,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/man-playing-tennis-WqI-PbYugn4",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "beauchamp-falls",
@@ -1324,7 +1403,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Beech_Forest_(AU),_Great_Otway_National_Park,_Beauchamp_Falls_--_2019_--_1271.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Dietmar Rabich"
  },
  {
   "id": "vaduz-castle",
@@ -1341,7 +1421,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-stone-building-with-chateau-de-chillon-y-B5gylpvaE",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "burg-eltz-at-dawn",
@@ -1358,7 +1439,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Burg_Eltz_am_fr%C3%BChen_Morgen.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Johannes Dörrstock"
  },
  {
   "id": "elk-in-the-first-snow",
@@ -1375,7 +1457,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Elk_in_snow_at_Julia_Butler_Hansen_refuge_(51854541046).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by USFWS Pacific"
  },
  {
   "id": "above-the-sea-of-fog",
@@ -1392,7 +1475,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Painting by Caspar David Friedrich"
  },
  {
   "id": "blue-bloom-hills",
@@ -1409,7 +1493,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-painting-of-a-hill-with-blue-flowers-on-it-4W91NJeV1-E",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "summer-wires",
@@ -1424,7 +1509,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "sakura-canal",
@@ -1439,7 +1525,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "liquid-marble",
@@ -1454,7 +1541,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "dead-channels",
@@ -1471,7 +1559,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/stack-of-old-televisions-displaying-static-kLTqQ5b8pRc",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "electronics-wall",
@@ -1488,7 +1577,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-wall-of-old-televisions-and-old-radio-sets-dFm7Ms5U5JU",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "late-show",
@@ -1505,7 +1595,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Vintage_Televisions_(53996919862).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Ethan Long"
  },
  {
   "id": "weather-at-eleven",
@@ -1520,7 +1611,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "pair-programming",
@@ -1535,7 +1627,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "not-sorry",
@@ -1550,7 +1643,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "almost-there",
@@ -1565,7 +1659,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "who-me",
@@ -1582,7 +1677,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/gray-cat-standing-in-two-feet-zBvVuRJ71vU",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "window-office",
@@ -1599,7 +1695,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/a-couple-of-people-standing-in-front-of-a-window-UYsx3SfIopg",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "window-seat",
@@ -1615,7 +1712,8 @@ window.GALLERY = [
    "url": "https://unsplash.com/photos/photo-of-gel-candle-on-board-beside-pillow-u_z0X-yrJIE",
    "site": "Unsplash"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Unsplash"
  },
  {
   "id": "window-cat",
@@ -1628,11 +1726,12 @@ window.GALLERY = [
   "video": "media/gallery/window-cat.mp4",
   "poster": "media/gallery/window-cat.jpg",
   "credit": {
-   "text": "Yanko Peyankov peyankov, CC0",
+   "text": "Photo by Yanko Peyankov, CC0",
    "url": "https://commons.wikimedia.org/wiki/File:Cat_napping_by_the_window_(Unsplash).jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Yanko Peyankov"
  },
  {
   "id": "big-air",
@@ -1648,7 +1747,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/photos/big-air-snow-snowboard-snowboarding-1283525/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "deer-valley",
@@ -1665,7 +1765,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/landscape-deer-mountain-nature-5426755/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "rainbow-meadow",
@@ -1682,7 +1783,8 @@ window.GALLERY = [
    "url": "https://pixabay.com/illustrations/mountains-flowers-spring-pond-9553822/",
    "site": "Pixabay"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Picture from Pixabay"
  },
  {
   "id": "fox-run",
@@ -1698,7 +1800,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "dragons-pass",
@@ -1714,7 +1817,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "night-drive",
@@ -1729,7 +1833,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "night-orbit",
@@ -1746,7 +1851,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:ISS-43_Earth_sunrise,_aurora_and_sparling_cities_in_northern_Europe.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by NASA"
  },
  {
   "id": "hunters-in-the-snow",
@@ -1763,7 +1869,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Painting by Pieter Bruegel the Elder"
  },
  {
   "id": "starry-night-over-the-rhone",
@@ -1780,7 +1887,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Starry_Night_Over_the_Rhone.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Painting by Vincent van Gogh"
  },
  {
   "id": "mekong-rowers",
@@ -1797,7 +1905,8 @@ window.GALLERY = [
    "url": "https://commons.wikimedia.org/wiki/File:Rowers_on_a_long_racing_pirogue_training_for_a_competition_at_sunrise_in_Don_Det_Laos.jpg",
    "site": "Wikimedia Commons"
   },
-  "drawn": false
+  "drawn": false,
+  "by": "Photo by Basile Morin"
  },
  {
   "id": "mirror-studio",
@@ -1812,7 +1921,8 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  },
  {
   "id": "rooftop-night",
@@ -1827,6 +1937,7 @@ window.GALLERY = [
   "credit": {
    "text": "Original, drawn in code"
   },
-  "drawn": true
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
  }
 ];

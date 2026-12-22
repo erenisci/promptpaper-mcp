@@ -35,11 +35,12 @@
   <text class="name" x="820" y="136">Engine</text>
 
   <path class="line" d="M214 118 H270" marker-end="url(#a)"/>
+  <text class="say" x="242" y="106" text-anchor="middle">asks</text>
   <path class="line" d="M466 118 H522" marker-end="url(#a)"/>
-  <text class="say" x="470" y="104">tools</text>
+  <text class="say" x="494" y="106" text-anchor="middle">tools</text>
   <path class="line" d="M738 118 H794" marker-end="url(#a)"/>
-  <text class="say" x="742" y="104">files</text>
+  <text class="say" x="766" y="106" text-anchor="middle">files</text>
 
   <path class="back" d="M888 166 V226 H371 V172" marker-end="url(#b)"/>
-  <text class="sub" x="420" y="254">screenshot of the result: Claude looks at it, fixes what is off, then asks you</text>
+  <text class="sub" x="629" y="254" text-anchor="middle">screenshot of the result: Claude looks at it, fixes what is off, then asks you</text>
 </svg>

@@ -60,13 +60,13 @@ main > section { padding: clamp(4rem, 9vw, 7rem) calc(var(--gap) * 1.5); }
 main > section > p, .compare-head p, .behind > p { max-width: var(--measure); color: var(--mist); margin-top: 1rem; font-size: 1.1rem; }
 
 /* ---- steps: a real sequence, so it is numbered ---- */
-.steps ol { list-style: none; counter-reset: step; padding: 0; margin: 3rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.steps ol { list-style: none; counter-reset: step; padding: 0; margin: 3rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem clamp(2rem, 5vw, 4.5rem); }
 .steps ol > li { min-width: 0; counter-increment: step; display: grid; gap: 0.9rem; align-content: start; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .steps ol > li::before { content: counter(step); font-family: var(--display); font-size: 3.2rem; line-height: 1; color: var(--lantern); }
 .steps li p { color: var(--paper); }
 .steps pre { white-space: pre-wrap; word-break: break-all; }
 .prompts { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-.prompts li { padding: 0.7rem 0.95rem; background: var(--paper); color: var(--ink); border-radius: 14px 14px 14px 4px; font-size: 0.98rem; max-width: 26rem; }
+.prompts li { padding: 0.7rem 0.95rem; background: var(--paper); color: var(--ink); border-radius: 14px 14px 14px 4px; font-size: 0.98rem; }
 
 /* ---- before / after ---- */
 .compare { background: var(--night); }
@@ -98,7 +98,7 @@ details[open] summary { margin-bottom: 0.75rem; }
 /* ---- behind the scenes ---- */
 .behind h3 { margin-top: clamp(3rem, 6vw, 4.5rem); }
 .behind h3 + p { margin-top: 0.75rem; max-width: var(--measure); color: var(--mist); }
-.diagram { margin-top: 2.5rem; max-width: 62rem; overflow-x: auto; }
+.diagram { margin: 2.5rem auto 0; max-width: 62rem; overflow-x: auto; }
 .diagram img { width: 100%; min-width: 40rem; }
 .rounds { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; counter-reset: round; }
 .rounds li { counter-increment: round; }
@@ -111,21 +111,38 @@ details[open] summary { margin-bottom: 0.75rem; }
 .pair img { border-radius: 6px; width: 100%; }
 .pair figcaption { margin-top: 0.6rem; font-size: 0.95rem; color: var(--mist); }
 
-/* ---- wallpaper cards: home page and gallery ---- */
-.made-grid, #gallery-list, .wall-grid { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 2.25rem var(--gap); }
-.made-grid video, #gallery-list video, .wall-grid video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--night); }
-.made-grid .pixel video, #gallery-list .pixel video, .wall-grid .pixel video, #big video.pixel { image-rendering: pixelated; }
-.made-grid h3, #gallery-list h3, .wall-grid h2 { margin-top: 0.8rem; font-style: italic; font-size: 1.3rem; }
-.made-grid .desc, #gallery-list .desc, .wall-grid .desc { margin-top: 0.3rem; color: var(--mist); font-size: 0.95rem; }
-.made-grid .meta, #gallery-list .meta, .wall-grid .meta,
-.made-grid .credit, #gallery-list .credit, .wall-grid .credit { margin-top: 0.35rem; color: var(--mist); font-size: 0.82rem; }
-.drawn { color: var(--lantern); }
-/* the best one leads: the whole row, its words beside the clip */
-.made-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.made-grid li:first-child, .wall-grid li.lead { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--gap); align-content: end; }
-.made-grid li:first-child video, .wall-grid li.lead video { grid-row: 1 / span 6; align-self: end; }
-.made-grid li:first-child h3, .wall-grid li.lead h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-top: 0; align-self: end; }
-.made-grid li:first-child .desc, .wall-grid li.lead .desc { font-size: 1.05rem; }
+/* ---- bento walls: tiles of clips that always fill their rows (laid out by clips.js) ---- */
+.bento { --cols: 1; --g: 8px; list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--g); }
+.bento li { position: relative; overflow: hidden; border-radius: 6px; background: var(--night); aspect-ratio: 16 / 9; }
+.bento video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bento .pixel video { image-rendering: pixelated; }
+.bento .tile { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; text-align: left; color: var(--paper); font: inherit; }
+.bento .tile:focus-visible { outline: 2px solid var(--lantern); outline-offset: -4px; }
+.bento .cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.1rem; padding: 2.2rem 0.9rem 0.7rem; background: linear-gradient(0deg, rgba(13, 22, 40, 0.88), rgba(13, 22, 40, 0)); }
+.bento .name { font-family: var(--display); font-style: italic; font-size: 1.15rem; line-height: 1.15; }
+.bento .by { font-size: 0.78rem; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bento li[data-drawn='1'] .by { color: var(--lantern); }
+.bento .big .cap { padding: 3.5rem 1.3rem 1.1rem; }
+.bento .big .name { font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
+.bento .big .by { font-size: 0.88rem; }
+/* row height from the width of the section around the wall (cqw needs a container above the grid) */
+.made, .gallery, .wall main { container-type: inline-size; }
+@media (min-width: 560px) {
+  .bento { --cols: 2; grid-auto-rows: calc((100cqw - (var(--cols) - 1) * var(--g)) / var(--cols) * 9 / 16); }
+  .bento li { aspect-ratio: auto; }
+}
+@media (min-width: 1000px) { .bento { --cols: 4; } }
+
+/* the larger view of one wallpaper */
+.view { padding: 0; border: 0; border-radius: 10px; background: var(--night); color: var(--paper); width: min(94vw, 1180px); max-height: 94vh; overflow: auto; }
+.view::backdrop { background: rgba(13, 22, 40, 0.92); }
+.view video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.view video.pixel { image-rendering: pixelated; }
+.view-text { display: grid; gap: 0.45rem; padding: 1.25rem 1.5rem 1.6rem; max-width: 46rem; }
+.view h2 { font-style: italic; font-size: 1.8rem; }
+.view .desc { font-size: 1.05rem; }
+.view .meta, .view .credit { color: var(--mist); font-size: 0.9rem; }
+.view .close { position: absolute; top: 0.7rem; right: 0.7rem; font: 500 0.9rem var(--text); color: var(--paper); background: rgba(13, 22, 40, 0.8); border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
 .more { margin-top: 2.5rem; }
 
 /* ---- gallery page: a wall of clips, filtered like the Workshop ---- */
@@ -141,14 +158,8 @@ details[open] summary { margin-bottom: 0.75rem; }
 .cats button[aria-pressed='true'] span { color: var(--night); }
 .wall main { padding: 2rem calc(var(--gap) * 1.5) 5rem; }
 .count { color: var(--mist); font-size: 0.95rem; }
-.wall-grid { margin-top: 1.25rem; }
-.wall-grid li[hidden] { display: none; }
-.wall-grid video { cursor: zoom-in; }
-#big { padding: 0; border: 0; background: transparent; color: var(--paper); max-width: 96vw; }
-#big::backdrop { background: rgba(13, 22, 40, 0.93); }
-#big video { width: min(94vw, 1280px); aspect-ratio: 16 / 9; border-radius: 8px; background: var(--night); }
-#big p { margin-top: 0.75rem; font-family: var(--display); font-style: italic; font-size: 1.2rem; }
-#big .close { position: absolute; top: 0.6rem; right: 0.6rem; font: 500 0.9rem var(--text); color: var(--paper); background: rgba(13, 22, 40, 0.8); border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.bento li[hidden] { display: none; }
+.wall .bento { margin-top: 1.25rem; }
 
 footer { padding: 3rem calc(var(--gap) * 1.5) 4rem; border-top: 1px solid var(--line); display: grid; gap: 0.75rem; color: var(--mist); font-size: 0.92rem; max-width: 60rem; }
 
@@ -160,13 +171,7 @@ footer { padding: 3rem calc(var(--gap) * 1.5) 4rem; border-top: 1px solid var(--
   .label figcaption { justify-items: start; }
   .steps ol, .effects dl { grid-template-columns: 1fr; }
   .compare-notes, .pair { grid-template-columns: 1fr; }
-  .made-grid { grid-template-columns: 1fr 1fr; }
   .rounds { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 620px) {
-  .made-grid { grid-template-columns: 1fr; }
-  .made-grid li:first-child, .wall-grid li.lead { display: block; }
-  .made-grid li:first-child h3, .wall-grid li.lead h2 { margin-top: 0.8rem; }
 }
 @media (max-width: 520px) {
   .switch button { width: 3.4rem; }
