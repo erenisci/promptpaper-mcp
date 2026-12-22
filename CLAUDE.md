@@ -156,6 +156,6 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Next steps
 
-1. The owner checks the site; wallpapers they dislike get fixed or dropped, and the gallery order follows their verdicts.
+1. v1 is finished; further work is updates. Wallpapers the owner dislikes get fixed or dropped, and the gallery order follows their verdicts.
 2. 29 wallpapers built from Pixabay's 1280 px previews get rebuilt once the owner has downloaded the originals.
 3. GitHub Pages is live from `docs/` on `main` (https://erenisci.github.io/promptpaper-mcp/).
