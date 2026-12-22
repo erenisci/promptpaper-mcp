@@ -37,6 +37,12 @@ You need Windows 10 or 11 and [Wallpaper Engine](https://store.steampowered.com/
 | --- | --- |
 | Download `promptpaper-<version>.mcpb` from the [latest release](https://github.com/erenisci/promptpaper-mcp/releases/latest) and double-click it. | Download `promptpaper-<version>-windows-amd64.exe` from the same page, then:<br>`claude mcp add promptpaper -- "C:\path\to\promptpaper-<version>-windows-amd64.exe"` |
 
+If double-clicking the `.mcpb` does nothing (the Microsoft Store version of Claude Desktop does not open it), close Claude Desktop, download the `.exe` instead and add it to `claude_desktop_config.json` (in the Store version: `%LOCALAPPDATA%\Claude-Data\claude_<id>\`; otherwise `%APPDATA%\Claude\`), keeping what is already there:
+
+```json
+"mcpServers": { "promptpaper": { "command": "C:\\path\\to\\promptpaper-<version>-windows-amd64.exe" } }
+```
+
 Promptpaper finds Wallpaper Engine through the registry and every Steam library. If yours is somewhere unusual, set the folder in the extension settings (`WE_INSTALL_PATH`).
 
 Then talk to Claude as you would to a designer:
