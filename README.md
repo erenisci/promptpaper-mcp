@@ -14,8 +14,11 @@ Promptpaper is an [MCP](https://modelcontextprotocol.io) server that connects Cl
 
 One Go binary, no Node.js or Python, no account, no server: it runs on your PC with your own Claude.
 
+**[See every wallpaper Claude has made with it](https://erenisci.github.io/promptpaper-mcp/gallery.html)**, 111 of them, best first and sorted by Workshop category.
+
 - [Quick start](#quick-start)
 - [Examples](#examples)
+- [Gallery](#gallery)
 - [Only what should move, moves](#only-what-should-move-moves)
 - [Measured against the Workshop](#measured-against-the-workshop)
 - [How it works](#how-it-works)
@@ -32,7 +35,7 @@ You need Windows 10 or 11 and [Wallpaper Engine](https://store.steampowered.com/
 
 | Claude Desktop | Claude Code |
 | --- | --- |
-| Download `promptpaper-<version>.mcpb` from the [latest release](https://github.com/erenisci/promptpaper-mcp/releases/latest) and double-click it. | Download `promptpaper.exe` from the same page, then:<br>`claude mcp add promptpaper -- "C:\path\to\promptpaper.exe"` |
+| Download `promptpaper-<version>.mcpb` from the [latest release](https://github.com/erenisci/promptpaper-mcp/releases/latest) and double-click it. | Download `promptpaper-<version>-windows-amd64.exe` from the same page, then:<br>`claude mcp add promptpaper -- "C:\path\to\promptpaper-<version>-windows-amd64.exe"` |
 
 Promptpaper finds Wallpaper Engine through the registry and every Steam library. If yours is somewhere unusual, set the folder in the extension settings (`WE_INSTALL_PATH`).
 
@@ -87,6 +90,12 @@ Not every wallpaper starts from a picture: Claude also writes them in p5.js, thr
 | --- | --- | --- |
 | ![Floating Ink](.github/readme/floating-ink.webp) | ![Resonance](.github/readme/resonance.webp) | ![Contours](.github/readme/contours.webp) |
 | Suminagashi marbling with the exact area-preserving drop map, eight palettes. p5.js. | A sunset sea with islands, a boat and birds; music arrives as ripples. Plain Canvas 2D, audio reactive. | A terrain drawn as a map, flown over for days without hitting a hill. three.js and GLSL. |
+
+## Gallery
+
+[![Twelve wallpapers Claude made with Promptpaper: a starry hill, a koi pond, a rainy street, a ribbon of light, two auroras, the open sea, a neon city, a sunset sea, a pixel castle, marbled ink and an anime swordsman in flames](.github/readme/gallery.jpg)](https://erenisci.github.io/promptpaper-mcp/gallery.html)
+
+The [gallery on the website](https://erenisci.github.io/promptpaper-mcp/gallery.html) shows every wallpaper Claude has made with Promptpaper so far as a moving clip, best first, filtered like the Workshop: Anime, Cyberpunk, Girls, Landscape, Pixel art, Sports, Vehicle and the rest of its 24 categories. A third of them Claude drew from scratch in code; the others started from a freely licensed photo, painting or illustration, credited under each clip. Only the examples above live in this repository with their pictures.
 
 ## Only what should move, moves
 
@@ -256,7 +265,7 @@ Other tools:
 | [`skill`](skill/wallpaper-engine-design) | The design guide as a Claude skill for claude.ai, without the tools |
 | [`docs`](docs) | The [website](https://erenisci.github.io/promptpaper-mcp/) |
 
-Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes GitHub Actions build `promptpaper.exe` and the `.mcpb` bundle and attach them.
+Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes GitHub Actions build the Windows binary, the `.mcpb` bundle and the skill zip and attach them.
 
 ## Roadmap
 
@@ -274,6 +283,8 @@ Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes 
 - [x] A motion check measured against 2,232 popular Workshop wallpapers
 - [x] Ambient sound, now playing, the real time of day, CRT; Workshop categories on every project
 - [x] Scene wallpapers: Wallpaper Engine's native format, with its built-in effects, masks from traced areas and its particle presets
+- [x] `breathe` for sleeping animals and resting people; sharper scene backgrounds
+- [x] A gallery of every wallpaper made so far, in all 24 Workshop categories, on the [website](https://erenisci.github.io/promptpaper-mcp/gallery.html)
 
 ## Contributing
 

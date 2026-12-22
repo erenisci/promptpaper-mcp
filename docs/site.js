@@ -1,9 +1,9 @@
-// Promptpaper site: hero switcher, before/after slider, gallery.
+// Promptpaper site: hero switcher, before/after slider, the best wallpapers and the examples.
 (function () {
   'use strict';
   var byId = {};
   (window.EXAMPLES || []).forEach(function (e) { byId[e.id] = e; });
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduced = window.Clips.reduced;
   var PIXEL = { 'pixel-castle': true };
 
   // "Alone, by Romain Guy (2014), CC0, ..." -> "Photo by Romain Guy";
@@ -78,7 +78,7 @@
     var credit = document.getElementById('pick-credit');
     credit.textContent = '';
     var parts = (e.credit || '').split(/\s(https:\/\/\S+)$/);
-    credit.append(parts[0] + ' ');
+    credit.append(parts[1] ? parts[0].replace(/,? via Wikimedia Commons\.?$/, '').replace(/\.$/, '') + ', ' : parts[0]);
     if (parts[1]) {
       var a = document.createElement('a');
       a.href = parts[1];
@@ -92,30 +92,10 @@
   });
   pick('rainy-night');
 
-  // ---- gallery: videos play only while on screen ----
+  // ---- made by Claude (best first) and the examples in the repository ----
+  var all = window.GALLERY || [];
+  var made = document.getElementById('made-list');
+  all.slice(0, 10).forEach(function (it) { made.appendChild(window.Clips.card(it)); });
   var list = document.getElementById('gallery-list');
-  var watch = 'IntersectionObserver' in window && !reduced ? new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) {
-      if (en.isIntersecting) en.target.play().catch(function () {}); else en.target.pause();
-    });
-  }, { threshold: 0.3 }) : null;
-  (window.EXAMPLES || []).forEach(function (e) {
-    var li = document.createElement('li');
-    if (PIXEL[e.id]) li.className = 'pixel';
-    var v = document.createElement('video');
-    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
-    v.poster = 'media/' + e.id + '-after.jpg';
-    v.src = 'media/' + e.id + '.mp4';
-    v.setAttribute('aria-label', e.title);
-    var h = document.createElement('h3');
-    var a = document.createElement('a');
-    a.href = 'https://github.com/erenisci/promptpaper-mcp/tree/main/examples/' + e.id;
-    a.textContent = e.title;
-    h.appendChild(a);
-    var p = document.createElement('p');
-    p.textContent = e.description;
-    li.append(v, h, p);
-    list.appendChild(li);
-    if (watch) watch.observe(v);
-  });
+  all.filter(function (it) { return it.example; }).forEach(function (it) { list.appendChild(window.Clips.card(it, { inRepo: true })); });
 })();

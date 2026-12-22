@@ -48,6 +48,13 @@
 
 <main>
 
+<section class="made" aria-labelledby="made-h">
+  <h2 id="made-h">Made by Claude</h2>
+  <p>Wallpapers Claude built with Promptpaper, best first. Some started from a free photo or painting; the ones drawn from scratch are pure code.</p>
+  <ul class="made-grid" id="made-list"></ul>
+  <p class="more"><a class="button primary" href="gallery.html">See all of them, by category</a></p>
+</section>
+
 <section class="steps" aria-labelledby="steps-h">
   <h2 id="steps-h">From download to desktop</h2>
   <ol>
@@ -55,8 +62,9 @@
       <h3>Install</h3>
       <p>You need Windows 10 or 11 and <a href="https://store.steampowered.com/app/431960/Wallpaper_Engine/">Wallpaper Engine</a> from Steam.</p>
       <p><strong>Claude Desktop:</strong> download <code>promptpaper-&lt;version&gt;.mcpb</code> from the <a href="https://github.com/erenisci/promptpaper-mcp/releases/latest">latest release</a> and double-click it.</p>
-      <p><strong>Claude Code:</strong> download <code>promptpaper.exe</code> and run</p>
+      <p><strong>Claude Code:</strong> download <code>promptpaper-&lt;version&gt;-windows-amd64.exe</code> and run</p>
       <pre><code>claude mcp add promptpaper -- "C:\path\to\promptpaper.exe"</code></pre>
+      <p>with the path to the file you downloaded.</p>
     </li>
     <li>
       <h3>Ask</h3>
@@ -116,7 +124,7 @@
       <div><dt>Water</dt><dd>ripples on lakes, seas and wet streets, only where the water is</dd></div>
       <div><dt>Sound</dt><dd>a music visualizer, lights that pulse to your music, quiet rain or wind if you want it</dd></div>
     </dl>
-    <p>Each effect can be placed in one part of the picture and is a switch in Wallpaper Engine's settings. Everything runs at well under a millisecond per frame, so it can live behind your work all day.</p>
+    <p>Each effect can be placed in one part of the picture and is a switch in Wallpaper Engine's settings. The effects take well under a millisecond of processor time per frame, so a wallpaper can live behind your work all day.</p>
   </div>
 </section>
 
@@ -142,10 +150,9 @@
 </section>
 
 <section class="gallery" aria-labelledby="gallery-h">
-  <h2 id="gallery-h">Examples</h2>
-  <p>Each one was built through the same tools you get, and each is rebuilt and checked in Wallpaper Engine by the test suite.</p>
+  <h2 id="gallery-h">Examples to rebuild</h2>
+  <p>These live in the repository with their pictures and settings. Each one is built through the same tools you get, and the test suite rebuilds and checks it in Wallpaper Engine.</p>
   <ul id="gallery-list"></ul>
-  <p class="more"><a class="button primary" href="gallery.html">See every wallpaper so far, by category</a></p>
 </section>
 
 </main>
@@ -156,6 +163,8 @@
 </footer>
 
 <script src="examples.js"></script>
+<script src="gallery.js"></script>
+<script src="clips.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
