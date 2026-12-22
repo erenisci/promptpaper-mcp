@@ -190,7 +190,7 @@ window.GALLERY = [
   "video": "media/gallery/ember-ronin.mp4",
   "poster": "media/gallery/ember-ronin.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-japan-mythology-kojiki-8897607/",
    "site": "Pixabay"
   },
@@ -209,7 +209,7 @@ window.GALLERY = [
   "video": "media/gallery/crimson-moon-blade.mp4",
   "poster": "media/gallery/crimson-moon-blade.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-anime-woman-8693034/",
    "site": "Pixabay"
   },
@@ -265,7 +265,7 @@ window.GALLERY = [
   "video": "media/gallery/riverside-dream.mp4",
   "poster": "media/gallery/riverside-dream.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-woman-sleep-nap-lake-8769375/",
    "site": "Pixabay"
   },
@@ -283,7 +283,7 @@ window.GALLERY = [
   "video": "media/gallery/festival-sparklers.mp4",
   "poster": "media/gallery/festival-sparklers.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-kimono-girl-fireworks-8253933/",
    "site": "Pixabay"
   },
@@ -302,7 +302,7 @@ window.GALLERY = [
   "video": "media/gallery/rune-circle.mp4",
   "poster": "media/gallery/rune-circle.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-fairy-sorcerer-mage-8759380/",
    "site": "Pixabay"
   },
@@ -336,7 +336,7 @@ window.GALLERY = [
   "video": "media/gallery/neon-rain.mp4",
   "poster": "media/gallery/neon-rain.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/girl-comic-anime-cyberpunk-woman-8728976/",
    "site": "Pixabay"
   },
@@ -372,7 +372,7 @@ window.GALLERY = [
   "video": "media/gallery/tokyo-aventador.mp4",
   "poster": "media/gallery/tokyo-aventador.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/tokyo-night-lamborghini-street-car-4132144/",
    "site": "Pixabay"
   },
@@ -496,7 +496,7 @@ window.GALLERY = [
   "video": "media/gallery/moonlit-keep.mp4",
   "poster": "media/gallery/moonlit-keep.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-castle-architecture-8821671/",
    "site": "Pixabay"
   },
@@ -531,7 +531,7 @@ window.GALLERY = [
   "video": "media/gallery/dragon-coast.mp4",
   "poster": "media/gallery/dragon-coast.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/fantasy-sun-sea-dragon-flying-4033001/",
    "site": "Pixabay"
   },
@@ -548,7 +548,7 @@ window.GALLERY = [
   "video": "media/gallery/golden-palace.mp4",
   "poster": "media/gallery/golden-palace.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-castle-magical-palace-8242193/",
    "site": "Pixabay"
   },
@@ -582,7 +582,7 @@ window.GALLERY = [
   "video": "media/gallery/maple-blade.mp4",
   "poster": "media/gallery/maple-blade.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-woman-warrior-samurai-8083208/",
    "site": "Pixabay"
   },
@@ -601,7 +601,7 @@ window.GALLERY = [
   "video": "media/gallery/winter-sunset.mp4",
   "poster": "media/gallery/winter-sunset.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-man-morning-anime-8750166/",
    "site": "Pixabay"
   },
@@ -619,7 +619,7 @@ window.GALLERY = [
   "video": "media/gallery/the-detective.mp4",
   "poster": "media/gallery/the-detective.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/male-hat-detective-spy-evening-8885807/",
    "site": "Pixabay"
   },
@@ -638,7 +638,7 @@ window.GALLERY = [
   "video": "media/gallery/shades-after-dark.mp4",
   "poster": "media/gallery/shades-after-dark.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-man-sunglasses-anime-8952878/",
    "site": "Pixabay"
   },
@@ -656,7 +656,7 @@ window.GALLERY = [
   "video": "media/gallery/summer-shades.mp4",
   "poster": "media/gallery/summer-shades.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-woman-sunny-anime-8560105/",
    "site": "Pixabay"
   },
@@ -674,7 +674,7 @@ window.GALLERY = [
   "video": "media/gallery/red-dress.mp4",
   "poster": "media/gallery/red-dress.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-woman-beach-beauty-8346824/",
    "site": "Pixabay"
   },
@@ -692,7 +692,7 @@ window.GALLERY = [
   "video": "media/gallery/headphones.mp4",
   "poster": "media/gallery/headphones.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-woman-face-character-8172974/",
    "site": "Pixabay"
   },
@@ -711,7 +711,7 @@ window.GALLERY = [
   "video": "media/gallery/dance-floor.mp4",
   "poster": "media/gallery/dance-floor.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/ai-generated-girl-dancer-dance-8885140/",
    "site": "Pixabay"
   },
@@ -921,7 +921,7 @@ window.GALLERY = [
   "video": "media/gallery/smoke-show.mp4",
   "poster": "media/gallery/smoke-show.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/black-car-concept-vehicle-auto-4340959/",
    "site": "Pixabay"
   },
@@ -938,7 +938,7 @@ window.GALLERY = [
   "video": "media/gallery/m3-in-the-rain.mp4",
   "poster": "media/gallery/m3-in-the-rain.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/cars-auto-classic-bmw-e30-4779177/",
    "site": "Pixabay"
   },
@@ -955,7 +955,7 @@ window.GALLERY = [
   "video": "media/gallery/m4-after-hours.mp4",
   "poster": "media/gallery/m4-after-hours.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/car-vehicle-parking-lot-auto-893224/",
    "site": "Pixabay"
   },
@@ -989,7 +989,7 @@ window.GALLERY = [
   "video": "media/gallery/huayra-in-paris.mp4",
   "poster": "media/gallery/huayra-in-paris.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/pagani-hauyra-pearl-carbon-fiber-2769165/",
    "site": "Pixabay"
   },
@@ -1161,7 +1161,7 @@ window.GALLERY = [
   "video": "media/gallery/pixel-farm.mp4",
   "poster": "media/gallery/pixel-farm.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/pixelart-retro-cute-pixels-8-bit-9644216/",
    "site": "Pixabay"
   },
@@ -1294,7 +1294,7 @@ window.GALLERY = [
   "video": "media/gallery/whip-at-sundown.mp4",
   "poster": "media/gallery/whip-at-sundown.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/motocross-dirtbike-jump-whip-ramp-7926839/",
    "site": "Pixabay"
   },
@@ -1312,7 +1312,7 @@ window.GALLERY = [
   "video": "media/gallery/skate-silhouettes.mp4",
   "poster": "media/gallery/skate-silhouettes.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/skateboard-pipe-sunset-silhouette-4030508/",
    "site": "Pixabay"
   },
@@ -1364,7 +1364,7 @@ window.GALLERY = [
   "video": "media/gallery/line-of-scrimmage.mp4",
   "poster": "media/gallery/line-of-scrimmage.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/athletes-american-football-players-1867185/",
    "site": "Pixabay"
   },
@@ -1743,7 +1743,7 @@ window.GALLERY = [
   "video": "media/gallery/big-air.mp4",
   "poster": "media/gallery/big-air.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; photo)",
    "url": "https://pixabay.com/photos/big-air-snow-snowboard-snowboarding-1283525/",
    "site": "Pixabay"
   },
@@ -1761,7 +1761,7 @@ window.GALLERY = [
   "video": "media/gallery/deer-valley.mp4",
   "poster": "media/gallery/deer-valley.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/landscape-deer-mountain-nature-5426755/",
    "site": "Pixabay"
   },
@@ -1779,7 +1779,7 @@ window.GALLERY = [
   "video": "media/gallery/rainbow-meadow.mp4",
   "poster": "media/gallery/rainbow-meadow.jpg",
   "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated; preview size, full size on the page)",
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
    "url": "https://pixabay.com/illustrations/mountains-flowers-spring-pond-9553822/",
    "site": "Pixabay"
   },
