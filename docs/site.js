@@ -6,9 +6,12 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var PIXEL = { 'pixel-castle': true };
 
-  // "Utagawa Hiroshige, Shono: Driving Rain ..., 1833-34. Cleveland ..." -> "After Utagawa Hiroshige, 1833-34"
+  // "Alone, by Romain Guy (2014), CC0, ..." -> "Photo by Romain Guy";
+  // "Albert Bierstadt, Among the Sierra Nevada, California, 1868. ..." -> "After Albert Bierstadt, 1868"
   function shortCredit(e) {
     if (!e.credit || /^Original/.test(e.credit)) return 'Original, made for Promptpaper';
+    var by = e.credit.match(/, by ([^,(]+)/);
+    if (by) return 'Photo by ' + by[1].trim();
     var artist = e.credit.split(',')[0];
     var year = (e.credit.match(/\b1[0-9]{3}(-[0-9]{2,4})?\b/) || [''])[0];
     return 'After ' + artist + (year ? ', ' + year : '');
@@ -87,7 +90,7 @@
   document.querySelectorAll('[data-pick]').forEach(function (b) {
     b.addEventListener('click', function () { pick(b.dataset.pick); });
   });
-  pick('rain-at-shono');
+  pick('rainy-night');
 
   // ---- gallery: videos play only while on screen ----
   var list = document.getElementById('gallery-list');

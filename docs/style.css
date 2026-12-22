@@ -1,6 +1,5 @@
-/* Promptpaper site. Palette from the examples: the Prussian blue of
-   Hiroshige's prints as the ground, their paper for text, the lantern amber
-   of Pixel Castle for anything you can act on. */
+/* Promptpaper site. A night palette: deep blue as the ground, warm paper
+   for text, the lantern amber of Pixel Castle for anything you can act on. */
 :root {
   --ink: #13203a;
   --night: #0d1628;
@@ -118,6 +117,34 @@ details[open] summary { margin-bottom: 0.75rem; }
 #gallery-list .pixel video { image-rendering: pixelated; }
 #gallery-list h3 { margin-top: 0.8rem; font-style: italic; font-size: 1.3rem; }
 #gallery-list p { margin-top: 0.3rem; color: var(--mist); font-size: 0.95rem; }
+
+/* ---- gallery page: a wall of clips, filtered like the Workshop ---- */
+.wall-head { padding: calc(var(--gap) * 1.5) calc(var(--gap) * 1.5) 0; display: grid; gap: 1rem; }
+.wall-head .brand { text-decoration: none; justify-self: start; }
+.wall-head h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); letter-spacing: -0.01em; }
+.wall-head > p { max-width: var(--measure); color: var(--mist); font-size: 1.1rem; }
+.cats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.cats button { font: 500 0.95rem var(--text); color: var(--paper); background: var(--night); border: 1px solid var(--line); border-radius: 999px; padding: 0.4rem 0.95rem; cursor: pointer; }
+.cats button span { color: var(--mist); }
+.cats button:hover { border-color: var(--mist); }
+.cats button[aria-pressed='true'] { background: var(--lantern); border-color: var(--lantern); color: var(--night); }
+.cats button[aria-pressed='true'] span { color: var(--night); }
+.wall main { padding: 2rem calc(var(--gap) * 1.5) 5rem; }
+.count { color: var(--mist); font-size: 0.95rem; }
+.wall-grid { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 2.25rem var(--gap); }
+.wall-grid li[hidden] { display: none; }
+.wall-grid video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--night); cursor: zoom-in; }
+.wall-grid .pixel video, #big video.pixel { image-rendering: pixelated; }
+.wall-grid h2 { margin-top: 0.8rem; font-style: italic; font-size: 1.3rem; }
+.wall-grid .desc { margin-top: 0.3rem; color: var(--mist); font-size: 0.95rem; }
+.wall-grid .meta, .wall-grid .credit { margin-top: 0.35rem; color: var(--mist); font-size: 0.82rem; }
+.wall-grid .meta { color: var(--paper); opacity: 0.8; }
+#big { padding: 0; border: 0; background: transparent; color: var(--paper); max-width: 96vw; }
+#big::backdrop { background: rgba(13, 22, 40, 0.93); }
+#big video { width: min(94vw, 1280px); aspect-ratio: 16 / 9; border-radius: 8px; background: var(--night); }
+#big p { margin-top: 0.75rem; font-family: var(--display); font-style: italic; font-size: 1.2rem; }
+#big .close { position: absolute; top: 0.6rem; right: 0.6rem; font: 500 0.9rem var(--text); color: var(--paper); background: rgba(13, 22, 40, 0.8); border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.more { margin-top: 2.5rem; }
 
 footer { padding: 3rem calc(var(--gap) * 1.5) 4rem; border-top: 1px solid var(--line); display: grid; gap: 0.75rem; color: var(--mist); font-size: 0.92rem; max-width: 60rem; }
 

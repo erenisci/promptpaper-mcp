@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptpaper: every wallpaper so far</title>
+<meta name="description" content="Every wallpaper made with Promptpaper so far, sorted by Wallpaper Engine's Workshop categories.">
+<meta property="og:title" content="Promptpaper: every wallpaper so far">
+<meta property="og:description" content="Moving wallpapers made with Promptpaper, by Workshop category.">
+<meta property="og:image" content="https://erenisci.github.io/promptpaper-mcp/media/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml">
+</head>
+<body class="wall">
+
+<header class="wall-head">
+  <a class="brand" href="./">Promptpaper</a>
+  <h1>Every wallpaper so far</h1>
+  <p>All of them were made with Promptpaper's tools, from a freely licensed picture or from code. Pick a category the way you would on the Workshop. The clips are a few seconds long and silent; on your desktop they keep moving, and many react to music.</p>
+  <div class="cats" role="group" aria-label="Category" id="cats"></div>
+</header>
+
+<main>
+  <p class="count" id="count" aria-live="polite"></p>
+  <ul class="wall-grid" id="wall"></ul>
+</main>
+
+<dialog id="big" aria-label="Larger view">
+  <video muted loop playsinline></video>
+  <p></p>
+  <button type="button" class="close">Close</button>
+</dialog>
+
+<footer>
+  <p><strong>Promptpaper</strong> is open source under the MIT license. Made by <a href="https://github.com/erenisci">Eren İşci</a>. Not affiliated with Wallpaper Engine or Anthropic.</p>
+  <p>Each picture's author, license and source are under its clip. Photos from Pixabay and Unsplash are shown here under their sites' licenses and are not part of the repository; the <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">examples</a> are, with their pictures.</p>
+</footer>
+
+<script src="gallery.js"></script>
+<script src="gallery-page.js"></script>
+</body>
+</html>

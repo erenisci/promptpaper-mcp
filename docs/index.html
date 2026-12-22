@@ -18,7 +18,7 @@
 
 <header class="hero" id="top">
   <div class="stage" aria-hidden="true">
-    <video id="hero-video" muted loop playsinline autoplay poster="media/rain-at-shono-after.jpg" src="media/rain-at-shono.mp4"></video>
+    <video id="hero-video" muted loop playsinline autoplay poster="media/rainy-night-after.jpg" src="media/rainy-night.mp4"></video>
   </div>
   <div class="hero-text">
     <p class="brand">Promptpaper</p>
@@ -26,21 +26,22 @@
     <p class="lede">Promptpaper connects Claude to Wallpaper Engine on your Windows PC. Ask in plain words, give it a picture if you like, and the result lands on your desktop.</p>
     <p class="actions">
       <a class="button primary" href="https://github.com/erenisci/promptpaper-mcp/releases/latest">Download for Windows</a>
+      <a class="button" href="gallery.html">See the wallpapers</a>
       <a class="button" href="https://github.com/erenisci/promptpaper-mcp">Source on GitHub</a>
     </p>
     <p class="fine">Free and open source. It runs with your own Claude subscription; Promptpaper itself has no server and collects nothing.</p>
   </div>
   <figure class="label" aria-live="polite">
     <figcaption>
-      <span class="label-title" id="hero-title">Rain at Shono</span>
-      <span class="label-credit" id="hero-credit">After Utagawa Hiroshige, 1833-34</span>
+      <span class="label-title" id="hero-title">Rainy Night</span>
+      <span class="label-credit" id="hero-credit">Photo by Romain Guy</span>
     </figcaption>
     <div class="switch" role="group" aria-label="Show another wallpaper">
-      <button type="button" data-hero="rain-at-shono" aria-pressed="true"><img src="media/rain-at-shono-after.jpg" alt="Rain at Shono"></button>
-      <button type="button" data-hero="pixel-castle" aria-pressed="false"><img src="media/pixel-castle-after.jpg" alt="Pixel Castle"></button>
+      <button type="button" data-hero="rainy-night" aria-pressed="true"><img src="media/rainy-night-after.jpg" alt="Rainy Night"></button>
+      <button type="button" data-hero="northern-lights" aria-pressed="false"><img src="media/northern-lights-after.jpg" alt="Northern Lights"></button>
+      <button type="button" data-hero="kirkjufell" aria-pressed="false"><img src="media/kirkjufell-after.jpg" alt="Kirkjufell"></button>
       <button type="button" data-hero="sierra-light" aria-pressed="false"><img src="media/sierra-light-after.jpg" alt="Sierra Light"></button>
-      <button type="button" data-hero="moonlit-ruins" aria-pressed="false"><img src="media/moonlit-ruins-after.jpg" alt="Moonlit Ruins"></button>
-      <button type="button" data-hero="contours" aria-pressed="false"><img src="media/contours-after.jpg" alt="Contours"></button>
+      <button type="button" data-hero="pixel-castle" aria-pressed="false"><img src="media/pixel-castle-after.jpg" alt="Pixel Castle"></button>
     </div>
   </figure>
 </header>
@@ -61,7 +62,7 @@
       <h3>Ask</h3>
       <p>Talk to Claude as you would to a designer.</p>
       <ul class="prompts">
-        <li>Make my wallpaper this Hiroshige print, with the rain really falling.</li>
+        <li>Make my wallpaper this city photo at night, with rain running down the window.</li>
         <li>Pixel art castle at night. Here are my sprites; make the clouds and the airship move.</li>
         <li>Something calm that reacts to my music.</li>
         <li>Use this video as my wallpaper on the second monitor.</li>
@@ -81,15 +82,15 @@
     <p>Drag the line. On the left the picture as it was given, on the right the wallpaper Claude made from it with one tool call.</p>
   </div>
   <div class="compare-tabs" role="tablist" aria-label="Pictures">
-    <button role="tab" type="button" data-pick="rain-at-shono" aria-selected="true">Rain at Shono</button>
-    <button role="tab" type="button" data-pick="snow-at-kambara" aria-selected="false">Snow at Kambara</button>
+    <button role="tab" type="button" data-pick="rainy-night" aria-selected="true">Rainy Night</button>
+    <button role="tab" type="button" data-pick="northern-lights" aria-selected="false">Northern Lights</button>
+    <button role="tab" type="button" data-pick="kirkjufell" aria-selected="false">Kirkjufell</button>
     <button role="tab" type="button" data-pick="sierra-light" aria-selected="false">Sierra Light</button>
-    <button role="tab" type="button" data-pick="moonlit-ruins" aria-selected="false">Moonlit Ruins</button>
     <button role="tab" type="button" data-pick="pixel-castle" aria-selected="false">Pixel Castle</button>
   </div>
   <div class="slider" id="slider" style="--cut: 50%">
-    <video id="after" muted loop playsinline autoplay preload="auto" poster="media/rain-at-shono-after.jpg" src="media/rain-at-shono.mp4"></video>
-    <img id="before" src="media/rain-at-shono-before.jpg" alt="">
+    <video id="after" muted loop playsinline autoplay preload="auto" poster="media/rainy-night-after.jpg" src="media/rainy-night.mp4"></video>
+    <img id="before" src="media/rainy-night-before.jpg" alt="">
     <span class="tag tag-before">Your picture</span>
     <span class="tag tag-after">Wallpaper</span>
     <input type="range" id="cut" min="0" max="100" value="50" aria-label="Show more of the original or of the wallpaper">
@@ -108,12 +109,12 @@
   <div class="effects">
     <h3>What it can add</h3>
     <dl>
-      <div><dt>Falling</dt><dd>snow, rain, cherry petals, autumn leaves</dd></div>
-      <div><dt>Glowing</dt><dd>fireflies, embers, sunlit dust, twinkling stars</dd></div>
-      <div><dt>Light and air</dt><dd>light rays, drifting fog, a color tint, a vignette</dd></div>
-      <div><dt>Water</dt><dd>ripples on lakes, seas and reflections, only where the water is</dd></div>
-      <div><dt>Camera</dt><dd>a slow zoom, depth that follows the mouse</dd></div>
-      <div><dt>Layers</dt><dd>your transparent PNGs that drift across, bob, float or sway</dd></div>
+      <div><dt>Moving parts</dt><dd>clouds and waterfalls that flow, trees and grass that sway, sleeping animals that breathe</dd></div>
+      <div><dt>Falling</dt><dd>snow, rain, rain running down the glass, cherry petals, autumn leaves</dd></div>
+      <div><dt>Glowing</dt><dd>neon that buzzes, windows that flicker, fireflies, embers, stars, an aurora</dd></div>
+      <div><dt>Light and air</dt><dd>light rays, bloom, drifting fog, cloud shadows, heat haze</dd></div>
+      <div><dt>Water</dt><dd>ripples on lakes, seas and wet streets, only where the water is</dd></div>
+      <div><dt>Sound</dt><dd>a music visualizer, lights that pulse to your music, quiet rain or wind if you want it</dd></div>
     </dl>
     <p>Each effect can be placed in one part of the picture and is a switch in Wallpaper Engine's settings. Everything runs at well under a millisecond per frame, so it can live behind your work all day.</p>
   </div>
@@ -144,13 +145,14 @@
   <h2 id="gallery-h">Examples</h2>
   <p>Each one was built through the same tools you get, and each is rebuilt and checked in Wallpaper Engine by the test suite.</p>
   <ul id="gallery-list"></ul>
+  <p class="more"><a class="button primary" href="gallery.html">See every wallpaper so far, by category</a></p>
 </section>
 
 </main>
 
 <footer>
   <p><strong>Promptpaper</strong> is open source under the MIT license. Made by <a href="https://github.com/erenisci">Eren İşci</a>. Not affiliated with Wallpaper Engine or Anthropic.</p>
-  <p>Pictures: Hiroshige prints from the Cleveland Museum of Art (CC0); Bierstadt and Thomas Cole paintings in the public domain; Pixel Castle, Floating Ink, Resonance and Contours are original. Full credits are in each <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">example's README</a>.</p>
+  <p>Pictures: Rainy Night by Romain Guy (CC0), Northern Lights by Christoph Strässler (CC BY-SA 2.0), Kirkjufell by vaidyanathan (CC BY-SA 4.0), all via Wikimedia Commons; Sierra Light after Albert Bierstadt (public domain); Pixel Castle, Floating Ink, Resonance and Contours are original. Full credits are in each <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">example's README</a>.</p>
 </footer>
 
 <script src="examples.js"></script>
