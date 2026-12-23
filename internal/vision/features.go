@@ -19,6 +19,8 @@ var (
 	partLips    = []int{11, 12, 13}
 	partHair    = []int{17}
 	partHat     = []int{18}
+	// skin, eyes, ears, nose, lips, neck and clothes
+	notHair = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
 )
 
 const (

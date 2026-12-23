@@ -173,6 +173,8 @@
         "area": {"type": "area", "default": [0.3, 0.3, 0.7, 0.8], "help": "the body; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
         "amount": {"type": "number", "default": 1, "min": 0, "max": 3},
         "rise": {"type": "area", "default": [], "help": "what the breath lifts: the head and shoulders above the chest; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture"},
+        "map": {"type": "number", "default": 0, "min": 0, "max": 24, "help": "filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone"},
+        "lift": {"type": "number", "default": 0.0055, "min": 0, "max": 0.03, "help": "with map: how far a breath lifts shoulders and head, fraction of the picture height"},
         "rate": {"type": "number", "default": 18, "min": 4, "max": 40, "help": "breaths per minute: about 12 for a resting person, 20 to 30 for a sleeping cat or dog"},
         "anchor": {"type": "choice", "default": "bottom", "choices": ["bottom", "top", "left", "right"], "help": "the side the body rests on, which stays still"},
         "edges": {"type": "bool", "default": true, "help": "snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them"},
@@ -462,6 +464,7 @@
         "period": {"type": "number", "default": 5, "min": 0.8, "max": 30, "help": "seconds of one idle movement or nod"},
         "every": {"type": "number", "default": 0, "min": 0, "max": 120, "help": "average seconds between looks, flicks or tail swings; 0 for the natural rhythm"},
         "amount": {"type": "number", "default": 1, "min": 0, "max": 2},
+        "map": {"type": "number", "default": 0, "min": 0, "max": 24, "help": "filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone"},
         "feather": {"type": "number", "default": 0.025, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
       }
     },
@@ -476,6 +479,7 @@
         "size": {"type": "number", "default": 0.014, "min": 0.001, "max": 0.08, "help": "how far the free end moves, fraction of the picture height: 0.007 calm, 0.014 a breeze, 0.03 wind"},
         "period": {"type": "number", "default": 2.8, "min": 0.8, "max": 12, "help": "seconds of one wave; longer for heavy cloth"},
         "amount": {"type": "number", "default": 1, "min": 0, "max": 2},
+        "map": {"type": "number", "default": 0, "min": 0, "max": 24, "help": "filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone"},
         "feather": {"type": "number", "default": 0.02, "min": 0, "max": 0.2, "help": "soft edge, fraction of the picture width"}
       }
     },

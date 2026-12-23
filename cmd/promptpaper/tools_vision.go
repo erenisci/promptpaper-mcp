@@ -471,7 +471,7 @@ func givenArea(v any) [][]vision.Point {
 // them in cfg, or keeps those already there.
 func (l *living) install(ctx context.Context, dir string, cfg *fx.Config, prev *fx.Config) error {
 	if l.files == nil {
-		cfg.Cutouts, cfg.Lids, cfg.Plate, cfg.Study = prev.Cutouts, prev.Lids, prev.Plate, prev.Study
+		cfg.Cutouts, cfg.Lids, cfg.Maps, cfg.Plate, cfg.Study = prev.Cutouts, prev.Lids, prev.Maps, prev.Plate, prev.Study
 		return nil
 	}
 	copyIn := func(full, name string) (string, error) {
@@ -491,6 +491,13 @@ func (l *living) install(ctx context.Context, dir string, cfg *fx.Config, prev *
 			return err
 		}
 		cfg.Lids = append(cfg.Lids, fx.Lid{Image: rel, Box: fact.Box[:], Lash: fact.Lash, Thick: fact.Thick, Parts: fact.Parts})
+	}
+	for i, f := range l.files.Maps {
+		rel, err := copyIn(f, fmt.Sprintf("map-%02d.png", i+1))
+		if err != nil {
+			return err
+		}
+		cfg.Maps = append(cfg.Maps, rel)
 	}
 	if l.files.Plate == "" {
 		return nil

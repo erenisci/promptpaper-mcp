@@ -40,6 +40,7 @@ type StudyFiles struct {
 	JSON    string // full paths
 	Cutouts []string
 	Lids    []string
+	Maps    []string
 	Plate   string
 }
 
@@ -72,6 +73,11 @@ func (st *Study) Save() (string, error) {
 	}
 	for i, l := range st.Lids {
 		if err := WritePNG(filepath.Join(dir, fmt.Sprintf("lid-%d.png", i+1)), l.Image()); err != nil {
+			return "", err
+		}
+	}
+	for i, m := range st.Maps {
+		if err := WritePNG(filepath.Join(dir, fmt.Sprintf("map-%02d.png", i+1)), m); err != nil {
 			return "", err
 		}
 	}
@@ -142,6 +148,8 @@ func Open(name string) (*StudyFiles, error) {
 	sort.Strings(out.Cutouts)
 	out.Lids, _ = filepath.Glob(filepath.Join(dir, "lid-*.png"))
 	sort.Strings(out.Lids)
+	out.Maps, _ = filepath.Glob(filepath.Join(dir, "map-*.png"))
+	sort.Strings(out.Maps)
 	if p := filepath.Join(dir, "plate.jpg"); len(out.Cutouts) > 0 {
 		if _, err := os.Stat(p); err == nil {
 			out.Plate = p

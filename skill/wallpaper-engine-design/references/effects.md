@@ -74,6 +74,8 @@ A sleeping animal or resting person breathes: the area swells slowly away from t
 - `area`: area, default [0.3,0.3,0.7,0.8]: the body; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
 - `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `lift`: number, default 0.0055, 0 to 0.03: with map: how far a breath lifts shoulders and head, fraction of the picture height
+- `map`: number, default 0, 0 to 24: filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone
 - `rate`: number, default 18, 4 to 40: breaths per minute: about 12 for a resting person, 20 to 30 for a sleeping cat or dog
 - `rise`: area, default []: what the breath lifts: the head and shoulders above the chest; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 
@@ -407,6 +409,7 @@ Hair, a scarf, a cape, a skirt, a mane, long grass: fixed at the root, the free 
 - `area`: area, default [0.6,0.2,0.8,0.8]: the lock or cloth; keep it off the face; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
 - `line`: points, default [[0.6,0.2],[0.7,0.7]]: two points: where it is fixed, then its free end
+- `map`: number, default 0, 0 to 24: filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone
 - `period`: number, default 2.8, 0.8 to 12: seconds of one wave; longer for heavy cloth
 - `size`: number, default 0.014, 0.001 to 0.08: how far the free end moves, fraction of the picture height: 0.007 calm, 0.014 a breeze, 0.03 wind
 
@@ -439,6 +442,7 @@ Turns a part of a body a little round the joint it hangs on: a head, an ear, a t
 - `area`: area, default [0.3,0,0.7,0.4]: the part that turns, traced with a little room around it; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `every`: number, default 0, 0 to 120: average seconds between looks, flicks or tail swings; 0 for the natural rhythm
 - `feather`: number, default 0.025, 0 to 0.2: soft edge, fraction of the picture width
+- `map`: number, default 0, 0 to 24: filled in by analyze_picture: which of the measured weight maps says how much every place moves; 0 for the area alone
 - `period`: number, default 5, 0.8 to 30: seconds of one idle movement or nod
 - `pivot`: points, default [[0.5,0.4]]: one point: the joint it turns round (the neck, the root of an ear or tail, the feet for a whole body)
 - `style`: choice, default "idle", one of idle|look|nod|flick|tail: idle: never quite still; look: now and then turns to look; nod: to slow music; flick: an ear twitches every 9 to 22 seconds; tail: swings now and then

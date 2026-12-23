@@ -380,3 +380,21 @@ func TestLivingEffectsNeedPlaces(t *testing.T) {
 		}
 	}
 }
+
+// A person breathes by a weight map alone. An empty area must stay empty then,
+// not turn into the usual one, which would bend the picture a second time.
+func TestBreatheByMapKeepsItsAreaEmpty(t *testing.T) {
+	for _, area := range []any{[]any{}, nil} {
+		spec := Spec{"type": "breathe", "map": 1.0, "lift": 0.01}
+		if area != nil {
+			spec["area"] = area
+		}
+		cfg := Config{Maps: []string{"map.png"}, Effects: []Spec{spec}}
+		if err := catalog(t).Normalize(&cfg); err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.Effects[0]; !emptyArea(got["area"]) || got["map"] != 1.0 && got["map"] != 1 {
+			t.Errorf("area %v became %v", area, got)
+		}
+	}
+}

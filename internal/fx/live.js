@@ -111,7 +111,7 @@
     'vec2 rot(vec2 p, float r) { float c = cos(r), s = sin(r); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }',
     // how far one part carries the point p; Q.w tells its kind
     'vec2 part(vec2 p, vec4 P, vec4 Q, float w) {',
-    '  if (Q.w < 0.5 || w < 0.002) return vec2(0.0);',
+    '  if (Q.w < 0.5 || abs(w) < 0.002) return vec2(0.0);',
     '  vec2 r = p - P.xy;',
     '  if (Q.w < 1.5) {', // strand: root, root to tip, amplitude, phase, bend
     '    float len = length(P.zw); vec2 dir = P.zw / len, n = vec2(-dir.y, dir.x);',
@@ -302,6 +302,7 @@
       if (cfg.plate) want.push(['plate', cfg.plate]);
       if (cfg.depth) want.push(['depth', cfg.depth]);
       (cfg.cutouts || []).forEach(function (c, i) { want.push(['cut' + i, c.mask]); });
+      (cfg.maps || []).forEach(function (m, i) { want.push(['map' + (i + 1), m]); });
       if (fx.blink) (cfg.lids || []).forEach(function (l, i) { want.push(['lid' + i, l.image]); });
       return Promise.all(want.map(function (w) {
         return new Promise(function (ok) {
@@ -315,13 +316,22 @@
 
     // a cut-out or depth map as numbers from 0 to 1; they are made from the
     // cropped picture, so they are used whole
-    function greys(img, w, h) {
+    function greys(img, w, h, channel) {
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       var g = c.getContext('2d');
       g.drawImage(img, 0, 0, w, h);
       var d = g.getImageData(0, 0, w, h).data, o = new Float32Array(w * h);
-      for (var i = 0; i < o.length; i++) o[i] = d[i * 4] / 255;
+      for (var i = 0; i < o.length; i++) o[i] = d[i * 4 + (channel || 0)] / 255;
       return o;
+    }
+    // The weights of an effect: a measured map (128 is no motion, less is the
+    // other way) if there is one, else its area with a soft edge.
+    function weightsOf(f, area, w, h, feather, channel) {
+      var img = pics['map' + f.o.map];
+      if (!f.o.map || !img) return H.maskOf(area, w, h, feather);
+      var m = greys(img, w, h, channel);
+      for (var i = 0; i < m.length; i++) { m[i] = (m[i] * 255 - 128) / 127; if (Math.abs(m[i]) < 0.006) m[i] = 0; }
+      return m;
     }
     // where cut-outs stand that keep their place; flyers leave theirs
     self.front = function (w, h) {
@@ -362,7 +372,7 @@
         var best = base, share = 0.4, held = 0.5;
         cuts.forEach(function (c) {
           var a = 0, b = 0;
-          for (var i = 0; i < m.length; i += 3) { a += m[i] * c.mask[i]; b += m[i]; }
+          for (var i = 0; i < m.length; i += 3) { a += Math.abs(m[i]) * c.mask[i]; b += Math.abs(m[i]); }
           if (!b) return;
           a /= b;
           if (root && a > 0.04) {
@@ -376,7 +386,7 @@
       }
       function add(f, kind, area, feather, extra) {
         steps.push(function () {
-          var m = H.maskOf(area, mw, mh, feather), layer = home(m, extra.root);
+          var m = kind === 'swell' || kind === 'rise' ? H.maskOf(area, mw, mh, feather) : weightsOf(f, area, mw, mh, feather, extra.channel), layer = home(m, extra.root);
           if (layer.parts.length >= PARTS - (layer === base && fx.liquid ? 1 : 0)) { console.error('Promptpaper FX: too many moving parts on one subject; ' + f.id + ' stays still'); return; }
           var p = { f: f, kind: kind, at: sampler(m, mw, mh) };
           for (var k in extra) p[k] = extra[k];
@@ -389,7 +399,12 @@
       (fx.strands || []).forEach(function (f, i) { add(f, 'strand', f.o.area, f.o.feather, { root: pt(f.o.line, 0, [0.5, 0.3]), tip: pt(f.o.line, 1, [0.5, 0.6]), n: i, phase: i * 1.9, x: 0, v: 0 }); });
       (fx.wings || []).forEach(function (f, i) { add(f, 'wing', f.o.area, f.o.feather, { root: pt(f.o.line, 0, [0.5, 0.5]), tip: pt(f.o.line, 1, [0.4, 0.4]), n: i, phase: 0, v: 0 }); });
       var br = one('breathe'), mz = one('muzzle');
-      if (br) {
+      if (br && br.o.map && pics['map' + br.o.map]) {
+        // measured: shoulders and head rise as one and the chest widens
+        add(br, 'lift', null, 0, { dir: [0, -1], channel: 0 });
+        add(br, 'lift', null, 0, { dir: [1, 0], channel: 1 });
+      }
+      if (br && br.o.area.length) {
         H.polygons(br.o.area).slice(0, 4).forEach(function (poly) {
           var b = H.bbox([poly]), an = br.o.anchor, side = an === 'left' || an === 'right';
           add(br, 'swell', [poly], br.o.feather, {
@@ -608,6 +623,7 @@
             P.set([p.root[0], p.root[1], wx / wl, wy / wl], k); Q.set([0.5 * o.size * level(p.f, rdt) * (0.35 + 0.65 * p.v), p.phase, 1.2 / wl, 5], k);
           }
           else if (p.kind === 'swell') { P.set([p.c[0], p.c[1], p.w[0], p.w[1]], k); Q.set([p.size * kb * b, 0, 0, 3], k); }
+          else if (p.kind === 'lift') { P.set([0, 0, p.dir[0], p.dir[1]], k); Q.set([o.lift * kb * b, 0, 0, 4], k); }
           else if (p.kind === 'rise') { P.set([0, 0, 0, -1], k); Q.set([0.0055 * kb * b, 0, 0, 4], k); }
           else if (p.kind === 'nose') { P.set([p.c[0], p.c[1], p.w[0], p.w[1]], k); Q.set([p.size * km * b, 0, 0, 3], k); }
           else if (p.kind === 'jaw') { P.set([0, 0, 0, 1], k); Q.set([p.drop * km * (0.75 * (1 - b) * ease(0.3, 0.6, E.breath.phase) + 0.25 * (0.5 + 0.5 * drift(w / 6, 91))), 0, 0, 4], k); }

@@ -74,7 +74,7 @@ func TestLimitsAreNoted(t *testing.T) {
 
 func TestSaveAndOpen(t *testing.T) {
 	t.Setenv("PROMPTPAPER_TOOLS", filepath.Join(t.TempDir(), "tools"))
-	st := &Study{Crop: []float64{0, 0, 1, 0.9}, Effects: []map[string]any{{"type": "blink"}}, Cutouts: []*Mask{disc(40, 20, 20, 10, 8, 8)}, Plate: image.NewRGBA(image.Rect(0, 0, 40, 20))}
+	st := &Study{Crop: []float64{0, 0, 1, 0.9}, Effects: []map[string]any{{"type": "blink"}}, Maps: []image.Image{weights(disc(40, 20, 20, 10, 8, 8), nil)}, Cutouts: []*Mask{disc(40, 20, 20, 10, 8, 8)}, Plate: image.NewRGBA(image.Rect(0, 0, 40, 20))}
 	name, err := st.Save()
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +83,7 @@ func TestSaveAndOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Cutouts) != 1 || got.Plate == "" || got.Study.Crop[3] != 0.9 || len(got.Study.Effects) != 1 {
+	if len(got.Cutouts) != 1 || len(got.Maps) != 1 || got.Plate == "" || got.Study.Crop[3] != 0.9 || len(got.Study.Effects) != 1 {
 		t.Errorf("%+v", got)
 	}
 	for _, bad := range []string{"", "../../x", "0123456789"} {

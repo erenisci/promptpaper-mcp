@@ -266,6 +266,7 @@ func assetFiles(cat *fx.Catalog, cfg fx.Config) []string {
 	for _, c := range cfg.Cutouts {
 		files = append(files, c.Mask)
 	}
+	files = append(files, cfg.Maps...)
 	for _, l := range cfg.Lids {
 		files = append(files, l.Image)
 	}

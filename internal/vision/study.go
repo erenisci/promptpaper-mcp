@@ -41,6 +41,8 @@ type Study struct {
 	// has to know about them.
 	Lids     []*Lid    `json:"-"`
 	LidFacts []LidFact `json:"lids,omitempty"`
+	// Maps are weight maps effects refer to by number, from 1.
+	Maps []image.Image `json:"-"`
 	// Closeups are places worth a second look (eyes), as boxes.
 	Closeups []Box     `json:"-"`
 	Eyes     [][]Point `json:"-"`
@@ -158,7 +160,10 @@ type studier struct {
 	eyes    []any
 	animals bool // whether eyes belong to an animal
 	bodies  []any
-	rise    []any
+	masks   []*Mask // of characters: people, animals
+	people  []neck
+	hairs   []hair
+	rigs    []func() // work that waits for what is cut out in the end
 	swell   float64
 	rate    float64
 	nose    []any
@@ -234,6 +239,7 @@ func (s *studier) part(p Part) error {
 		if !ok {
 			return fmt.Errorf("nothing found at %v", p.At)
 		}
+		s.masks = append(s.masks, m)
 		half := p.Size / 2
 		if half == 0 {
 			half = 0.2 * (bb[2] - bb[0])
@@ -255,7 +261,16 @@ func (s *studier) part(p Part) error {
 		if p.Tip != nil {
 			pivot = pt(p.Tip)
 		}
-		s.head(ellipse(at, 0.62*p.Size, 0.66*p.Size*s.asp), pivot, p.Style, map[string]float64{"": 1.6, "idle": 1.6, "look": 3.2, "nod": 1.6}[p.Style], p.Size)
+		angle := map[string]float64{"": 1.6, "idle": 1.6, "look": 3.2, "nod": 1.6}[p.Style]
+		m := s.maskAt(at)
+		if m == nil {
+			s.head(ellipse(at, 0.62*p.Size, 0.66*p.Size*s.asp), pivot, p.Style, angle, p.Size)
+			break
+		}
+		n := neck{size: p.Size * s.asp, down: s.toward(at, pivot), animal: true}
+		n.joint = s.length(at, pivot)/n.size - 0.45
+		n.chin = Point{at[0]*s.asp + 0.45*n.size*n.down[0], at[1] + 0.45*n.size*n.down[1]}
+		s.turnHead(m, n, pivot, p.Style, angle)
 	case "ear":
 		n := s.length(at, pt(p.Tip))
 		s.add("turn", map[string]any{"style": "flick", "area": s.capsule(at, pt(p.Tip), 0.42*n, 0.42*n, 0.15), "pivot": points(at), "angle": 10.0, "feather": feather(0.09 * n / s.asp)})
@@ -350,8 +365,10 @@ func (s *studier) face(p Part, at Point) error {
 				return err
 			}
 			s.person = m
+			s.masks = append(s.masks, m)
 			s.cut(m, "the person", q)
 		} else {
+			s.masks = append(s.masks, s.person)
 			s.cut(s.person, "the person", 1)
 		}
 	} else if s.person.At(f.Nose[0], f.Nose[1]) < 0.5 {
@@ -369,23 +386,123 @@ func (s *studier) face(p Part, at Point) error {
 		}
 	}
 	s.blinks(p, f, ft)
-	tall := f.Width * s.asp // the size of the face as a part of the height
-	// the chest: under the chin, as wide as the face twice
-	chest := Point{f.Chin[0], f.Chin[1] + 1.2*tall}
-	if x, ok := s.middle(s.person, chest[1], f.Chin[0], 1.6*f.Width); ok {
-		chest[0] += min(max(x-chest[0], -0.4*f.Width), 0.4*f.Width)
-	}
-	if chest[1]-0.75*tall < 0.97 {
-		s.body(s.person, chest, 0.92*f.Width, 0.75*tall, 0.5, p.Rate, 13)
-		x := f.Chin[0]
-		s.rise = append(s.rise, polygon(rounded(x-1.55*f.Width, f.Chin[1]-1.9*tall, x+1.55*f.Width, f.Chin[1]+1.35*tall)))
+	is, known := s.hairOf(ft)
+	s.hairs = append(s.hairs, hair{is, known, ft})
+	n := neck{chin: Point{f.Chin[0] * s.asp, f.Chin[1]}, down: s.toward(f.Brow, f.Chin), hair: is}
+	// seen from the side a face is narrow
+	n.size = max(f.Width*s.asp, 1.05*s.length(f.Brow, f.Chin))
+	s.people = append(s.people, n)
+	if s.rate == 0 {
+		s.rate = p.Rate
 	}
 	if p.Style == "still" {
 		return nil
 	}
-	mid := Point{(f.Left[0] + f.Right[0]) / 2, f.Chin[1] - 0.62*tall}
-	s.head(ellipse(mid, 1.3*f.Width, 1.02*tall), Point{(f.Chin[0]*2 + mid[0]) / 3, f.Chin[1] + 0.35*tall}, p.Style, map[string]float64{"": 0.8, "idle": 0.8, "look": 1.6, "nod": 1.2}[p.Style], f.Width)
+	pivot := Point{(n.chin[0] + 0.35*n.size*n.down[0]) / s.asp, n.chin[1] + 0.35*n.size*n.down[1]}
+	s.turnHead(s.person, n, pivot, p.Style, map[string]float64{"": 0.9, "idle": 0.9, "look": 1.6, "nod": 1.3}[p.Style])
 	return nil
+}
+
+// hair is the hair of one head.
+type hair struct {
+	is    func(p Point) bool // hair or hat; nil if the head has no map
+	known bool               // whether all of it was outlined, down to the tips
+	ft    *Features
+}
+
+// hairOf tells where the hair and hat of a head are, and whether all of it
+// was outlined.
+func (s *studier) hairOf(ft *Features) (is func(p Point) bool, known bool) {
+	if ft == nil {
+		return nil, false
+	}
+	all, sure := followHair(s.img, s.person, ft, nil)
+	return func(p Point) bool {
+		return ft.At(partHat, p) > 0.4 || all != nil && all.At(p[0], p[1]) > 0.5
+	}, sure
+}
+
+// maskAt is the character that a point lies on.
+func (s *studier) maskAt(p Point) *Mask {
+	for _, m := range s.masks {
+		if m.At(p[0], p[1]) > 0.5 {
+			return m
+		}
+	}
+	return nil
+}
+
+func (s *studier) isCut(m *Mask) bool {
+	for _, c := range s.out.Cutouts {
+		if c == m {
+			return true
+		}
+	}
+	return false
+}
+
+// toward is the direction from a to b in true lengths.
+func (s *studier) toward(a, b Point) Point {
+	n := max(s.length(a, b), 1e-6)
+	return Point{(b[0] - a[0]) * s.asp / n, (b[1] - a[1]) / n}
+}
+
+// keep adds a weight map and returns its number.
+func (s *studier) keep(a, b *Mask) int {
+	s.out.Maps = append(s.out.Maps, weights(a, b))
+	return len(s.out.Maps)
+}
+
+// turnHead turns a head with everything on it round its neck.
+func (s *studier) turnHead(on *Mask, n neck, pivot Point, style string, angle float64) {
+	at := len(s.people) - 1
+	s.head(ellipse(pivot, 0.1, 0.1), pivot, style, angle, 0.1)
+	if s.count["turn"] > most["turn"] {
+		return
+	}
+	turn := s.out.Effects[len(s.out.Effects)-1]
+	s.rigs = append(s.rigs, func() {
+		if len(s.people) > 1 && n.hair != nil {
+			n.other = func(p Point) bool {
+				own := Point{n.chin[0] - 0.6*n.size*n.down[0], n.chin[1] - 0.6*n.size*n.down[1]}
+				for i, o := range s.people {
+					x, y := p[0]*s.asp, p[1]
+					c := Point{o.chin[0] - 0.6*o.size*o.down[0], o.chin[1] - 0.6*o.size*o.down[1]}
+					if d := math.Hypot(x-c[0], y-c[1]); i != at && d < 1.1*o.size && d/o.size < math.Hypot(x-own[0], y-own[1])/n.size {
+						return true
+					}
+				}
+				return false
+			}
+		}
+		r := newRig(on, s.asp, s.isCut(on))
+		m := r.head(n)
+		if v := r.strain(m, r.true(pivot)) * angle * math.Pi / 180; v > maxStrain {
+			turn["angle"] = math.Round(max(0.2, angle*maxStrain/v)*100) / 100
+		}
+		if line := Outlines(m, 1); len(line) > 0 {
+			turn["area"] = polygon(line[0])
+		}
+		turn["map"] = s.keep(m, nil)
+	})
+}
+
+// breath lifts the shoulders and heads of all people.
+func (s *studier) breath() map[string]any {
+	if len(s.people) == 0 {
+		return nil
+	}
+	var up []neck
+	for _, n := range s.people {
+		// a head bends more than the body it sits on
+		if n.down[1] > 0.64 {
+			n.down = Point{0, 1}
+		}
+		up = append(up, n)
+	}
+	r := newRig(s.person, s.asp, s.isCut(s.person))
+	a, b, lift := r.lift(up)
+	return map[string]any{"map": s.keep(a, b), "lift": round(lift)}
 }
 
 // blinks closes the eyes of a face that can be seen well enough.
@@ -513,15 +630,18 @@ func (s *studier) body(m *Mask, at Point, rx, ry, amount, rate, usual float64) {
 }
 
 // strand is a lock or a cloth: the longer it is, the wider and slower it
-// swings.
+// swings. What it lies on stays still.
 func (s *studier) strand(p Part, root, tip Point) {
 	n := s.length(root, tip)
 	wide := p.Size * s.asp / 2
 	if wide == 0 {
 		wide = 0.24 * n
 	}
-	line := s.shape(func(x, y float64) bool {
-		if !s.near(x, y, root, tip, 0.65*wide, wide, 0.08) {
+	// room widens the strip for a strand whose outline is known: locks and
+	// ribbons do not run straight
+	room := 1.0
+	where := func(x, y float64) bool {
+		if !s.near(x, y, root, tip, 0.65*wide*room, wide*room, 0.08*room) {
 			return false
 		}
 		for _, f := range s.faces {
@@ -537,7 +657,8 @@ func (s *studier) strand(p Part, root, tip Point) {
 			}
 		}
 		return true
-	})
+	}
+	line := s.shape(where)
 	if line == nil {
 		s.note("the %s at [%.2f, %.2f] lies on a face, so it stays still", p.Kind, root[0], root[1])
 		return
@@ -549,6 +670,120 @@ func (s *studier) strand(p Part, root, tip Point) {
 	}
 	period *= 1 + 0.07*float64(s.count["strands"]%3-1) // never in step
 	s.add("strands", map[string]any{"area": polygon(line), "line": points(root, tip), "size": round(min(size, 0.08)), "period": math.Round(period*100) / 100, "feather": feather(0.3 * wide / s.asp)})
+	if s.count["strands"] > most["strands"] {
+		return
+	}
+	lock := s.out.Effects[len(s.out.Effects)-1]
+	is := s.lock(p, root, tip, where)
+	switch {
+	case is != nil:
+		room = 2
+	case p.Kind == "hair" && len(s.people) > 0:
+		// what is not clearly hair could be a shoulder
+		s.note("the hair at [%.2f, %.2f] cannot be told from what it lies on, so it stays still; give more points on this lock in also, and points beside it in not", root[0], root[1])
+		s.drop()
+		return
+	default:
+		is = func(Point) bool { return true }
+	}
+	mid := Point{(root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2}
+	s.rigs = append(s.rigs, func() {
+		on := s.maskAt(mid)
+		if on == nil {
+			on = s.maskAt(root)
+		}
+		if on == nil {
+			on = &Mask{W: 1, H: 1, A: []float32{0}}
+		}
+		m, free := newRig(on, s.asp, s.isCut(on)).strand(func(q Point) bool { return where(q[0], q[1]) && is(q) }, min(size, 0.08))
+		if free < 0.12 {
+			s.note("the %s at [%.2f, %.2f] lies on the body all along, so it stays still", p.Kind, root[0], root[1])
+			lock["type"] = "" // finish leaves it out
+			return
+		}
+		lock["map"] = s.keep(m, nil)
+	})
+}
+
+// drop takes the last effect back.
+func (s *studier) drop() {
+	last := len(s.out.Effects) - 1
+	s.count[s.out.Effects[last]["type"].(string)]--
+	s.out.Effects = s.out.Effects[:last]
+}
+
+// lock tells what in the strip where a strand was pointed at is the strand
+// itself, nil if neither the head's map nor the outline finder knows.
+func (s *studier) lock(p Part, root, tip Point, where func(x, y float64) bool) func(q Point) bool {
+	along := func(t float64) Point { return Point{root[0] + t*(tip[0]-root[0]), root[1] + t*(tip[1]-root[1])} }
+	share := func(is func(q Point) bool) float64 {
+		all, n := 0.0, 0.0
+		for y := 0.0; y < 1; y += 0.01 {
+			for x := 0.0; x < 1; x += 0.01 {
+				if where(x, y) && (s.maskAt(Point{x, y}) != nil || len(s.masks) == 0) {
+					if all++; is(Point{x, y}) {
+						n++
+					}
+				}
+			}
+		}
+		return n / max(all, 1)
+	}
+	if p.Kind == "hair" {
+		for _, h := range s.hairs {
+			if h.is == nil {
+				continue
+			}
+			if v := share(h.is); v > 0.3 || h.known && v > 0.02 {
+				return h.is
+			}
+		}
+	}
+	var on []Point
+	for _, t := range []float64{0.3, 0.6} {
+		if q := along(t); q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1 {
+			on = append(on, q)
+		}
+	}
+	if len(on) > 0 && s.e != nil {
+		m, q, err := s.e.Thing(s.img, append(on, pts(p.Also...)...), pts(p.Not...), nil)
+		if err == nil && q > 0.6 {
+			is := func(q Point) bool {
+				if m.At(q[0], q[1]) < 0.5 {
+					return false
+				}
+				for _, h := range s.hairs {
+					// where a head's map sees skin, clothes or an ear, that holds
+					if p.Kind == "hair" && h.ft.At(notHair, q) > 0.5 {
+						return false
+					}
+				}
+				return true
+			}
+			// all of the strip is the body, not something on it
+			if v := share(is); v > 0.25 && v < 0.9 {
+				return is
+			}
+		}
+	}
+	if p.Kind == "hair" {
+		// neither knows this hair: the lock that was pointed at shows what
+		// it looks like
+		wide := max(p.Size*s.asp/2, 0.1*s.length(root, tip))
+		core := func(q Point) bool { return s.near(q[0], q[1], root, tip, 0.35*wide, 0.35*wide, -0.1) }
+		for _, h := range s.hairs {
+			all, sure := followHair(s.img, s.person, h.ft, core)
+			if !sure {
+				continue
+			}
+			is := func(q Point) bool { return all.At(q[0], q[1]) > 0.5 }
+			// if nearly all of the strip looks alike, it says nothing
+			if v := share(is); v > 0.1 && v < 0.95 {
+				return is
+			}
+		}
+	}
+	return nil
 }
 
 func (s *studier) wing(p Part, root, tip Point) error {
@@ -571,14 +806,48 @@ func (s *studier) wing(p Part, root, tip Point) error {
 
 func (s *studier) finish() error {
 	st := s.out
+	// what lies behind everything that is cut out
+	all := &Mask{W: 1280, H: max(1, int(math.Round(1280/s.asp)))}
+	all.A = make([]float32, all.W*all.H)
+	for y := 0; y < all.H; y++ {
+		for x := 0; x < all.W; x++ {
+			for _, m := range st.Cutouts {
+				all.A[y*all.W+x] = max(all.A[y*all.W+x], m.At((float64(x)+0.5)/float64(all.W), (float64(y)+0.5)/float64(all.H)))
+			}
+		}
+	}
+	if all.Cover() > 0.75 {
+		s.note("nothing is cut out: together the things fill the picture")
+		st.Cutouts = nil
+	}
 	var living []map[string]any
-	if len(s.bodies) > 0 {
-		b := map[string]any{"type": "breathe", "area": s.bodies, "rate": s.rate, "amount": s.swell, "feather": 0.05}
-		if len(s.rise) > 0 {
-			b["rise"] = s.rise
+	if b := s.breath(); len(s.bodies) > 0 || b != nil {
+		if b == nil {
+			b = map[string]any{}
+		}
+		rate := s.rate
+		if rate == 0 {
+			rate = 13
+		}
+		b["type"], b["area"], b["rate"], b["amount"], b["feather"] = "breathe", s.bodies, rate, s.swell, 0.05
+		if len(s.people) > 0 {
+			b["amount"] = 1.0
+		}
+		if s.bodies == nil {
+			b["area"] = []any{}
 		}
 		living = append(living, b)
 	}
+	for _, work := range s.rigs {
+		work()
+	}
+	kept := st.Effects[:0]
+	for _, e := range st.Effects {
+		if e["type"] != "" {
+			kept = append(kept, e)
+		}
+	}
+	st.Effects = kept
 	if len(s.eyes) > 0 {
 		style := "person"
 		if s.animals {
@@ -598,21 +867,6 @@ func (s *studier) finish() error {
 	}
 	st.Effects = append(living, st.Effects...)
 	if len(st.Cutouts) == 0 {
-		return nil
-	}
-	// what lies behind everything that is cut out
-	all := &Mask{W: 1280, H: max(1, int(math.Round(1280/s.asp)))}
-	all.A = make([]float32, all.W*all.H)
-	for y := 0; y < all.H; y++ {
-		for x := 0; x < all.W; x++ {
-			for _, m := range st.Cutouts {
-				all.A[y*all.W+x] = max(all.A[y*all.W+x], m.At((float64(x)+0.5)/float64(all.W), (float64(y)+0.5)/float64(all.H)))
-			}
-		}
-	}
-	if all.Cover() > 0.75 {
-		s.note("nothing is cut out: together the things fill the picture")
-		st.Cutouts = nil
 		return nil
 	}
 	plate, err := s.e.Fill(s.img, all)

@@ -721,10 +721,13 @@ func (c *closeEye) pieces(in func(i int) bool, each func(part []int)) {
 	}
 }
 
+func (c *closeEye) spread(start, pass func(i int) bool) []float64 {
+	return spread(c.base.W, c.base.H, start, pass)
+}
+
 // spread is how far every place is from the ones that start, in pixels,
 // going only where pass lets it.
-func (c *closeEye) spread(start, pass func(i int) bool) []float64 {
-	w, h := c.base.W, c.base.H
+func spread(w, h int, start, pass func(i int) bool) []float64 {
 	out := make([]float64, w*h)
 	for i := range out {
 		out[i] = math.Inf(1)

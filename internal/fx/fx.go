@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"maps"
 	"math"
 	"os"
 	"regexp"
@@ -133,7 +134,10 @@ type Config struct {
 	// Lids are painted closed lids, one per measured eye.
 	Lids  []Lid  `json:"lids,omitempty"`
 	Plate string `json:"plate,omitempty"`
-	Depth string `json:"depth,omitempty"`
+	// Maps are weight maps: how much every place takes part in a motion. An
+	// effect names its own by number, from 1, in its option map.
+	Maps  []string `json:"maps,omitempty"`
+	Depth string   `json:"depth,omitempty"`
 	// Study is the analysis the cut-outs come from, kept for rebuilds.
 	Study   string `json:"study,omitempty"`
 	Effects []Spec `json:"effects"`
@@ -294,6 +298,16 @@ func PaceOf(effects []Spec) float64 {
 }
 
 func (c *Catalog) effect(spec Spec, used map[string]int) (Spec, error) {
+	if n, _ := number(spec["map"]); spec["type"] == "breathe" && n > 0 && (spec["area"] == nil || emptyArea(spec["area"])) {
+		// people breathe by their map alone; the area is for lying animals
+		spec = maps.Clone(spec)
+		spec["area"] = []any{0.0, 0.0, 1.0, 1.0} // any, only to pass the check
+		out, err := c.effect(spec, used)
+		if err == nil {
+			out["area"] = []any{}
+		}
+		return out, err
+	}
 	typ, _ := spec["type"].(string)
 	def, ok := c.Effects[typ]
 	if !ok {
