@@ -88,9 +88,10 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 	skin := c.mix(mask)
 	if fur {
 		var err error
-		// the rim of the eye must be gone too, or its color runs into the fur
+		// the rim of the eye must be gone too, or its color, often black, runs
+		// into the fur
 		wide := &Mask{W: side, H: side, A: append([]float32(nil), mask.A...)}
-		wide.grow(int(0.07*c.hw) + 2)
+		wide.grow(int(0.22*c.hw) + 2)
 		if skin, err = e.paint(c.look, wide.A); err != nil {
 			return nil, err
 		}
@@ -855,11 +856,41 @@ func (c *closeEye) furry(fur *image.RGBA, m *Mask) {
 			soft[n].blur(5)
 		}
 	}
-	for x := 0; x < w; x++ {
-		top := 0
-		for top < h && m.A[top*w+x] == 0 {
-			top++
+	// the upper edge of the eye, smooth and never inside it: hairs mirrored at
+	// a ragged edge turn into the grain of wood
+	first := make([]int, w)
+	last := h
+	for x := range first {
+		for first[x] < h && m.A[first[x]*w+x] == 0 {
+			first[x]++
 		}
+		last = min(last, first[x])
+	}
+	edge := make([]float64, w)
+	near := max(4, w/20)
+	for x := range edge {
+		lowest := h
+		for d := max(0, x-near); d <= min(w-1, x+near); d++ {
+			lowest = min(lowest, first[d])
+		}
+		if lowest == h {
+			lowest = last
+		}
+		edge[x] = float64(lowest)
+	}
+	for range 3 {
+		from := append([]float64(nil), edge...)
+		for x := range edge {
+			var sum float64
+			n := 0
+			for d := max(0, x-near/2); d <= min(w-1, x+near/2); d++ {
+				sum, n = sum+from[d], n+1
+			}
+			edge[x] = sum / float64(n)
+		}
+	}
+	for x := 0; x < w; x++ {
+		top := int(edge[x])
 		for y := top; y < h; y++ {
 			i := y*w + x
 			if m.A[i] == 0 {
@@ -877,7 +908,7 @@ func (c *closeEye) furry(fur *image.RGBA, m *Mask) {
 			for n := range soft {
 				hair := float32(0)
 				if m.A[j] == 0 {
-					hair = min(max(real[n].A[j]-soft[n].A[j], -28), 28)
+					hair = 0.7 * min(max(real[n].A[j]-soft[n].A[j], -20), 20)
 				}
 				fur.Pix[i*4+n] = uint8(min(max(soft[n].A[i]+hair, 0), 255))
 			}
