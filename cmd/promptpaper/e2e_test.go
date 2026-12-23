@@ -752,6 +752,7 @@ func (e *e2e) testExamples(t *testing.T) {
 			Tags        []string                  `json:"tags"`
 			Audio       bool                      `json:"audio_reactive"`
 			Properties  map[string]map[string]any `json:"properties"`
+			Analyze     *analyzeIn                `json:"analyze"`
 			Animate     *animateIn                `json:"animate"`
 			Scene       *sceneIn                  `json:"scene"`
 		}
@@ -772,6 +773,16 @@ func (e *e2e) testExamples(t *testing.T) {
 			for _, l := range a.Layers {
 				img, _ := l["image"].(string)
 				l["image"] = abs(t, filepath.Join(dir, img))
+			}
+			if look := ex.Analyze; look != nil {
+				if _, yes := toolsMissing(); yes {
+					e.logf("  %s skipped: the picture tools are not installed", name)
+					continue
+				}
+				look.Image = a.Image
+				var found analyzeOut
+				e.mustCall("analyze_picture", *look, &found)
+				a.Analysis = found.Analysis
 			}
 			proj = e.create("animate_image", a)
 		} else {

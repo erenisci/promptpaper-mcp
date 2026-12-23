@@ -123,6 +123,7 @@ type siteExample struct {
 	Description string         `json:"description"`
 	Credit      string         `json:"credit,omitempty"`
 	Libraries   []string       `json:"libraries,omitempty"`
+	Analyze     map[string]any `json:"analyze,omitempty"`
 	Call        map[string]any `json:"call,omitempty"`
 }
 
@@ -162,6 +163,9 @@ func site() error {
 		pictures := "C:/Users/you/Pictures/"
 		if img, ok := e.Call["image"].(string); ok {
 			e.Call["image"] = pictures + e.ID + filepath.Ext(img)
+			if e.Analyze != nil {
+				e.Analyze["image"], e.Call["analysis"] = e.Call["image"], "the name analyze_picture returned"
+			}
 		}
 		if layers, ok := e.Call["layers"].([]any); ok {
 			for _, l := range layers {

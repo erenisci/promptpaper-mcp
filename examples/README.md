@@ -4,6 +4,12 @@ Hand-tuned wallpapers that show what Promptpaper can build. Each one is also a r
 
 Grouped like Wallpaper Engine's Workshop tags.
 
+**Animal**
+
+| Example | What it shows |
+| --- | --- |
+| [elk-in-the-first-snow](elk-in-the-first-snow) | `analyze_picture` and `animate_image` on a 4.9K photograph: the elk breathes, blinks, looks around and flicks its ears, its breath steams, snow falls at two depths |
+
 **Game**
 
 | Example | What it shows |
@@ -37,7 +43,7 @@ Grouped like Wallpaper Engine's Workshop tags.
 1. Create `examples/<name>/` with:
    - `index.html`: the wallpaper. Load bundled libraries from `lib/<name>/...`, never from a CDN.
    - `example.json`: `title`, `description`, `libraries` (for example `["p5"]`), optional Workshop `tags`, `audio_reactive` (for sound) and optional `properties` (applied with `update_project`, so they are validated the same way).
-   - Or, for an animated picture, no `index.html` but an `animate` section in `example.json` with the arguments of `animate_image` (paths relative to the example) and a `credit` line. Try it in a browser with `go run ./tools/fxpreview examples/<name>`.
+   - Or, for an animated picture, no `index.html` but an `animate` section in `example.json` with the arguments of `animate_image` (paths relative to the example) and a `credit` line. An `analyze` section with the arguments of `analyze_picture` adds living motion; its result is passed on as `analysis`. Try it in a browser with `go run ./tools/fxpreview examples/<name>`.
    - A `scene` section (the arguments of `create_scene_wallpaper`, paths relative to the example) builds the same picture as a scene in Wallpaper Engine's own format as well.
    - `README.md`: what it is, how it was made, its cost per frame if it is heavy.
 2. Run `go test -tags e2e -count=1 -v ./cmd/promptpaper` and look at `out/e2e/examples/<name>.png` (and `<name>-scene.png`).
