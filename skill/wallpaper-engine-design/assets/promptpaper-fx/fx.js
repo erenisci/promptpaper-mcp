@@ -53,6 +53,23 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
   // Short, sudden motions keep this many seconds between them.
   var QUIET = 4;
 
+  // Which eyes belong together: every creature blinks in its own time, and has
+  // two eyes at most, the nearest ones on the same cut-out. Returns how many
+  // creatures there are and numbers their eyes with who.
+  function pairs(eyes) {
+    var near = [], n = 0;
+    eyes.forEach(function (a, i) {
+      a.who = -1;
+      eyes.slice(0, i).forEach(function (b) {
+        var d = Math.hypot(a.E[0] - b.E[0], a.E[1] - b.E[1]), w = Math.hypot(a.E[2], a.E[3]) + Math.hypot(b.E[2], b.E[3]);
+        if (a.layer === b.layer && d < 12 * w) near.push([d, a, b]);
+      });
+    });
+    near.sort(function (p, q) { return p[0] - q[0]; }).forEach(function (p) { if (p[1].who < 0 && p[2].who < 0) p[1].who = p[2].who = n++; });
+    eyes.forEach(function (e) { if (e.who < 0) e.who = n++; });
+    return n;
+  }
+
   function Rhythm(seed, pace) {
     var r = rng(seed), events = {}, busy = 0;
     this.log = [];
@@ -482,6 +499,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         }
         plate = cuts.length ? up('plate') : null;
         layers.forEach(function (l) { if (l.cut) l.matte = up(l.cut); });
+        self.faces = pairs(eyes);
         self.ready = true;
       });
       return steps;
@@ -562,7 +580,9 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         var bx = rx * 1.05 / asp, by = open * 2.4 + Math.abs(ax[1]) * rx, nx = 32, ny = 24, idx = [];
         for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) { var w = j * (nx + 1) + i; idx.push(w, w + 1, w + nx + 1, w + 1, w + nx + 2, w + nx + 1); }
         if (!lid) { x0 = cx / asp - bx - by / asp * 0.1; x1 = cx / asp + bx + by / asp * 0.1; by0 = cy - by; by1 = cy + by; }
+        // the eye that shows is the one on the topmost cut-out
         var layer = home(H.maskOf([poly], mw, mh, 0.002));
+        cuts.forEach(function (c) { if (sampler(c.mask, mw, mh)(cx / asp, cy) > 0.5) layer = c.layer; });
         return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
       }
     };
@@ -683,12 +703,17 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
           gl.uniform4f(u.uShine, -0.3 + 1.6 * ease(0, 1, Math.max(0, shine)), sh && sh.layer === l && shine >= 0 ? 0.55 * hk : 0, 0, 0);
           mesh(l.buf, l.surface);
         }
-        var bl = one('blink'), shut = 0;
+        var bl = one('blink');
         if (bl && eyes.length) {
           var slow = bl.o.style === 'animal';
-          shut = E.shut !== undefined ? E.shut : i === 0 ? (self.shut = lids(E.rhythm.at('blink', slow ? 'slowblink' : 'blink', E.real, bl.o.every, step), slow) * level(bl, dt)) : self.shut;
-          if (shut > 0.002) eyes.forEach(function (e) {
-            if (e.layer !== l) return;
+          if (i === 0) {
+            var on = level(bl, dt);
+            self.shut = [];
+            for (var who = 0; who < self.faces; who++) self.shut.push(lids(E.rhythm.at('blink' + (who || ''), slow ? 'slowblink' : 'blink', E.real, bl.o.every, step), slow) * on);
+          }
+          eyes.forEach(function (e) {
+            var shut = E.shut !== undefined ? E.shut : (self.shut || [])[e.who] || 0;
+            if (e.layer !== l || shut < 0.002) return;
             var u = use(e.lid ? progs.lid : progs.eye, l);
             if (e.lid) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, e.lid); gl.uniform1i(u.uLid, 3); gl.uniform4f(u.uBox, e.box[0], e.box[1], e.box[2], e.box[3]); gl.uniform4f(u.uLash, e.lash[0], e.lash[1], e.lash[2], e.lash[3]); }
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.uniform1i(u.uCurve, 2); gl.activeTexture(gl.TEXTURE0);
@@ -705,7 +730,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     return self;
   }
 
-  window.PromptpaperLive = { create: Live, limits: LIVE, Rhythm: Rhythm, Breath: Breath, lids: lids, gust: gust, drift: drift, ease: ease, rng: rng, LIMITS: LIMITS };
+  window.PromptpaperLive = { create: Live, limits: LIVE, Rhythm: Rhythm, Breath: Breath, lids: lids, pairs: pairs, gust: gust, drift: drift, ease: ease, rng: rng, LIMITS: LIMITS };
 })();
 // Promptpaper FX: animates a still picture for Wallpaper Engine.
 // WebGL moves the picture itself (flowing clouds and waterfalls, swaying

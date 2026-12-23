@@ -13,7 +13,7 @@ func drawnFace(angle float64) *Face {
 		c, s := math.Cos(angle), math.Sin(angle)
 		return Point{(500 + x*c - y*s) / 1000, (400 + x*s + y*c) / 800}
 	}
-	f := &Face{Width: 0.3, Left: at(-150, 20), Right: at(150, 20), Chin: at(0, 200), Mouth: at(0, 120), Nose: at(0, 70)}
+	f := &Face{Width: 0.3, Left: at(-150, 20), Right: at(150, 20), Brow: at(0, -50), Chin: at(0, 200), Mouth: at(0, 120), Nose: at(0, 70)}
 	for n, x := range [2]float64{-70, 70} {
 		f.Eyes[n], f.EyeHalf[n] = at(x, 0), 0.04
 		for i, p := range [3]Point{{x - 45, -55}, {x, -65}, {x + 45, -55}} {
@@ -139,7 +139,7 @@ func TestLidKeepsOffTheBrow(t *testing.T) {
 	}
 	// the brow sits right on the lashes
 	keep := func(p Point) bool { return p[1] < 152.0/400 }
-	l, err := (&Engine{}).Lid(img, line, false, true, keep)
+	l, err := (&Engine{}).Lid(img, line, false, true, keep, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

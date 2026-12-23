@@ -60,9 +60,8 @@ type neck struct {
 	size float64 // of the head, as a part of the picture's height
 	// hair tells what goes with the head although it is far from the face:
 	// hair, a hat.
-	hair func(p Point) bool
-	// other tells what belongs to somebody else.
-	other func(p Point) bool
+	hair   func(p Point) bool
+	others []neck // the other heads in the picture
 	// animal: the body may lie right behind the head and beside it, so only
 	// the neck, down to the joint, goes along in part.
 	animal bool
@@ -82,22 +81,7 @@ func (n neck) spot(p Point) (t, l float64) {
 func (r *rig) head(n neck) *Mask {
 	m := r.mask()
 	state := make([]byte, len(m.A)) // 0 outside, 1 free, 2 fixed
-	// thin things over a head are its antlers and ears, not a back behind it
-	thick := r.mask()
-	for i, in := range r.in {
-		if in {
-			thick.A[i] = 1
-		}
-	}
-	thick.blur(max(1, int(0.12*n.size*float64(r.h))))
-	thin := func(i int) bool {
-		t, _ := n.spot(r.true(r.at(i)))
-		return r.in[i] && t < -0.35 && thick.A[i] < 0.6
-	}
-	onHead := spread(r.w, r.h, func(i int) bool {
-		t, l := n.spot(r.true(r.at(i)))
-		return r.in[i] && math.Hypot(t+0.5, l) < 0.6
-	}, thin)
+	horns := r.horns(n)
 	for i, in := range r.in {
 		if !in {
 			continue
@@ -108,25 +92,72 @@ func (r *rig) head(n neck) *Mask {
 		hair := n.hair != nil && n.hair(p)
 		state[i] = 1
 		switch {
-		case n.other != nil && n.other(p):
-			state[i] = 2
-		case thin(i) && !math.IsInf(onHead[i], 1):
+		case n.nearer(r.true(p)) > 0.25:
+			state[i] = 2 // somebody else
+		case horns[i]:
 			state[i], m.A[i] = 2, 1
+		case n.nearer(r.true(p)) > -0.15:
+			// where two heads touch the passage lies between them
 		case n.animal:
-			if c := math.Hypot(t+0.45, l); c < 0.62 {
+			// the muzzle of a horse is longer than its head is wide
+			if c := math.Hypot(t+0.45, l); c < 0.62 || t < -0.2 && side < 0.75 && c < 2.2 {
 				state[i], m.A[i] = 2, 1
 			} else if c > 1.15 && (side > 0.9 || t < 0) || t > n.joint+0.4 {
 				state[i] = 2
 			}
-		case t < -0.05 && (far < 1.1 || side < 0.8 && t < -0.9 || hair && far < 2.4):
+		case t < -0.05 && (far < 1.1 || side < 1.3 && t < -0.9 && far < 3 || hair && far < 2.4):
 			state[i], m.A[i] = 2, 1
-		case !hair && (t > 0.8 || t > 0.4 && side > 0.6 || far > 1.9):
+		case !hair && (t > 0.8 || t > 0.4 && side > 0.6 || far > 1.9 && t > -0.3):
 			state[i] = 2
 		}
 	}
 	r.settle(m, state)
-	r.beyond(m, 0.35*n.size)
+	r.beyond(m, min(0.35*n.size, 0.12))
 	return m
+}
+
+// nearer is by how many head sizes a place is nearer to another head than to
+// this one, below 0 if this one is the nearest.
+func (n neck) nearer(p Point) float64 {
+	d := func(n neck) float64 { t, l := n.spot(p); return math.Hypot(t+0.5, l) }
+	by := math.Inf(-1)
+	for _, o := range n.others {
+		if v := d(o); v < 2.5 {
+			by = max(by, d(n)-v)
+		}
+	}
+	return by
+}
+
+// horns finds what sticks out of a head as thin things do: antlers, ears, a
+// feather. A back behind the head is not thin, and the edge of a round head
+// does not stick out.
+func (r *rig) horns(n neck) []bool {
+	k := max(2, int(0.13*n.size*float64(r.h)))
+	thick := r.mask()
+	for i, in := range r.in {
+		if in {
+			thick.A[i] = 1
+		}
+	}
+	thick.shrink(k)
+	thick.grow(k)
+	above := func(i int) bool { t, _ := n.spot(r.true(r.at(i))); return r.in[i] && t < -0.35 }
+	off := spread(r.w, r.h, func(i int) bool { return thick.A[i] > 0.5 }, func(int) bool { return true })
+	thin := func(i int) bool { return above(i) && thick.A[i] < 0.5 }
+	root := spread(r.w, r.h, func(i int) bool {
+		t, l := n.spot(r.true(r.at(i)))
+		return r.in[i] && math.Hypot(t+0.5, l) < 0.6
+	}, func(i int) bool {
+		t, l := n.spot(r.true(r.at(i)))
+		return thin(i) || r.in[i] && math.Hypot(t+0.5, l) < 1.1
+	})
+	tip := spread(r.w, r.h, func(i int) bool { return thin(i) && off[i] > 0.6*float64(k) }, thin)
+	out := make([]bool, len(r.in))
+	for i := range out {
+		out[i] = thin(i) && tip[i] < 1.5*float64(k) && !math.IsInf(root[i], 1)
+	}
+	return out
 }
 
 // lift is how a breath moves people: with it the shoulders rise and the head

@@ -1,6 +1,7 @@
 package vision
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -154,7 +155,10 @@ type studier struct {
 	img     *image.RGBA
 	asp     float64 // width over height
 	out     *Study
-	person  *Mask // the drawn characters, found once
+	parts   []Part
+	person  *Mask   // the drawn characters, found once
+	others  []*Mask // people it does not hold
+	necks   []neck  // of all heads, animals too
 	faces   []*Face
 	heads   []*Features
 	eyes    []any
@@ -179,7 +183,7 @@ func (e *Engine) Study(picture image.Image, parts []Part) (*Study, error) {
 	if err := Check(parts); err != nil {
 		return nil, err
 	}
-	s := &studier{e: e, img: Flatten(picture), out: &Study{Areas: map[string]Area{}}, count: map[string]int{}}
+	s := &studier{e: e, img: Flatten(picture), parts: parts, out: &Study{Areas: map[string]Area{}}, count: map[string]int{}}
 	s.asp = float64(s.img.Rect.Dx()) / float64(s.img.Rect.Dy())
 	// faces and bodies first: hair keeps off the face it hangs on
 	for _, first := range []bool{true, false} {
@@ -258,6 +262,11 @@ func (s *studier) part(p Part) error {
 			return nil
 		}
 		pivot := Point{at[0], at[1] + 0.55*p.Size*s.asp}
+		if b, ok := s.bodyOf(at, p.Size*s.asp); ok {
+			// a horse's neck is above its nose, a cat's beside its cheek
+			d := s.toward(at, b)
+			pivot = Point{at[0] + 0.55*p.Size*d[0], at[1] + 0.55*p.Size*s.asp*d[1]}
+		}
 		if p.Tip != nil {
 			pivot = pt(p.Tip)
 		}
@@ -351,9 +360,24 @@ func (s *studier) cut(m *Mask, name string, quality float64) {
 
 func (s *studier) face(p Part, at Point) error {
 	f, err := s.e.Face(s.img, at, p.Size)
+	known := err == nil
+	if errors.Is(err, errNoFace) {
+		s.note("the face at [%.2f, %.2f] is not drawn in a way whose eyes can be found, so it breathes and moves its head but does not blink; eyes that can close can be named one by one as kind eye", at[0], at[1])
+		f, err = plainFace(at, p.Size, s.asp), nil
+	}
 	if err != nil {
 		return err
 	}
+	var ft *Features
+	if known {
+		if ft, err = s.e.Features(s.img, f); err != nil {
+			return err
+		}
+	}
+	n := neck{chin: Point{f.Chin[0] * s.asp, f.Chin[1]}, down: s.toward(f.Brow, f.Chin)}
+	// seen from the side a face is narrow
+	n.size = max(f.Width*s.asp, 1.05*s.length(f.Brow, f.Chin))
+	on := s.person
 	if s.person == nil {
 		if s.person, err = s.e.Character(s.img); err != nil {
 			return err
@@ -368,29 +392,43 @@ func (s *studier) face(p Part, at Point) error {
 			s.masks = append(s.masks, m)
 			s.cut(m, "the person", q)
 		} else {
+			if s.person, err = s.alone(s.person, f, ft, n); err != nil {
+				return err
+			}
 			s.masks = append(s.masks, s.person)
 			s.cut(s.person, "the person", 1)
 		}
+		on = s.person
 	} else if s.person.At(f.Nose[0], f.Nose[1]) < 0.5 {
-		s.note("the person at [%.2f, %.2f] is not cut out with the others", f.Nose[0], f.Nose[1])
+		// the character model took the others only
+		m, q, err := s.e.Thing(s.img, []Point{f.Nose, {f.Mouth[0], (f.Mouth[1] + f.Chin[1]) / 2}, {f.Chin[0], min(0.98, f.Chin[1]+0.9*f.Width*s.asp)}}, nil, nil)
+		if err != nil {
+			return err
+		}
+		if on = nil; q > 0.6 && m.At(f.Nose[0], f.Nose[1]) > 0.5 {
+			on = m
+			s.others = append(s.others, m)
+			s.masks = append(s.masks, m)
+			s.cut(m, "another person", q)
+		}
 	}
 	s.faces = append(s.faces, f)
-	ft, err := s.e.Features(s.img, f)
-	if err != nil {
-		return err
-	}
 	s.heads = append(s.heads, ft)
 	if ft != nil {
 		if err := s.nameParts(f, ft); err != nil {
 			return err
 		}
 	}
-	s.blinks(p, f, ft)
-	is, known := s.hairOf(ft)
-	s.hairs = append(s.hairs, hair{is, known, ft})
-	n := neck{chin: Point{f.Chin[0] * s.asp, f.Chin[1]}, down: s.toward(f.Brow, f.Chin), hair: is}
-	// seen from the side a face is narrow
-	n.size = max(f.Width*s.asp, 1.05*s.length(f.Brow, f.Chin))
+	if known {
+		s.blinks(p, f, ft)
+	}
+	is, all := s.hairOf(ft, on)
+	s.hairs = append(s.hairs, hair{on, is, all, ft})
+	n.hair = is
+	if on == nil {
+		s.note("the body of the person at [%.2f, %.2f] cannot be told from what is around it, so only the eyes move", f.Nose[0], f.Nose[1])
+		return nil
+	}
 	s.people = append(s.people, n)
 	if s.rate == 0 {
 		s.rate = p.Rate
@@ -399,12 +437,13 @@ func (s *studier) face(p Part, at Point) error {
 		return nil
 	}
 	pivot := Point{(n.chin[0] + 0.35*n.size*n.down[0]) / s.asp, n.chin[1] + 0.35*n.size*n.down[1]}
-	s.turnHead(s.person, n, pivot, p.Style, map[string]float64{"": 0.9, "idle": 0.9, "look": 1.6, "nod": 1.3}[p.Style])
+	s.turnHead(on, n, pivot, p.Style, map[string]float64{"": 0.9, "idle": 0.9, "look": 1.6, "nod": 1.3}[p.Style])
 	return nil
 }
 
 // hair is the hair of one head.
 type hair struct {
+	on    *Mask              // the person it grows on
 	is    func(p Point) bool // hair or hat; nil if the head has no map
 	known bool               // whether all of it was outlined, down to the tips
 	ft    *Features
@@ -412,11 +451,11 @@ type hair struct {
 
 // hairOf tells where the hair and hat of a head are, and whether all of it
 // was outlined.
-func (s *studier) hairOf(ft *Features) (is func(p Point) bool, known bool) {
+func (s *studier) hairOf(ft *Features, on *Mask) (is func(p Point) bool, known bool) {
 	if ft == nil {
 		return nil, false
 	}
-	all, sure := followHair(s.img, s.person, ft, nil)
+	all, sure := followHair(s.img, on, ft, nil)
 	return func(p Point) bool {
 		return ft.At(partHat, p) > 0.4 || all != nil && all.At(p[0], p[1]) > 0.5
 	}, sure
@@ -430,6 +469,61 @@ func (s *studier) maskAt(p Point) *Mask {
 		}
 	}
 	return nil
+}
+
+// bodyOf finds the middle of the animal a head belongs to.
+func (s *studier) bodyOf(at Point, size float64) (Point, bool) {
+	best, ok := Point{}, false
+	on := s.maskAt(at)
+	for _, p := range s.parts {
+		if p.Kind != "animal" || on == nil || s.maskAt(pt(p.At)) != on {
+			continue
+		}
+		if d := s.length(at, pt(p.At)); d > 0.6*size && (!ok || d < s.length(at, best)) {
+			best, ok = pt(p.At), true
+		}
+	}
+	return best, ok
+}
+
+// alone takes a parasol, a table or a boat off a person: the character model
+// likes to keep what they touch. Hair stays, however far it flies; without a
+// map of the head nothing can be told, and the mask stays as it is.
+func (s *studier) alone(m *Mask, f *Face, ft *Features, n neck) (*Mask, error) {
+	living := 0
+	for _, p := range s.parts {
+		if p.Kind == "face" || p.Kind == "animal" || p.Kind == "body" {
+			living++
+		}
+	}
+	const roomy = 20 // heads squared; a dancer with flying hair has 15
+	if m.Cover()*s.asp < roomy*n.size*n.size*float64(living) {
+		return m, nil
+	}
+	hair, sure := followHair(s.img, m, ft, nil)
+	if !sure {
+		return m, nil
+	}
+	chest := Point{f.Chin[0], min(0.98, f.Chin[1]+0.9*n.size)}
+	body, q, err := s.e.Thing(s.img, []Point{f.Nose, chest}, nil, nil)
+	if err != nil || q < 0.75 || body.At(f.Nose[0], f.Nose[1]) < 0.5 || body.Cover()*s.asp < 1.2*n.size*n.size {
+		return m, err
+	}
+	out := &Mask{W: m.W, H: m.H, A: make([]float32, len(m.A))}
+	for i := range out.A {
+		p := Point{(float64(i%m.W) + 0.5) / float64(m.W), (float64(i/m.W) + 0.5) / float64(m.H)}
+		out.A[i] = min(m.A[i], max(body.At(p[0], p[1]), hair.At(p[0], p[1]), ft.At(partHat, p)))
+	}
+	return out, nil
+}
+
+// both is what lies on either of two masks.
+func both(a, b *Mask) *Mask {
+	out := &Mask{W: a.W, H: a.H, A: append([]float32(nil), a.A...)}
+	for i := range out.A {
+		out.A[i] = max(out.A[i], b.At((float64(i%a.W)+0.5)/float64(a.W), (float64(i/a.W)+0.5)/float64(a.H)))
+	}
+	return out
 }
 
 func (s *studier) isCut(m *Mask) bool {
@@ -455,24 +549,17 @@ func (s *studier) keep(a, b *Mask) int {
 
 // turnHead turns a head with everything on it round its neck.
 func (s *studier) turnHead(on *Mask, n neck, pivot Point, style string, angle float64) {
-	at := len(s.people) - 1
+	at := len(s.necks)
+	s.necks = append(s.necks, n)
 	s.head(ellipse(pivot, 0.1, 0.1), pivot, style, angle, 0.1)
 	if s.count["turn"] > most["turn"] {
 		return
 	}
 	turn := s.out.Effects[len(s.out.Effects)-1]
 	s.rigs = append(s.rigs, func() {
-		if len(s.people) > 1 && n.hair != nil {
-			n.other = func(p Point) bool {
-				own := Point{n.chin[0] - 0.6*n.size*n.down[0], n.chin[1] - 0.6*n.size*n.down[1]}
-				for i, o := range s.people {
-					x, y := p[0]*s.asp, p[1]
-					c := Point{o.chin[0] - 0.6*o.size*o.down[0], o.chin[1] - 0.6*o.size*o.down[1]}
-					if d := math.Hypot(x-c[0], y-c[1]); i != at && d < 1.1*o.size && d/o.size < math.Hypot(x-own[0], y-own[1])/n.size {
-						return true
-					}
-				}
-				return false
+		for i, o := range s.necks {
+			if i != at {
+				n.others = append(n.others, o)
 			}
 		}
 		r := newRig(on, s.asp, s.isCut(on))
@@ -500,13 +587,27 @@ func (s *studier) breath() map[string]any {
 		}
 		up = append(up, n)
 	}
-	r := newRig(s.person, s.asp, s.isCut(s.person))
+	on, cut := s.person, s.isCut(s.person)
+	for _, m := range s.others {
+		on, cut = both(on, m), cut && s.isCut(m)
+	}
+	r := newRig(on, s.asp, cut)
 	a, b, lift := r.lift(up)
 	return map[string]any{"map": s.keep(a, b), "lift": round(lift)}
 }
 
 // blinks closes the eyes of a face that can be seen well enough.
 func (s *studier) blinks(p Part, f *Face, ft *Features) {
+	before, failed := [4]int{len(s.eyes), len(s.out.Lids), len(s.out.Eyes), len(s.out.Closeups)}, false
+	defer func() {
+		if !failed || len(s.eyes) == before[0] {
+			return
+		}
+		// one eye closing beside one that stays wide open is a wink, every time
+		s.note("the other eye of this face stays open too, or it would wink all the time")
+		s.eyes, s.out.Lids, s.out.LidFacts = s.eyes[:before[0]], s.out.Lids[:before[1]], s.out.LidFacts[:before[1]]
+		s.out.Eyes, s.out.Closeups = s.out.Eyes[:before[2]], s.out.Closeups[:before[3]]
+	}()
 	for i := range f.Eyes {
 		name := [2]string{"the left eye", "the right eye"}[i]
 		if f.EyeHalf[i] < 0.3*f.EyeHalf[1-i] {
@@ -530,7 +631,9 @@ func (s *studier) blinks(p Part, f *Face, ft *Features) {
 			continue
 		}
 		eye, err := f.Eye(s.e, s.img, ft, i)
-		s.lid(eye, err, f.Eyes[i], name, f.Keep(s.img, ft, i))
+		if !s.lid(eye, err, f.Eyes[i], name, false, f.Keep(s.img, ft, i), f.skinned(s.img)) && (eye == nil || !eye.Closed) {
+			failed = true
+		}
 	}
 }
 
@@ -546,7 +649,13 @@ func (s *studier) head(area []Point, pivot Point, style string, angle, width flo
 
 func (s *studier) eye(p Part, at Point) bool {
 	eye, err := s.e.eye(s.img, at, p.Size/2, hint{at: pts(p.Also...), not: pts(p.Not...)})
-	return s.lid(eye, err, at, "the eye", nil)
+	fur := true
+	for _, f := range s.faces {
+		if s.length(at, f.Nose) < f.Width*s.asp {
+			fur = false // on the face of a person
+		}
+	}
+	return s.lid(eye, err, at, "the eye", fur, nil, nil)
 }
 
 // nameParts lets effects use the parts of a face by name: "hair", "lips",
@@ -575,7 +684,7 @@ func (s *studier) nameParts(f *Face, ft *Features) error {
 }
 
 // lid closes an eye, or says why it stays open.
-func (s *studier) lid(eye *Eye, err error, c Point, name string, keep func(p Point) bool) bool {
+func (s *studier) lid(eye *Eye, err error, c Point, name string, fur bool, keep func(p Point) bool, skinned func(c [3]float64) bool) bool {
 	switch {
 	case err != nil:
 		s.note("%s does not blink: %v", name, err)
@@ -586,7 +695,7 @@ func (s *studier) lid(eye *Eye, err error, c Point, name string, keep func(p Poi
 	case len(s.eyes) == maxEyes:
 		s.note("only %d eyes blink", maxEyes)
 	default:
-		lid, err := s.e.Lid(s.img, eye.Outline, len(s.faces) == 0, eye.Sure, keep)
+		lid, err := s.e.Lid(s.img, eye.Outline, fur, eye.Sure, keep, skinned)
 		if err != nil {
 			s.note("%s does not blink: %v", name, err)
 			return false
@@ -772,7 +881,7 @@ func (s *studier) lock(p Part, root, tip Point, where func(x, y float64) bool) f
 		wide := max(p.Size*s.asp/2, 0.1*s.length(root, tip))
 		core := func(q Point) bool { return s.near(q[0], q[1], root, tip, 0.35*wide, 0.35*wide, -0.1) }
 		for _, h := range s.hairs {
-			all, sure := followHair(s.img, s.person, h.ft, core)
+			all, sure := followHair(s.img, h.on, h.ft, core)
 			if !sure {
 				continue
 			}
@@ -806,6 +915,15 @@ func (s *studier) wing(p Part, root, tip Point) error {
 
 func (s *studier) finish() error {
 	st := s.out
+	// An ear or a tail before another cut-out swings far: on that one it would
+	// stay behind as a double. Everything else moves by a few pixels, where
+	// the double is what closes the gap.
+	for i, back := range st.Cutouts {
+		for _, front := range st.Cutouts[i+1:] {
+			back = back.without(front, s.swings)
+		}
+		st.Cutouts[i] = back
+	}
 	// what lies behind everything that is cut out
 	all := &Mask{W: 1280, H: max(1, int(math.Round(1280/s.asp)))}
 	all.A = make([]float32, all.W*all.H)
@@ -976,3 +1094,37 @@ func polygon(line []Point) []any {
 }
 
 func points(list ...Point) []any { return polygon(list) }
+
+// swings tells whether a place is on an ear, a tail, a limb or a wing.
+func (s *studier) swings(p Point) bool {
+	for _, q := range s.parts {
+		if q.Kind != "ear" && q.Kind != "tail" && q.Kind != "limb" && q.Kind != "wing" {
+			continue
+		}
+		root, tip := pt(q.At), pt(q.Tip)
+		if n := s.length(root, tip); s.near(p[0], p[1], root, tip, 0.42*n, 0.42*n, 0.15) {
+			return true
+		}
+	}
+	return false
+}
+
+// without is the mask less another one where the given places are, if most of
+// that one lies on it. It goes on under the soft edge of the other: two half
+// covers would let what is behind both shine through.
+func (m *Mask) without(front *Mask, where func(p Point) bool) *Mask {
+	var on, all float64
+	out := &Mask{W: m.W, H: m.H, A: append([]float32(nil), m.A...)}
+	for i, v := range m.A {
+		p := Point{(float64(i%m.W) + 0.5) / float64(m.W), (float64(i/m.W) + 0.5) / float64(m.H)}
+		f := front.At(p[0], p[1])
+		on, all = on+float64(min(v, f)), all+float64(f)
+		if f > 0.6 && where(p) {
+			out.A[i] = min(v, max(0, (0.95-f)/0.35))
+		}
+	}
+	if all == 0 || on < 0.6*all {
+		return m
+	}
+	return out
+}

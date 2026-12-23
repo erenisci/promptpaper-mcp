@@ -196,3 +196,68 @@ func TestHairIsFollowedOverAJacket(t *testing.T) {
 		t.Error("hair without anything to learn from")
 	}
 }
+
+func TestHeadsKeepToThemselves(t *testing.T) {
+	// two people side by side, the second with a wide hat
+	m := &Mask{W: 640, H: 360, A: make([]float32, 640*360)}
+	for i := range m.A {
+		x, y := (float64(i%640)+0.5)/640*wide, (float64(i/640)+0.5)/360
+		for _, c := range []float64{0.7, 1.1} {
+			if math.Hypot((x-c)/0.1, (y-0.4)/0.13) < 1 || math.Abs(x-c) < 0.15 && y > 0.6 {
+				m.A[i] = 1
+			}
+		}
+		if math.Abs(x-1.1) < 0.24 && math.Abs(y-0.28) < 0.03 || math.Abs(x-1.1) < 0.09 && y > 0.05 && y < 0.3 {
+			m.A[i] = 1
+		}
+	}
+	a := neck{chin: Point{0.7, 0.53}, down: Point{0, 1}, size: 0.22}
+	b := neck{chin: Point{1.1, 0.53}, down: Point{0, 1}, size: 0.22}
+	r := newRig(m, wide, true)
+	a.others, b.others = []neck{b}, []neck{a}
+	if w := r.head(a); seen(w, 0.7, 0.4) < 0.99 || seen(w, 1.1, 0.4) > 0.01 || seen(w, 1.1, 0.12) > 0.05 {
+		t.Errorf("first head: own %.2f, other face %.2f, other hat %.2f", seen(w, 0.7, 0.4), seen(w, 1.1, 0.4), seen(w, 1.1, 0.12))
+	}
+	if w := r.head(b); seen(w, 1.1, 0.1) < 0.99 || seen(w, 1.3, 0.28) < 0.9 || seen(w, 0.7, 0.4) > 0.01 {
+		t.Errorf("second head: hat %.2f, brim %.2f, other face %.2f", seen(w, 1.1, 0.1), seen(w, 1.3, 0.28), seen(w, 0.7, 0.4))
+	}
+}
+
+func TestMuzzleGoesWithTheHead(t *testing.T) {
+	// a horse that grazes: the neck comes from above, the nose is far below
+	m := &Mask{W: 640, H: 360, A: make([]float32, 640*360)}
+	for i := range m.A {
+		x, y := (float64(i%640)+0.5)/640*wide, (float64(i/640)+0.5)/360
+		if math.Hypot((x-1)/0.1, (y-0.5)/0.34) < 1 || x > 0.2 && x < 1 && y < 0.3 {
+			m.A[i] = 1
+		}
+	}
+	w := newRig(m, wide, true).head(neck{chin: Point{0.95, 0.35}, down: Point{-0.5, -0.87}, size: 0.25, animal: true, joint: 0.3})
+	if nose, back := seen(w, 1, 0.8), seen(w, 0.35, 0.15); nose < 0.99 || back > 0.02 {
+		t.Errorf("nose %.2f, back %.2f", nose, back)
+	}
+}
+
+func TestOrderlyFaces(t *testing.T) {
+	f := drawnFace(0)
+	if !f.orderly(1.25) {
+		t.Error("a drawn face is in order")
+	}
+	if !drawnFace(0.6).orderly(1.25) {
+		t.Error("so is a tilted one")
+	}
+	mixed := *f
+	mixed.Chin, mixed.Brow = f.Brow, f.Nose
+	if mixed.orderly(1.25) {
+		t.Error("a chin above the brow is no face")
+	}
+	side := *f
+	side.Eyes[0], side.Eyes[1] = f.Eyes[1], f.Eyes[0]
+	if side.orderly(1.25) {
+		t.Error("nor are eyes that changed places")
+	}
+	p := plainFace(Point{0.5, 0.4}, 0.2, 1.5)
+	if p.Chin[1] <= p.Nose[1] || p.Brow[1] >= p.Nose[1] || p.EyeHalf[0] != 0 {
+		t.Errorf("%+v", p)
+	}
+}

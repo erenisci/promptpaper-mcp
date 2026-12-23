@@ -132,3 +132,40 @@ func TestNotLeavesAnEyeOut(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatStandsInFrontIsCutOnce(t *testing.T) {
+	back, front, beside := disc(200, 100, 100, 50, 80, 40), disc(100, 50, 40, 25, 12, 12), disc(200, 100, 180, 50, 30, 30)
+	ear := func(p Point) bool { return p[1] < 0.5 }
+	got := back.without(front, ear)
+	if v := got.At(0.4, 0.42); v > 0.01 {
+		t.Errorf("the cat's ear is on the girl's cut-out too: %.2f", v)
+	}
+	if v := got.At(0.4, 0.6); v < 0.99 {
+		t.Errorf("a gap would open where the cat hardly moves: %.2f", v)
+	}
+	if v := got.At(0.7, 0.5); v < 0.99 {
+		t.Errorf("the girl lost a part: %.2f", v)
+	}
+	if back.At(0.4, 0.5) < 0.99 {
+		t.Error("the mask itself must stay as it is")
+	}
+	if back.without(beside, ear) != back {
+		t.Error("what only touches is no part of it")
+	}
+}
+
+func TestHeadTurnsAtTheNeck(t *testing.T) {
+	s := newStudier()
+	horse, cat := disc(160, 90, 60, 40, 50, 30), disc(160, 90, 135, 60, 20, 20)
+	s.masks = []*Mask{horse, cat}
+	s.parts = []Part{{Kind: "animal", At: []float64{0.85, 0.7}}, {Kind: "animal", At: []float64{0.3, 0.45}}, {Kind: "head", At: []float64{0.6, 0.5}}}
+	if b, ok := s.bodyOf(Point{0.6, 0.5}, 0.2); !ok || b != (Point{0.3, 0.45}) {
+		t.Errorf("the horse's head hangs on %v, %v", b, ok)
+	}
+	if _, ok := s.bodyOf(Point{0.84, 0.66}, 0.2); ok {
+		t.Error("a head on its own middle tells no direction")
+	}
+	if b := both(horse, cat); b.At(0.3, 0.45) < 0.99 || b.At(0.85, 0.66) < 0.99 || b.At(0.7, 0.05) > 0 {
+		t.Error("both must hold the two of them")
+	}
+}

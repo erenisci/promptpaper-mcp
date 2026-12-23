@@ -48,7 +48,8 @@ func (l *Lid) Image() image.Image {
 // the skin around the eye; fur, which has a pattern, is painted by a model.
 // keep, if given, tells which places it must not cover, such as the brow;
 // sure means the outline was confirmed and needs no completing.
-func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func(p Point) bool) (*Lid, error) {
+// skinned, if given, tells whether a color can be the skin of this face.
+func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func(p Point) bool, skinned func(c [3]float64) bool) (*Lid, error) {
 	W, H := float64(img.Rect.Dx()), float64(img.Rect.Dy())
 	x0, y0, x1, y1 := span(outline)
 	const side = 512
@@ -78,15 +79,22 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 		}
 		l.Outline = simplify(l.Outline, (x1-x0)*0.006, 28)
 	}
+	if skinned != nil && !skinned(c.skin) {
+		return nil, errNoSkin
+	}
 	mask := c.whole()
 	lash, hex, thick := c.lashes(mask)
 	l.Lash, l.Thick = hex, thick
 	skin := c.mix(mask)
 	if fur {
 		var err error
-		if skin, err = e.paint(c.look, mask.A); err != nil {
+		// the rim of the eye must be gone too, or its color runs into the fur
+		wide := &Mask{W: side, H: side, A: append([]float32(nil), mask.A...)}
+		wide.grow(int(0.07*c.hw) + 2)
+		if skin, err = e.paint(c.look, wide.A); err != nil {
 			return nil, err
 		}
+		c.furry(skin, wide)
 	}
 	if !fur && c.halo(mask, skin) {
 		skin = c.mix(mask)
@@ -827,6 +835,54 @@ func (c *closeEye) mix(m *Mask) *image.RGBA {
 		}
 	}
 	return out
+}
+
+// furry gives painted fur the hairs that grow above the eye: enlarged, the
+// model's own ones show the grid it paints in.
+func (c *closeEye) furry(fur *image.RGBA, m *Mask) {
+	w, h := m.W, m.H
+	var soft, real [3]*Mask
+	for n := range soft {
+		soft[n], real[n] = &Mask{W: w, H: h, A: make([]float32, w*h)}, &Mask{W: w, H: h, A: make([]float32, w*h)}
+		for i := range soft[n].A {
+			real[n].A[i] = float32(c.look.Pix[i*4+n])
+			soft[n].A[i] = real[n].A[i]
+			if m.A[i] > 0 {
+				soft[n].A[i] = float32(fur.Pix[i*4+n])
+			}
+		}
+		for range 3 {
+			soft[n].blur(5)
+		}
+	}
+	for x := 0; x < w; x++ {
+		top := 0
+		for top < h && m.A[top*w+x] == 0 {
+			top++
+		}
+		for y := top; y < h; y++ {
+			i := y*w + x
+			if m.A[i] == 0 {
+				continue
+			}
+			// mirrored at the upper edge; back and forth where the fur above
+			// is shorter than the eye is high
+			up := y - top
+			if room := max(top-1, 1); up/room%2 == 0 {
+				up %= room
+			} else {
+				up = room - 1 - up%room
+			}
+			j := max(top-1-up, 0)*w + x
+			for n := range soft {
+				hair := float32(0)
+				if m.A[j] == 0 {
+					hair = min(max(real[n].A[j]-soft[n].A[j], -28), 28)
+				}
+				fur.Pix[i*4+n] = uint8(min(max(soft[n].A[i]+hair, 0), 255))
+			}
+		}
+	}
 }
 
 // smoothInto spreads the fixed values over the rest without a step anywhere

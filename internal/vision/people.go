@@ -1,6 +1,7 @@
 package vision
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -236,6 +237,68 @@ type Face struct {
 
 // leftOut reports whether one of the points names this eye: it is nearer to
 // it than to the other one, and within half a face of it.
+// errNoSkin: what lies under the eye is not the face.
+var errNoSkin = errors.New("what is below it is not the skin of the face: it is partly covered, or its outline missed it")
+
+// skinned tells whether a color can be the skin of this face: it must be
+// found on the cheeks, the nose or the brow, and be no patterned cloth that
+// hides them while plain skin shows between the eyes.
+func (f *Face) skinned(img *image.RGBA) func(c [3]float64) bool {
+	W, H := float64(img.Rect.Dx()), float64(img.Rect.Dy())
+	a, b := f.Eyes[0], f.Eyes[1]
+	dx, dy := (b[0]-a[0])*W, (b[1]-a[1])*H
+	type patch struct {
+		c      [3]float64
+		uneven float64
+	}
+	// u runs along the eyes from the middle between them, v down the face
+	look := func(u, v, r float64) patch {
+		var l [3][]float64
+		for i := range 121 {
+			pu, pv := u+r*float64(i%11-5)/5, v+r*float64(i/11-5)/5
+			x, y := int((a[0]+b[0])/2*W+pu*dx-pv*dy), int((a[1]+b[1])/2*H+pu*dy+pv*dx)
+			if !(image.Point{X: x, Y: y}).In(img.Rect) {
+				continue
+			}
+			o := img.PixOffset(x, y)
+			for n := range l {
+				l[n] = append(l[n], float64(img.Pix[o+n]))
+			}
+		}
+		var p patch
+		for n := range l {
+			var off []float64
+			p.c[n] = middleOf(append([]float64(nil), l[n]...), 0.5)
+			for _, v := range l[n] {
+				off = append(off, math.Abs(v-p.c[n]))
+			}
+			p.uneven += middleOf(off, 0.6)
+		}
+		return p
+	}
+	// on 26 faces the skin below an eye was 0.75 off at most (a cheek in
+	// shadow), what was no skin 1.09 and more
+	near := func(a, b [3]float64) bool {
+		return math.Abs(a[0]-b[0])+math.Abs(a[1]-b[1])+math.Abs(a[2]-b[2]) < 0.9*max(a[0], a[1], a[2], b[0], b[1], b[2], 60)
+	}
+	between := look(0, 0, 0.1)
+	var skin []patch
+	for _, at := range [][3]float64{{-0.5, 0.32, 0.08}, {0.5, 0.32, 0.08}, {0, 0.4, 0.08}, {-0.5, 0.6, 0.1}, {0.5, 0.6, 0.1}} {
+		if p := look(at[0], at[1], at[2]); near(p.c, between.c) || p.uneven < 2.5*between.uneven+12 {
+			skin = append(skin, p)
+		}
+	}
+	skin = append(skin, between)
+	return func(c [3]float64) bool {
+		for _, p := range skin {
+			if near(p.c, c) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
 func (f *Face) leftOut(eye int, not [][]float64) bool {
 	for _, p := range not {
 		far := func(q Point) float64 { return math.Hypot(p[0]-q[0], p[1]-q[1]) }
@@ -315,10 +378,44 @@ func (e *Engine) Face(img image.Image, c Point, size float64) (*Face, error) {
 		}
 		x, y, half = nx, ny, nh
 	}
-	if best.Score < 0.35 {
-		return nil, fmt.Errorf("no clear face at [%.3f, %.3f] (it scored %.2f): give the middle of the face and its width, or name its eyes one by one as kind eye", c[0], c[1], best.Score)
+	// 32 faces the model knew scored 0.68 and more, 7 it did not know 0.53
+	// and less
+	if best.Score < 0.6 || !best.orderly(W/H) {
+		return nil, errNoFace
 	}
 	return best, nil
+}
+
+// errNoFace means that the face model does not know this kind of face: dots
+// for eyes, a mask, a helmet, the back of a head.
+var errNoFace = errors.New("no clear face")
+
+// orderly tells whether the points found make a face at all: brow, eyes, nose,
+// mouth and chin one after the other, and an ear on either side. On faces the
+// model does not know the points lie anywhere, some of them surely.
+func (f *Face) orderly(asp float64) bool {
+	even := func(p Point) Point { return Point{p[0] * asp, p[1]} }
+	mid := func(a, b Point) Point { return Point{(a[0] + b[0]) / 2, (a[1] + b[1]) / 2} }
+	eyes, brow, chin := even(mid(f.Eyes[0], f.Eyes[1])), even(f.Brow), even(f.Chin)
+	n := math.Hypot(chin[0]-brow[0], chin[1]-brow[1])
+	if n < 1e-6 {
+		return false
+	}
+	u := Point{(chin[0] - brow[0]) / n, (chin[1] - brow[1]) / n}
+	down := func(p Point) float64 { return ((p[0]-brow[0])*u[0] + (p[1]-brow[1])*u[1]) / n }
+	side := func(p Point) float64 { q := even(p); return ((q[0]-brow[0])*u[1] - (q[1]-brow[1])*u[0]) / n }
+	nose, mouth := down(even(f.Nose)), down(even(f.Mouth))
+	apart := side(f.Eyes[1]) - side(f.Eyes[0])
+	level := math.Abs(down(even(f.Eyes[1])) - down(even(f.Eyes[0])))
+	return down(eyes) > -0.1 && nose > down(eyes) && mouth > nose && mouth < 1 &&
+		apart > 0 && level < 0.8*apart+0.1 && side(f.Right) > side(f.Left)
+}
+
+// plainFace is a face the model does not know, where it was pointed at.
+func plainFace(at Point, size, asp float64) *Face {
+	h := size * asp
+	f := &Face{Nose: at, Brow: Point{at[0], at[1] - 0.25*h}, Mouth: Point{at[0], at[1] + 0.25*h}, Chin: Point{at[0], min(0.99, at[1]+0.5*h)}, Left: Point{at[0] - size/2, at[1]}, Right: Point{at[0] + size/2, at[1]}, Width: size}
+	return f
 }
 
 func sign(v float32) float64 {
