@@ -161,6 +161,7 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | `we_status` | Finds the Wallpaper Engine install: registry, every Steam library, common paths |
 | `wallpaper_guide` | The authoring guide (design process, hard rules, Wallpaper Engine hooks), every effect with its options, the bundled libraries |
 | `animate_image` | Brings a picture to life with effects and moving layers in one call; returns a region map; `project` rebuilds in place |
+| `analyze_picture` | Finds what can come alive in a picture: the outline of each eye, the chest that breathes, locks of hair, people and animals cut out over a filled background, and the exact outline of anything else by name |
 | `create_web_wallpaper` | Creates a web wallpaper from Claude's own code, copying your files and bundled libraries in |
 | `create_video_wallpaper` | Turns a video file or a direct video URL into a video wallpaper |
 | `create_scene_wallpaper` | Builds a scene in Wallpaper Engine's own format: picture layers, its built-in effects limited to traced areas, its particle presets, bloom and mouse parallax; opens in Wallpaper Engine's editor |
@@ -196,6 +197,24 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | `drift`, `parallax` | a slow zoom; depth that follows the mouse | any picture |
 
 Overlays: `snow`, `rain`, `petals`, `leaves`, `fireflies`, `embers`, `dust`, `fog`, a `clock` (with a pixel font for pixel art), a music `visualizer` (bars, a ring or a line), `now_playing` (cover, title and progress of the song playing on the computer), `tint`, `vignette`. `sound` plays ambient sound made live in the page (rain, storm with thunder after each lightning flash, wind, waves, a stream, birds, crickets, fire, a city, space) or loops your own file, with its own volume slider. **Layers** are your transparent PNGs placed on top; they `drift`, `patrol` (and turn around), `bob`, `float` or `sway`, and a horizontal strip of `frames` plays as an animation.
+
+## Living things
+
+A person or an animal in a picture should not stand frozen in moving weather. Claude points at the parts (this face, that lock of hair, the tail), `analyze_picture` measures them, and `animate_image` moves them:
+
+| Effect | Moves |
+| --- | --- |
+| `blink` | eyes close with a lid in the face's own skin or fur, on their exact outline, every 6 to 14 seconds; animals now and then close theirs slowly |
+| `breathe`, `vapour` | the chest rises and falls; breath shows in cold air, in the same rhythm |
+| `turn`, `muzzle` | a head that idles, looks around or nods to music; ears that flick, a tail, nose and jaw |
+| `strands`, `wings` | hair, scarves and capes swing from their root; wings beat and glide |
+| `glide`, `birds` | a dragon, balloon or surfer leaves its place; a loose flock crosses the sky and is mirrored in the water |
+| `billow`, `flame`, `liquid` | smoke and clouds roll where they are, fire licks upwards, paint and marble flow |
+| `screens`, `shine`, `depth_camera` | televisions switch on, light runs over metal and glass, the camera sways through the depth of the scene |
+
+Everything alive shares one tempo, taken from the rest of the picture, and every sudden motion has a shortest pause. What stands in front of a moving sky or in the water stays still.
+
+The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 559 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Eyes work best on drawn and painted faces.
 
 ## The effect engine
 
@@ -263,6 +282,7 @@ Other tools:
 | [`cmd/promptpaper`](cmd/promptpaper) | The MCP layer: tool definitions and handlers ([official Go SDK](https://github.com/modelcontextprotocol/go-sdk)) |
 | [`internal/we`](internal/we) | Everything about Wallpaper Engine: finding it, projects, properties, applying. Standard library only |
 | [`internal/fx`](internal/fx) | The effect engine (`fx.js`), its catalog and the Go validation |
+| [`internal/vision`](internal/vision) | What `analyze_picture` measures: eyes, faces, cut-outs, outlines, filled backgrounds, depth |
 | [`internal/media`](internal/media) | The user's files: find, inspect, previews with grids, region maps, light spots, 4K scaling, downloads |
 | [`internal/capture`](internal/capture) | Window screenshots (Win32 `PrintWindow`, no cgo), blank detection, motion maps, visible motion judged against the Workshop study |
 | [`internal/libs`](internal/libs), [`internal/guide`](internal/guide) | Bundled libraries; the guide Claude reads |
@@ -290,6 +310,7 @@ Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes 
 - [x] Ambient sound, now playing, the real time of day, CRT; Workshop categories on every project
 - [x] Scene wallpapers: Wallpaper Engine's native format, with its built-in effects, masks from traced areas and its particle presets
 - [x] `breathe` for sleeping animals and resting people; sharper scene backgrounds
+- [ ] Living things: blinking, breathing, hair, wings, flocks and a camera in depth (built, being tested in Wallpaper Engine)
 - [x] A gallery of every wallpaper made so far, in all 24 Workshop categories, on the [website](https://erenisci.github.io/promptpaper-mcp/gallery.html)
 
 ## Contributing
@@ -301,6 +322,8 @@ Related projects worth reading: [Fvnnico/wallpaper-engine-mcp](https://github.co
 ## License and credits
 
 MIT. Bundled libraries keep their own licenses, copied into every project that uses them: [p5.js](https://github.com/processing/p5.js) (LGPL-2.1) and [three.js](https://github.com/mrdoob/three.js) (MIT).
+
+The optional picture tools are downloaded, not bundled: ONNX Runtime and an ONNX export of the anime face HRNet (MIT); MobileSAM, anime-seg, LaMa and Depth Anything V2 Small (Apache-2.0). Links and checksums are in [`tools.go`](internal/vision/tools.go).
 
 Pictures in the examples: Albert Bierstadt, *Among the Sierra Nevada, California* (public domain); vaidyanathan, *Aurora Borealis activity on top of the Kirkjufell mountain* (CC BY-SA 4.0) and Christoph Strässler, *Aurora Borealis over Svolvær* (CC BY-SA 2.0), so those two examples are CC BY-SA too; Romain Guy, *Alone* (CC0). Full credits in each example's README. Pixel Castle, Floating Ink, Resonance and Contours are original.
 

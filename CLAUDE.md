@@ -110,6 +110,21 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - A scene preview opened right after another one closed sometimes stays black for several seconds (up to a quarter of back-to-back captures, none with a 3 s pause, none when waiting 15 s; on screen or off, focus given back or not). `capture.Options.UntilDrawn` keeps looking while the frame is blank; `capture_wallpaper` allows 10 s.
 - `comCall` (COM over raw vtables) crashed with a nil interface: out-parameters passed as `uintptr(unsafe.Pointer(&v))` to our own Go function can stay on a stack that moves before the call. `//go:uintptrescapes` on `comCall` moves them to the heap, as `LazyProc.Call` does.
 
+## Verified on this machine (2026-12-23), for v1.1.0
+
+- `analyze_picture` runs open models through ONNX Runtime from Go without cgo (`syscall`, function table of API 17). The 559 MB of tools were downloaded from an empty folder, verified and used within 30 s on this connection. An analysis takes 5 s (things only) to 45 s (an animal with many parts).
+- Closing eyelids: stretching the picture above the eye drags brows, hair and hats along. The lid is now a patch of the face's own skin (a weighted average around the eye; fur comes from the fill model), with a lash line drawn in the measured color. The eye's mask must stop within a third of the eye's half width, or it wipes brows that touch the lashes.
+- Neither the share of skin inside the outline nor the face model's own score tells an eye hidden by hair from an open one (0.08 and 0.85, the same as good eyes). Claude sees the close-ups and names it in `not`.
+- Water: ripple and glint phases of the form `y * f(depth)` have a turning point and draw tall bars there. The phase must be the integral of the density. Every water wallpaper up to v1.0.1 had it.
+- Masks, cut-outs, plate and depth map are made from the cropped picture; the engine must not crop them again (it cut limbs off along the mesh cells).
+- Hair, ribbons and wings are thin, so most of the strip they swing in is background: choosing the layer by coverage bent the background and left the ribbon still (9 of the lab's pages). They now belong to the cut-out their root is fixed to.
+- Lightning lit the whole picture at once (brightness 56 to 116 of 255 in one frame), day-long that is a strobe. It now lights the clouds around one place, about every 25 s.
+- Every effect that moves pixels must check the mask where it samples, not only where it draws: `billow` pulled a pole and the moon's rim into the sky as ghosts (`flow` and `sway` already checked).
+- `animate_image` says so when under 15% of the picture moves; lights and particles do not count.
+- Light is added less where the picture is bright already (burnt-out share on a sunset: 5.4% before, 0.2% after).
+- Pixel size of generated or resaved pixel art: the exact detector can answer 2 (the file was doubled after it was blurred). Gaps between edges give the size within 0.6 px on enlarged, blurred and JPEG versions of Pixel Castle.
+- Frame cost of analyzed pictures at 1080p on the Intel UHD in Edge: 5 to 20 ms (12 pages; Kirkjufell with aurora, two flows and depth is the slowest). Not measured in Wallpaper Engine yet.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).
@@ -133,13 +148,15 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 
 ## Layout
 
-- `cmd/promptpaper`: MCP layer only. `main.go` setup and helpers, `tools_project.go` (create, edit, apply, capture), `tools_media.go` (find, inspect, import, libraries), `tools_fx.go` (`animate_image`), `tools_scene.go` (`create_scene_wallpaper`, `scene_catalog`). `e2e_test.go` behind the `e2e` tag; fixtures in `testdata/` (`photo.jpg` and `loop.mp4` were generated with ffmpeg, which the server does not need).
+- `cmd/promptpaper`: MCP layer only. `main.go` setup and helpers, `tools_project.go` (create, edit, apply, capture), `tools_media.go` (find, inspect, import, libraries), `tools_fx.go` (`animate_image`), `tools_vision.go` (`analyze_picture`), `tools_scene.go` (`create_scene_wallpaper`, `scene_catalog`). `e2e_test.go` behind the `e2e` tag; fixtures in `testdata/` (`photo.jpg` and `loop.mp4` were generated with ffmpeg, which the server does not need).
 - `internal/we`: Wallpaper Engine logic, standard library only.
 - `internal/media`: the user's files (find in Desktop/Downloads/Pictures/Videos/Music, inspect, JPEG preview, grid and region overlays, light spots for `inspect_media lights`, http(s) download with a 1 GB cap). Uses `golang.org/x/image` for webp/bmp and scaling.
 - `internal/libs`: libraries pinned in `libs.json`, files in `dist/` embedded with `go:embed`. Refresh with `go run ./tools/fetchlibs` (checks npm's sha512 integrity). CI fails if `dist/` drifts from `libs.json`.
 - `examples/`: hand-tuned wallpapers grouped by Workshop tag, each with `example.json`, `README.md` and `preview.jpg`. Pictures are at least 3840 wide and freely licensed. `.github/readme/` holds the README's hero, the example recordings (WebP) and the mask figures. Code examples have an `index.html` and are built with `create_web_wallpaper`; animated pictures have an `animate` section in `example.json` (arguments of `animate_image`, paths relative to the example) plus their source pictures. The e2e `examples` subtest builds each one through the tools and fails on a blank frame.
 - `internal/capture`: window screenshot. Win32 calls in `capture_windows.go` (std `syscall`, no x/sys), stub in `capture_other.go`, pixel helpers testable anywhere (blank check, motion map, visible motion judged against the Workshop study).
 - `internal/guide`: embedded authoring guide returned by `wallpaper_guide`.
+- `internal/vision`: what `analyze_picture` measures: eyes, faces, cut-outs, outlines, filled background, depth. `tools.go` pins the models by URL and SHA-256, `study.go` turns the parts Claude points at into effects, `lid.go` paints closed eyelids, `store.go` keeps analyses in the user's cache.
+- `internal/fx/live.js`: the living layer of the engine (mesh bending, blinking, breathing, flyers, depth camera); its rhythm limits are at the top.
 - `internal/fx`: the effect engine behind `animate_image`. `catalog.json` is the single source of truth for effects and options (validated in Go, prepended to `fx.js` as `PromptpaperFXCatalog`); `fx.js` moves the picture's own pixels in WebGL (scene, glow and final passes, masks in picture space snapped to the picture's edges) and draws overlays (snow, rain, layers) on a Canvas 2D on top. A test checks that every catalog effect exists in the engine.
 - `tools/fxpreview`: builds an example with an `animate` section into `out/preview/<name>` for a browser.
 - `tools/generate`: writes the skill's `references/` and `assets/` from the guide, the fx catalog and engine; CI fails on drift. With `-site` it also writes `docs/examples.js` from the examples.
@@ -152,7 +169,7 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0, contact via GitHub profile), `SECURITY.md` (GitHub private vulnerability reporting; enable it in the repo settings).
 - Issue forms: bug report, wallpaper result (bad-looking output feeds guide improvements), feature request. Blank issues off.
 - Workflows: `ci.yml` (Windows tests + gofmt, Linux tests, manifest validation, libs drift), `release.yml` (runs when a release is published; builds the `.exe` and `.mcpb` and attaches them).
-- The owner must stay the only contributor: no Dependabot or other bot commits, never merge bot PRs. Update dependencies with `go get -u` in a normal commit. Publish releases as the owner with `gh release create vX.Y.Z --generate-notes`, never from a workflow.
+- The owner must stay the only contributor: no Dependabot or other bot commits, never merge bot PRs. Update dependencies with `go get -u` in a normal commit. Versions follow SemVer: a fix is x.y.Z, new tools or effects that leave existing wallpapers and calls working are x.Y.0, and only a breaking change is X.0.0. Bump `manifest.json` and `version` in `main.go` in the release commit. Publish releases as the owner with `gh release create vX.Y.Z --generate-notes`, never from a workflow.
 
 ## Next steps
 
