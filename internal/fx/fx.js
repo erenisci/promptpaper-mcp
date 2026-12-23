@@ -186,7 +186,7 @@
       if (soft) c.filter = 'blur(' + soft.toFixed(1) + 'px)';
       c.fillStyle = '#fff';
       c.beginPath();
-      polygons(f.o.area).forEach(function (poly) {
+      polygons(f.o.area && f.o.area.length ? f.o.area : [0, 0, 1, 1]).forEach(function (poly) {
         poly.forEach(function (pt, i) {
           var x = V.x + pt[0] * V.w, y = V.y + pt[1] * V.h, out = soft * 3 + 2;
           if (pt[0] <= 0) x -= out; else if (pt[0] >= 1) x += out;
@@ -196,6 +196,16 @@
         c.closePath();
       });
       c.fill();
+      if (f.o.except && f.o.except.length) {
+        c.globalCompositeOperation = 'destination-out';
+        if (soft) c.filter = 'blur(' + Math.max(1, 0.002 * V.w).toFixed(1) + 'px)';
+        polygons(f.o.except).forEach(function (poly) {
+          c.beginPath();
+          poly.forEach(function (pt, i) { c[i ? 'lineTo' : 'moveTo'](V.x + pt[0] * V.w, V.y + pt[1] * V.h); });
+          c.closePath();
+          c.fill();
+        });
+      }
       m.ctx = m.layer.getContext('2d');
     }
     var l = m.ctx;
@@ -253,6 +263,7 @@
     return fx;
   }
 
+  var LIVING = window.PromptpaperLive; // live.js
   var EFFECTS = {};
 
   // Screen pixels per picture texel when the picture is pixel art, else 0.
@@ -539,6 +550,211 @@
       setAmount: function (v) { o.amount = v; },
     };
   };
+
+  // The pixel art's own pixel size for things drawn over it. Generated or
+  // resaved pixel art has blurred, uneven pixels that detectPixelSize
+  // rightly refuses to snap to; for drawing over it the average size is
+  // enough: the size whose multiples fit the gaps between edges best,
+  // compared with what chance would give.
+  function roughPixelSize(img) {
+    var scale = Math.min(1, 2048 / img.naturalWidth), w = Math.round(img.naturalWidth * scale), rows = 120, c = canvas(w, rows), g = c.getContext('2d'), d;
+    var guess = img.naturalWidth / 384;
+    try {
+      for (var i = 0; i < rows; i++) g.drawImage(img, 0, Math.floor((i + 0.5) * img.naturalHeight / rows), img.naturalWidth, 1, 0, i, w, 1);
+      d = g.getImageData(0, 0, w, rows).data;
+    } catch (err) { return guess; }
+    var gaps = new Float32Array(97), total = 0, step = new Float32Array(w + 4), x, k, n;
+    for (k = 0; k < rows; k++) {
+      // edges are measured over three samples, as blur spreads them
+      step.fill(0);
+      for (x = 0; x + 3 < w; x++) {
+        var a = (k * w + x) * 4, b = a + 12;
+        step[x + 2] = Math.abs(d[b] - d[a]) + Math.abs(d[b + 1] - d[a + 1]) + Math.abs(d[b + 2] - d[a + 2]);
+      }
+      for (var last = -1, at = 2; at < w; at++) {
+        var v = step[at];
+        if (v < 40 || v < step[at - 1] || v < step[at - 2] || v < step[at + 1] || v < step[at + 2]) continue;
+        var end = at;
+        while (end + 1 < w && step[end + 1] === v) end++;
+        var middle = (at + end) / 2;
+        if (last >= 0 && middle - last >= 2 && middle - last <= 96) { gaps[Math.round(middle - last)]++; total++; }
+        last = middle; at = end + 1;
+      }
+    }
+    if (total < 150) return guess;
+    var best = 0, top = 0;
+    for (var s = 3; s < 40; s += 0.25) {
+      var tol = Math.max(0.75, 0.12 * s), hit = 0, all = 0;
+      for (n = 2; n <= Math.min(96, 3.5 * s); n++) {
+        all += gaps[n];
+        if (Math.abs(n - Math.max(1, Math.round(n / s)) * s) <= tol) hit += gaps[n];
+      }
+      var score = hit / all - Math.min(1, (2 * tol + 1) / s);
+      if (all >= 0.3 * total && score > top) { top = score; best = s; }
+    }
+    return best ? best / scale : guess;
+  }
+
+  // Screen pixels per pixel of the art for living overlays; 0 when smooth.
+  function artPixel(E) {
+    if (!E.pixelated || !E.imageReady) return 0;
+    if (!E.roughPixel) {
+      // blurred art that was then saved at twice its size has an exact grid
+      // of 2 that says nothing about the drawing
+      var rough = roughPixelSize(E.image);
+      E.roughPixel = E.pixelSize > 1 && rough < 1.6 * E.pixelSize ? E.pixelSize : rough;
+    }
+    return Math.max(2, E.view.w / Math.max(1, (E.crop[2] - E.crop[0]) * E.image.naturalWidth) * E.roughPixel);
+  }
+
+  // Birds cross the sky now and then. Each one flies for itself (steer
+  // towards the others, but not into them; own speed, own wingbeat), so they
+  // pass each other and the flock keeps changing shape. Speeds follow the
+  // pace of the picture. Where the picture has a water effect they are
+  // mirrored in it.
+  EFFECTS.birds = function (o, E) {
+    var rnd = mulberry32(E.seed + 41), birds = [], dir = 1, flight = -1, lead = 0, lane = 0;
+    function launch() {
+      dir = rnd() < 0.5 ? -1 : 1;
+      lane = (rnd() - 0.5) * o.spread;
+      birds = [];
+      for (var i = 0; i < o.count; i++) {
+        var near = rnd();
+        birds.push({
+          x: -0.04 - 0.16 * rnd(), y: (rnd() - 0.5) * 0.09, vx: 1, vy: 0, near: near, size: 0.72 + 0.5 * near,
+          // nearer birds are larger and cross faster; everyone has a mood
+          own: 0.88 + 0.16 * near + 0.1 * rnd(), beat: 0.85 + 0.35 * rnd(), phase: rnd() * 9, mood: rnd() * 99, flap: 1, lift: 0,
+        });
+      }
+      lead = 0;
+    }
+    function wing(ctx, x, y, z, up, bank) {
+      var tip = -up * z * 0.62, reach = z * (1 - 0.22 * Math.abs(up));
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(bank);
+      ctx.beginPath();
+      ctx.moveTo(-reach, tip); ctx.quadraticCurveTo(-reach * 0.45, tip * 0.8 - z * 0.17, 0, -z * 0.05);
+      ctx.quadraticCurveTo(reach * 0.45, tip * 0.8 - z * 0.17, reach, tip);
+      ctx.quadraticCurveTo(reach * 0.4, tip * 0.45 + z * 0.05, z * 0.1, z * 0.13);
+      ctx.lineTo(-z * 0.1, z * 0.13);
+      ctx.quadraticCurveTo(-reach * 0.4, tip * 0.45 + z * 0.05, -reach, tip);
+      ctx.fill();
+      ctx.restore();
+    }
+    // pixel art: seven pixels, the wings in three positions
+    function wingPixels(ctx, x, y, g, up, flip) {
+      var a = up > 0.3 ? 1 : up > -0.2 ? 0 : -1;
+      [[0, 0], [-1, 0], [1, 0], [-2, -a], [2, -a], [-3, -a * 2], [3, -a * 2]].forEach(function (q) { ctx.fillRect(Math.round(x / g + q[0]) * g, Math.round(y / g + q[1] * flip) * g, Math.ceil(g), Math.ceil(g)); });
+    }
+    return {
+      setAmount: function (v) { o.amount = v; },
+      update: function (dt, t) {
+        var e = E.rhythm.at('birds', 'flock', E.real, o.every, 0.04), n = E.rhythm.count('birds');
+        if (n !== flight && e >= 0) { flight = n; launch(); }
+        if (!birds.length || !dt) return;
+        var pace = E.pace * o.speed, cx = 0, cy = 0, m = birds.length;
+        lead += 0.05 * pace * dt;
+        birds.forEach(function (b) { cx += b.x / m; cy += b.y / m; });
+        birds.forEach(function (b, i) {
+          var ax = (cx - b.x) * 0.5 + (b.own - b.vx) * 1.1 + 0.42 * LIVING.drift(t * pace / 3.1, i + b.mood), ay = (cy - b.y) * 0.35 - b.y * 0.12 - b.vy * 0.9 + 0.055 * LIVING.drift(t * pace / 2.6, i + b.mood + 50);
+          birds.forEach(function (c) { if (c === b) return; var dx = (b.x - c.x), dy = (b.y - c.y) * 1.6, d2 = dx * dx + dy * dy; if (d2 < 0.0011) { ax += dx / (d2 + 0.0002) * 0.012; ay += dy / (d2 + 0.0002) * 0.0035; } });
+          b.vx = clamp(b.vx + ax * dt * pace, 0.62, 1.5); b.vy = clamp(b.vy + ay * dt * pace, -0.16, 0.16);
+          b.x += b.vx * 0.05 * pace * dt; b.y += b.vy * 0.05 * pace * dt;
+          // climbing birds beat their wings, sinking ones glide
+          var work = clamp(0.5 + b.vy * -7 + 0.9 * LIVING.drift(t * pace / 3.7, i + b.mood + 80) + (b.vx > b.own ? 0.25 : 0), 0, 1);
+          b.flap += ((work > 0.42 ? 1 : 0) - b.flap) * Math.min(1, dt * 2.5);
+          b.phase += dt * TAU * 2.1 * Math.sqrt(pace) * b.beat * (0.35 + 0.65 * b.flap);
+        });
+        if (birds.every(function (b) { return b.x > 1.12; })) birds = [];
+      },
+      draw: function (ctx, t) {
+        if (!birds.length) return;
+        var V = E.view, g = artPixel(E), alpha = clamp(o.amount, 0, 1), water = E.effects.filter(function (f) { return f.type === 'water' && f.on; })[0];
+        ctx.fillStyle = o.color || '#1b2026';
+        function each(fn) {
+          birds.forEach(function (b) {
+            var k = dir > 0 ? b.x : 1 - b.x, up = 0.22 * (1 - b.flap) + b.flap * (0.12 + 0.88 * Math.sin(b.phase));
+            fn(V.x + k * V.w, o.y + lane + b.y - 0.012 * Math.sin(b.x * 5 + 1), o.size * b.size * V.w * 0.5, up, dir * b.vy * 1.6, b);
+          });
+        }
+        ctx.globalAlpha = alpha;
+        each(function (x, y, z, up, bank) { y = V.y + y * V.h; if (g) wingPixels(ctx, x, y, g, up, 1); else wing(ctx, x, y, z, up, bank); });
+        if (water) {
+          var box = bbox(water.o.area), line = box[1], room = Math.max(0.02, 1 - line);
+          ctx.save();
+          ctx.beginPath();
+          polygons(water.o.area).forEach(function (poly) { poly.forEach(function (q, i) { ctx[i ? 'lineTo' : 'moveTo'](V.x + q[0] * V.w, V.y + q[1] * V.h); }); ctx.closePath(); });
+          ctx.clip();
+          ctx.globalAlpha = alpha * 0.62;
+          each(function (x, y, z, up, bank, b) {
+            // a bird too high for the strip of water is drawn nearer the
+            // waterline: a true mirror image would lie below the picture
+            var depth = line - y, d = depth / (1 + Math.max(0, depth) / (room * 1.1)) * 0.9, wob = Math.sin(t * E.pace * 1.3 + b.phase * 0.02 + b.mood) * 0.0018 * V.w;
+            y = V.y + (line + d) * V.h;
+            if (g) wingPixels(ctx, x, y, g, up, -1); else { ctx.save(); ctx.translate(x + wob, y); ctx.scale(1, -0.8); wing(ctx, 0, 0, z, up, bank); ctx.restore(); }
+          });
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      },
+    };
+  };
+
+  // Vapour: breath in cold air, one cloud with each breath out, or steam and
+  // smoke rising from a cup, a pot or a chimney. Pixel art gets blocky puffs.
+  EFFECTS.vapour = function (o, E) {
+    var puffs = [], rnd = mulberry32(E.seed + 99), due = 0, sprite = null;
+    var rad = o.angle * Math.PI / 180, breath = o.style === 'breath';
+    return {
+      setAmount: function (v) { o.amount = v; },
+      update: function (dt, t) {
+        var g = artPixel(E), wind = LIVING.gust(t * E.pace / 1.5), out = !breath || (E.breath.phase > 0.4 && E.breath.phase < 0.66), life = breath ? 2.4 : g ? 7 : 5.5;
+        if (breath) E.breath.at(t);
+        due -= dt * (g && !breath ? 0.32 : 1);
+        while (out && due <= 0) {
+          due += breath ? 0.045 : 0.16;
+          (o.points || []).forEach(function (p) { puffs.push({ x: p[0] + (rnd() - 0.5) * 0.004, y: p[1] + (rnd() - 0.5) * 0.004, s: (p[2] || 1) * o.size, v: 0.7 + 0.6 * rnd(), a: 0, life: life * (0.7 + 0.6 * rnd()), r: rnd() * 9 }); });
+        }
+        if (due < 0) due = 0;
+        puffs = puffs.filter(function (p) {
+          p.a += dt;
+          var push = (breath ? 0.046 * Math.exp(-p.a * 1.3) : 0.034) * p.v * p.s;
+          p.x += (Math.cos(rad) * push * tall(E) + 0.004 * p.s * Math.sin(p.a * 2 + p.r) + o.wind * 0.006 * wind * (breath ? 0.3 : 0.4 + p.a)) * dt;
+          p.y += (Math.sin(rad) * push - (breath ? 0.006 * p.a : 0)) * dt;
+          return p.a < p.life;
+        });
+      },
+      draw: function (ctx) {
+        var V = E.view, g = artPixel(E);
+        if (!sprite) sprite = softPuff(parseColor(o.color));
+        puffs.forEach(function (p) {
+          var k = p.a / p.life, x = V.x + p.x * V.w, y = V.y + p.y * V.h;
+          if (g) {
+            var n = Math.round((2 + 7 * Math.sqrt(k)) * Math.sqrt(p.s)), x0 = Math.round(x / g - n / 2), y0 = Math.round(y / g - n / 2), c = parseColor(o.color);
+            ctx.globalAlpha = Math.round(5 * clamp(o.amount, 0, 1) * (1 - k)) / 5;
+            for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+              if (Math.hypot(i - (n - 1) / 2, j - (n - 1) / 2) > n / 2) continue;
+              var m = i + j < n - 1 ? 1 : 0.84;
+              ctx.fillStyle = rgba([Math.round(c[0] * m), Math.round(c[1] * m), Math.round(c[2] * m)], 1);
+              ctx.fillRect((x0 + i) * g, (y0 + j) * g, Math.ceil(g), Math.ceil(g));
+            }
+            return;
+          }
+          var z = (breath ? 0.04 : 0.03) * p.s * (0.35 + 1.5 * Math.sqrt(k)) * V.w;
+          ctx.globalAlpha = clamp(o.amount * (breath ? 0.95 : 0.35), 0, 1) * LIVING.ease(0, 0.12, k) * Math.pow(1 - k, 1.5);
+          ctx.drawImage(sprite, x - z / 2, y - z / 2, z, z);
+        });
+        ctx.globalAlpha = 1;
+      },
+    };
+  };
+  function tall(E) { return E.view.h / Math.max(1, E.view.w); } // a height as a width
+  function softPuff(rgb) {
+    var c = canvas(64, 64), g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba(rgb, 0.5)); gr.addColorStop(0.5, rgba(rgb, 0.18)); gr.addColorStop(1, rgba(rgb, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return c;
+  }
 
   // Bars that follow the music. Wallpaper Engine sends 128 levels (64 per
   // ear, lows first) about 30 times a second; E.audio keeps the latest.
@@ -1189,9 +1405,6 @@
     'uniform float uFlowP;',
     'uniform vec4 uSway;',      // strength and speed of sway 1 and 2
     'uniform vec4 uHaze;',      // strength, speed
-    'uniform vec4 uBreath;',    // strength, breaths per minute, axis weights x and y
-    'uniform vec4 uBreathB[4];', // each body's box (empty when x1 < x0)
-    'uniform vec2 uBreathC[4];', // the point each body swells away from
     'uniform vec4 uStars;',     // density, size in px, twinkle, strength
     'uniform vec3 uStarC;',
     'uniform vec4 uShoot;',     // per minute, on, length
@@ -1205,6 +1418,7 @@
     'uniform int uLN;',         // lights in use; the loop stops there
     'uniform float uFlash;',
     'uniform vec3 uFlashC;',
+    'uniform vec2 uFlashP;',   // where in the clouds it strikes
     'uniform vec4 uDayMul;',    // time of day: multiply color, desaturation
     'uniform vec4 uDayTint;',   // and a soft tint (rgb, strength)
     '#ifdef FX_PIX',
@@ -1231,31 +1445,17 @@
     '  if (hw > 0.001) { float s = t * uHaze.y;',
     '    d += hw * 0.003 * vec2(noise(p * vec2(50.0, 30.0) + vec2(0.0, s * 2.0)) - 0.5, noise(p * vec2(30.0, 60.0) + vec2(s * 1.7, 9.0)) - 0.5); }',
     '#endif',
-    '#if defined(FX_BREATHE)',
-    // breathing: the area swells away from its resting side and settles,
-    // a quick inhale and a slower exhale
-    '  float bw = mc.a * uBreath.x;',
-    '  if (bw > 0.001) { float ph = fract(t * uBreath.y / 60.0);',
-    '    float b = ph < 0.4 ? smoothstep(0.0, 0.4, ph) : 1.0 - smoothstep(0.4, 1.0, ph);',
-    // each body swells about its own point: the one whose box holds p,
-    // or the nearest box in the feathered edge just outside it
-    '    vec2 bc = uBreathC[0]; float bd = 1e9;',
-    '    for (int i = 0; i < 4; i++) { vec4 bx = uBreathB[i];',
-    '      vec2 q = max(bx.xy - p, p - bx.zw); float o = max(max(q.x, q.y), 0.0);',
-    '      if (bx.z >= bx.x && o < bd) { bd = o; bc = uBreathC[i]; } }',
-    '    d += bw * b * 0.03 * (p - bc) * uBreath.zw; }',
-    '#endif',
     '#if defined(FX_AURORA)',
     '  float aw = mc.g * uAur.x, s = t * uAur.y, ax = p.x * uPx.x / uPx.y;',
     '  if (uAur.z > 0.5 && aw > 0.001)',
-    '    d += aw * vec2(0.005 * (fbm(vec2(ax * 2.5 + s * 0.035, p.y * 1.2 - s * 0.02)) - 0.5), 0.003 * (noise(vec2(ax * 5.0 - s * 0.04, s * 0.03)) - 0.5));',
+    '    d += aw * vec2(0.034 * (fbm(vec2(ax * 2.2 + s * 0.11, p.y * 1.4 - s * 0.05)) - 0.47), 0.016 * (noise(vec2(ax * 5.0 - s * 0.16, s * 0.12)) - 0.5));',
     '#endif',
     // a pixel only moves if the pixel it shows also belongs to a moving
     // area, so nothing is dragged in from outside the mask
     '  vec2 q = p - d;',
-    '#if defined(FX_SWAY) || defined(FX_HAZE) || defined(FX_AURORA) || defined(FX_BREATHE)',
+    '#if defined(FX_SWAY) || defined(FX_HAZE) || defined(FX_AURORA)',
     '  if (dot(d, d) > 0.0) { vec4 sb = texture2D(uB, snap(q)), sc = texture2D(uC, snap(q));',
-    '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x) + sc.a * step(0.001, uBreath.x);',
+    '    float inside = sb.r * step(0.001, uSway.x) + sb.g * step(0.001, uSway.z) + sc.r * step(0.001, uHaze.x) + sc.g * step(0.5, uAur.z) * step(0.001, uAur.x);',
     '    q = p - d * smoothstep(0.0, 0.5, inside); }',
     '#endif',
     '  vec3 col = pic(q);',
@@ -1291,8 +1491,8 @@
     // soft surges of light travel along it; fine rays only shimmer, so a
     // diffuse aurora does not turn into stripes
     '    float rays = noise(vec2(ax * 30.0 + fbm(vec2(ax * 2.0, s * 0.05)) * 6.0, p.y * 2.0 + s * 0.25));',
-    '    float surge = fbm(vec2(ax * 1.6 - s * 0.05, p.y * 1.2 + s * 0.015));',
-    '    col *= 1.0 + aw * glowing * (0.07 * (rays - 0.5) + 0.45 * (surge - 0.5));',
+    '    float surge = fbm(vec2(ax * 1.9 - s * 0.16, p.y * 1.2 + s * 0.05));',
+    '    col *= 1.0 + aw * glowing * (0.2 * (rays - 0.5) + 1.5 * (surge - 0.47));',
     '  } else if (aw > 0.001) {',
     '    float h = clamp((p.y - uAurBox.y) / max(0.001, uAurBox.w - uAurBox.y), 0.0, 1.0);',
     '    float yb = 0.7 + 0.45 * (fbm(vec2(ax * 1.3 + s * 0.02, s * 0.01)) - 0.5);',
@@ -1396,7 +1596,11 @@
     '    }',
     '  }',
     '#endif',
-    '  col += uFlash * (col * 1.2 + uFlashC * 0.12);',
+    // the clouds around the strike light up, the ground hardly
+    '  if (uFlash > 0.001) {',
+    '    float fd = length((p - uFlashP) * vec2(1.0, 1.3)), near = 0.16 + 0.84 * exp(-fd * fd * 5.0);',
+    '    col += uFlash * near * (col * 1.1 + uFlashC * 0.1);',
+    '  }',
     '  gl_FragColor = vec4(col, 1.0);',
     '}',
   ].join('\n');
@@ -1517,9 +1721,12 @@
     '  if (w > 0.002) {',
     '    vec2 su = (p - uOffset) / uScale;',
     '    float depth = clamp((p.y - uWaterBox.y) / max(0.001, uWaterBox.w - uWaterBox.y), 0.0, 1.0);',
-    '    float s = uT * uWater.y, fr = mix(300.0, 70.0, depth) / uWater.z, amp = uWater.x * (0.3 + 1.5 * depth);',
-    '    vec2 r = vec2(0.0022 * amp * (sin(p.y * fr + s * 1.6 + noise(p * vec2(6.0, 40.0) + s * 0.2) * 4.0) + 0.5 * sin(p.y * fr * 0.37 - s + p.x * 7.0)),',
-    '                  0.0012 * amp * sin(p.y * fr * 0.5 + p.x * 11.0 + s * 1.1));',
+    // ripples and glints get wider towards the viewer: their phase is the sum
+    // of the density from the waterline down, so they never fold back
+    '    float down = p.y - uWaterBox.y, fr = (300.0 - 115.0 * depth) * down / uWater.z, fg = (900.0 - 325.0 * depth) * down;',
+    '    float s = uT * uWater.y, amp = uWater.x * (0.3 + 1.5 * depth);',
+    '    vec2 r = vec2(0.0022 * amp * (sin(fr + s * 1.6 + noise(p * vec2(6.0, 40.0) + s * 0.2) * 4.0) + 0.5 * sin(fr * 0.37 - s + p.x * 7.0)),',
+    '                  0.0012 * amp * sin(fr * 0.5 + p.x * 11.0 + s * 1.1));',
     '#ifdef FX_PIX',
     '    r = floor(r * uTex + 0.5) / uTex;',
     '#endif',
@@ -1528,8 +1735,10 @@
     '      vec2 m = vec2(p.x, 2.0 * uWaterBox.y - p.y) + r * vec2(1.0, 2.5);',
     '      wc = mix(wc, sc((m - uOffset) / uScale) * vec3(0.78, 0.84, 0.95), uWater2.y * mix(0.85, 0.55, depth));',
     '    }',
-    '    float g = pow(noise(vec2(p.x * 140.0, p.y * mix(900.0, 250.0, depth)) + vec2(s * 0.6, -s * 0.25)), 10.0);',
-    '    wc += uGlint * g * uWater2.x * (0.25 + 2.0 * lum(wc));',
+    '    float g = pow(noise(vec2(p.x * 140.0, fg) + vec2(s * 0.6, -s * 0.25)), 10.0);',
+    // foam is white already, and above the waterline nothing glitters
+    '    float wl = lum(wc);',
+    '    wc += uGlint * g * uWater2.x * (0.25 + 2.0 * wl) * (1.0 - 0.9 * smoothstep(0.55, 0.85, wl)) * smoothstep(0.0, 0.004, down);',
     '    col = mix(col, wc, w);',
     '  }',
     '#endif',
@@ -1561,7 +1770,9 @@
     '      vec2 su = (p - uOffset) / uScale;',
     '      col += floor(texture2D(uGlow, vec2(su.x, 1.0 - su.y)).rgb * 4.0 + bayer(p * uTex)) / 4.0;',
     '#else',
-    '    col += texture2D(uGlow, vec2(vUv.x, 1.0 - vUv.y)).rgb;',
+    // light adds little where the picture is bright already: a pale sky or
+    // white clouds must keep their shapes
+    '    col += texture2D(uGlow, vec2(vUv.x, 1.0 - vUv.y)).rgb * (1.0 - 0.85 * smoothstep(0.4, 0.9, lum(col)));',
     '#endif',
     '  }',
     '#endif',
@@ -1586,9 +1797,9 @@
 
   // How many of each picture effect one wallpaper may have: they share mask
   // channels and uniform slots. The server checks the same limits.
-  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, breathe: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1, daylight: 1, crt: 1 };
+  var PICTURE_SLOTS = { flow: 4, sway: 2, water: 1, stars: 1, haze: 1, aurora: 1, cloud_shadows: 1, lights: 2, light_rays: 1, bloom: 1, lightning: 1, glass_rain: 1, daylight: 1, crt: 1 };
 
-  function compile(gl, vs, fs) {
+  function compile(gl, vs, fs, attributes) {
     function shader(type, src) {
       var s = gl.createShader(type);
       gl.shaderSource(s, src);
@@ -1599,7 +1810,7 @@
     var p = gl.createProgram();
     gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
     gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
-    gl.bindAttribLocation(p, 0, 'a');
+    (attributes || ['a']).forEach(function (name, i) { gl.bindAttribLocation(p, i, name); });
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
@@ -1621,8 +1832,8 @@
     return t;
   }
 
-  function target(gl, w, h) {
-    var tex = texture(gl, false);
+  function target(gl, w, h, nearest) {
+    var tex = texture(gl, nearest);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     var fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -1634,7 +1845,7 @@
   // A grey mask of the areas in picture space, softened by feather (a
   // fraction of the picture width). Sway masks grow from 0 at their anchor
   // to 1 at the far side, so a tree moves at its crown and not at its root.
-  function maskOf(area, mw, mh, feather, anchor) {
+  function maskOf(area, mw, mh, feather, anchor, except) {
     var c = canvas(mw, mh), g = c.getContext('2d');
     g.fillStyle = '#000';
     g.fillRect(0, 0, mw, mh);
@@ -1658,6 +1869,16 @@
       g.closePath();
       g.fill();
     });
+    if (except && except.length) {
+      g.filter = 'blur(' + Math.max(0.5, 0.002 * mw) + 'px)';
+      g.fillStyle = '#000';
+      polygons(except).forEach(function (poly) {
+        g.beginPath();
+        poly.forEach(function (pt, i) { g[i ? 'lineTo' : 'moveTo'](pt[0] * mw, pt[1] * mh); });
+        g.closePath();
+        g.fill();
+      });
+    }
     var d = g.getImageData(0, 0, mw, mh).data, out = new Float32Array(mw * mh);
     for (var i = 0; i < out.length; i++) out[i] = d[i * 4] / 255;
     return out;
@@ -1888,7 +2109,6 @@
     def('FX_SWAY', byType.sway);
     def('FX_HAZE', byType.haze);
     def('FX_AURORA', byType.aurora);
-    def('FX_BREATHE', byType.breathe);
     def('FX_SHADOW', byType.cloud_shadows);
     def('FX_STARS', byType.stars);
     def('FX_LIGHTS', byType.lights);
@@ -1914,7 +2134,7 @@
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    var imgTex = texture(gl, px), masks = [texture(gl, px), texture(gl, px), texture(gl, px)];
+    var imgTex = texture(gl, px), masks = [texture(gl, px), texture(gl, px), texture(gl, px), texture(gl, px)];
     var scene = null, glow = null, mist = null, ready = false, building = 0, readyAt = -1;
     function now() { return window.performance ? performance.now() : Date.now(); }
     var boxes = { water: [0, 0.7, 1, 1], stars: [0, 0, 1, 0.5], aurora: [0, 0, 1, 0.5] };
@@ -1934,9 +2154,16 @@
       console.error('Promptpaper FX: WebGL shader failed: ' + err.message);
       return null;
     }
+    // people, animals, smoke and depth: a broken one costs only itself
+    var living = null;
+    try {
+      living = window.PromptpaperLive.create(gl, E, cfg, { compile: compile, texture: texture, target: target, maskOf: maskOf, polygons: polygons, bbox: bbox, fileURL: fileURL });
+    } catch (err) {
+      console.error('Promptpaper FX: living motion is off: ' + err.message);
+    }
 
     // Masks: A = flow 1-4, B = sway 1-2, water, stars, C = haze, aurora,
-    // cloud shadows, breathe.
+    // cloud shadows, D = where living surfaces change (see live.js).
     // The work is a list of steps; load runs them between frames.
     function maskSteps() {
       var img = E.image;
@@ -1946,9 +2173,9 @@
       var k = Math.min(1, 2048 / Math.max(iw, ih));
       var mw = Math.max(16, Math.round(iw * k)), mh = Math.max(16, Math.round(ih * k));
       var G = null, steps = [], snap = false;
-      var chans = [[null, null, null, null], [null, null, null, null], [null, null, null, null]];
+      var chans = [[null, null, null, null], [null, null, null, null], [null, null, null, null], [null, null, null, null]];
       function mask(c, j, f, anchor) {
-        steps.push(function () { chans[c][j] = maskOf(f.o.area, mw, mh, f.o.feather, anchor); });
+        steps.push(function () { chans[c][j] = maskOf(f.o.area, mw, mh, f.o.feather, anchor, f.o.except); });
         if (f.o.edges === false) return;
         snap = true;
         // pixel art has crisp edges already: a short reach is enough
@@ -1962,8 +2189,12 @@
       if (h) mask(2, 0, h);
       if (a) { mask(2, 1, a); boxes.aurora = bbox(a.o.area); }
       if (c) mask(2, 2, c);
-      var br = first('breathe');
-      if (br) { mask(2, 3, br); boxes.breathe = polygons(br.o.area).slice(0, 4).map(function (poly) { return bbox([poly]); }); }
+      if (living) ['billow', 'flame', 'screens', 'shine'].forEach(function (type, i) { if (first(type)) mask(3, i, first(type)); });
+      // people and animals that were cut out stand before the water
+      if (w && living) steps.push(function () {
+        var front = living.front(mw, mh);
+        if (front) for (var i = 0, m = chans[1][2]; i < m.length; i++) m[i] *= 1 - front[i];
+      });
       if (snap) steps = guideSteps(img, E.crop, mw, mh, function (g) { G = g; }).concat(steps);
       steps.push(function () {
         chans.forEach(function (ch, k) {
@@ -1975,8 +2206,9 @@
           gl.bindTexture(gl.TEXTURE_2D, masks[k]);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
         });
+        if (living) living.regions(masks[3]);
       });
-      return steps;
+      return living ? steps.concat(living.steps()) : steps;
     }
 
     function load() {
@@ -1994,16 +2226,18 @@
       // Masks take a moment for a large picture. Build them a step at a
       // time between frames; the plain picture shows meanwhile and the
       // effects fade in once they are ready.
-      var steps = maskSteps(), run = ++building;
+      var steps, run = ++building;
       ready = false;
-      (function next() {
+      function next() {
         if (run !== building || gl.isContextLost()) return;
         var t0 = now();
         while (steps.length && now() - t0 < 12) steps.shift()();
         if (steps.length) return setTimeout(next, 0);
         ready = true;
         readyAt = -1;
-      })();
+      }
+      if (!living) { steps = maskSteps(); return next(); }
+      living.fetch().then(function () { if (run === building) { steps = maskSteps(); next(); } });
     }
 
     function resize() {
@@ -2011,6 +2245,7 @@
       scene = target(gl, E.W, E.H);
       glow = target(gl, Math.max(1, E.W >> 1), Math.max(1, E.H >> 1));
       mist = target(gl, Math.max(1, E.W >> 2), Math.max(1, E.H >> 2));
+      if (living) living.resize();
     }
 
     var lightsU = new Float32Array(128), lightsC = new Float32Array(96);
@@ -2030,11 +2265,19 @@
       var iw = (E.crop[2] - E.crop[0]) * img.naturalWidth / E.pixelSize, ih = (E.crop[3] - E.crop[1]) * img.naturalHeight / E.pixelSize;
       var scale = [E.W / V.w, E.H / V.h], offset = [-V.x / V.w, -V.y / V.h];
 
+      // ---- what lives in the picture, drawn into a picture of its own
+      var moved = living ? living.draw(t, imgTex) : null;
+      if (living) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.viewport(0, 0, E.W, E.H);
+      }
+
       // ---- scene
       var P = progs.scene, u = P.u;
       gl.useProgram(P.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moved || imgTex);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, masks[0]);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, masks[1]);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, masks[2]);
@@ -2043,7 +2286,8 @@
       gl.uniform2f(u.uOffset, offset[0], offset[1]);
       gl.uniform2f(u.uPx, V.w, V.h);
       gl.uniform2f(u.uTex, iw, ih);
-      gl.uniform4f(u.uCrop, E.crop[0], E.crop[1], E.crop[2], E.crop[3]);
+      if (moved) gl.uniform4f(u.uCrop, 0, 0, 1, 1);
+      else gl.uniform4f(u.uCrop, E.crop[0], E.crop[1], E.crop[2], E.crop[3]);
       gl.uniform1f(u.uT, t % SHADER_PERIOD);
       gl.uniform1f(u.uPix, px ? 1 : 0);
 
@@ -2066,23 +2310,6 @@
       gl.uniform4f(u.uSway, s0 ? s0.amount : 0, s0 ? s0.speed : 1, s1 ? s1.amount : 0, s1 ? s1.speed : 1);
       var hz = live(first('haze'));
       gl.uniform4f(u.uHaze, hz ? hz.amount : 0, hz ? hz.speed : 1, 0, 0);
-      var bt = live(first('breathe'));
-      if (bt) {
-        // swell away from the resting side, mostly across it
-        var an = bt.anchor, side = an === 'left' || an === 'right', bxs = [], cs = [];
-        gl.uniform4f(u.uBreath, bt.amount, bt.rate, side ? 1 : 0.35, side ? 0.35 : 1);
-        for (var bi = 0; bi < 4; bi++) {
-          var bb = boxes.breathe[bi] || [1, 1, 0, 0];
-          bxs.push(bb[0], bb[1], bb[2], bb[3]);
-          cs.push(an === 'left' ? bb[0] : an === 'right' ? bb[2] : (bb[0] + bb[2]) / 2,
-            an === 'top' ? bb[1] : an === 'bottom' ? bb[3] : (bb[1] + bb[3]) / 2);
-        }
-        gl.uniform4fv(u.uBreathB, bxs);
-        gl.uniform2fv(u.uBreathC, cs);
-      } else {
-        gl.uniform4f(u.uBreath, 0, 0, 0, 0);
-      }
-
       // time of day: grades the picture, and by day stars fade and lights dim
       var dl = live(first('daylight')), day = dl ? dayNow(dl) : null;
       E.night = day ? day.night : 1;
@@ -2139,15 +2366,17 @@
         // the first strike waits like every other one, not at the start
         if (!flash.next) flash.next = t + lt.every * (0.5 + strikes());
         if (t > flash.next) {
-          flash.start = t;
+          flash.start = t; flash.x = 0.15 + 0.7 * strikes(); flash.y = 0.05 + 0.2 * strikes();
           E.strikes = (E.strikes || 0) + 1; // thunder in the sound effect follows
           flash.next = t + lt.every * (0.5 + strikes());
         }
         var k = t - flash.start;
-        // a strike: two or three quick flashes, then darkness
-        if (k < 0.9) fl = Math.max(0, Math.sin(k * 26)) * Math.exp(-k * 4) + (k > 0.25 && k < 0.45 ? 0.5 : 0) * Math.exp(-k * 3);
+        // a strike and one longer after-glow: more than two flashes a second
+        // would be a strobe, which is unpleasant and can trigger seizures
+        if (k < 1.9) fl = (k < 0.2 ? 0.6 * Math.sin(k / 0.2 * Math.PI) : 0) + (k > 0.5 ? Math.exp(-(k - 0.5) * 3.5) * clamp((k - 0.5) / 0.12, 0, 1) : 0);
         var lc = rgb01(lt.color);
         gl.uniform3f(u.uFlashC, lc[0], lc[1], lc[2]);
+        gl.uniform2f(u.uFlashP, flash.x || 0.5, flash.y || 0.1);
         fl *= lt.amount;
       }
       gl.uniform1f(u.uFlash, fl);
@@ -2248,7 +2477,7 @@
 
   // Effects that change the picture itself are drawn by WebGL; the engine
   // only keeps their options, toggles and amounts.
-  Object.keys(PICTURE_SLOTS).concat(['drift', 'parallax']).forEach(function (type) {
+  Object.keys(PICTURE_SLOTS).concat(['drift', 'parallax'], Object.keys(window.PromptpaperLive.limits)).forEach(function (type) {
     EFFECTS[type] = function (o) {
       return { picture: true, setAmount: function (v) { o.amount = v; } };
     };
@@ -2357,6 +2586,9 @@
     var E = {
       W: 0, H: 0, scale: 1, seed: cfg.seed || 1, speed: 1, frameInterval: 1000 / 30,
       mouse: { x: 0, y: 0, tx: 0, ty: 0 }, parallax: 0, audioLevel: 0,
+      // the pace all living things share, seconds that ignore the speed
+      // setting (pauses between blinks), one rhythm and one breath
+      pace: cfg.pace || 1, real: 0, rhythm: new LIVING.Rhythm((cfg.seed || 1) * 31 + 7, cfg.pace || 1), breath: null,
       focus: cfg.focus || [0.5, 0.5], background: cfg.background || '#0b0f12', crop: cfg.crop || [0, 0, 1, 1],
       image: null, imageReady: false, effects: [], layers: [], drawables: [], stats: { frames: 0 },
       pixelated: !!cfg.pixelated, pixelSize: 1,
@@ -2385,6 +2617,8 @@
       if (!spec.id) L.id = 'layer_' + (i + 1);
       E.layers.push(L);
     });
+    var lungs = E.effects.filter(function (f) { return f.type === 'breathe'; })[0];
+    E.breath = new LIVING.Breath(lungs ? lungs.o.rate : 13, (cfg.seed || 1) + 11);
     E.drawables = E.effects.filter(function (f) { return !f.picture || f.draw; }).concat(E.layers);
     E.drawables.sort(function (a, b) { return a.z - b.z; });
 
@@ -2518,6 +2752,7 @@
       last = now;
       var dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0;
       prevT = now;
+      E.real += dt;
       dt *= E.speed;
       t += dt;
       E.mouse.x += (E.mouse.tx - E.mouse.x) * Math.min(1, dt * 2);
@@ -2538,7 +2773,7 @@
         if (!f.on) continue;
         if (f.update) f.update(dt, t);
         if (!f.draw) continue;
-        if (f.o && needsMask(f.o.area)) drawMasked(f, ctx, t, E);
+        if (f.o && (needsMask(f.o.area) || (f.o.except && f.o.except.length))) drawMasked(f, ctx, t, E);
         else f.draw(ctx, t, E);
       }
       E.stats.frames++;

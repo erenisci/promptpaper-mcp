@@ -5,7 +5,10 @@
 // effects draw on top (snow, rain, petals, leaves, fireflies, embers, dust,
 // fog, tint, vignette), and picture layers move over it all.
 //
-// The engine is one JavaScript file (fx.js) that runs inside the wallpaper.
+// The living motion (breathing, blinking, hair, wings, smoke, depth) is in
+// live.js and bends the picture on a grid before those effects.
+//
+// The engine is two JavaScript files that run inside the wallpaper as one.
 // catalog.json describes every effect and its options; this package validates
 // requests against it, fills in defaults, writes the page and derives the
 // settings Wallpaper Engine shows in its panel. The same catalog is prepended
@@ -30,6 +33,9 @@ import (
 
 //go:embed fx.js
 var engine []byte
+
+//go:embed live.js
+var living []byte
 
 //go:embed catalog.json
 var catalogJSON []byte
@@ -116,9 +122,43 @@ type Config struct {
 	Background string    `json:"background"`
 	Seed       int       `json:"seed"`
 	Pixelated  bool      `json:"pixelated,omitempty"`
-	Effects    []Spec    `json:"effects"`
-	Layers     []Spec    `json:"layers"`
+	// Pace is the tempo everything alive in the picture shares: 0.7 a still
+	// lake, 1 normal, 1.4 a dance floor. 0 lets Normalize work it out from
+	// the other effects.
+	Pace float64 `json:"pace,omitempty"`
+	// Cutouts are the things cut out of the picture (masks in picture
+	// space), Plate the picture with the places behind them filled in, and
+	// Depth its depth map. The server makes them; see internal/vision.
+	Cutouts []Cutout `json:"cutouts,omitempty"`
+	// Lids are painted closed lids, one per measured eye.
+	Lids  []Lid  `json:"lids,omitempty"`
+	Plate string `json:"plate,omitempty"`
+	Depth string `json:"depth,omitempty"`
+	// Study is the analysis the cut-outs come from, kept for rebuilds.
+	Study   string `json:"study,omitempty"`
+	Effects []Spec `json:"effects"`
+	Layers  []Spec `json:"layers"`
 }
+
+// Cutout is one thing cut out of the picture.
+type Cutout struct {
+	Mask string `json:"mask"`
+}
+
+// Lid is the closed lid of one eye: a picture with the skin on its left half
+// and a mask of the eye on its right half, the place it covers and its lashes.
+type Lid struct {
+	Image string    `json:"image"`
+	Box   []float64 `json:"box"`
+	Lash  string    `json:"lash"`  // color of the lashes
+	Thick float64   `json:"thick"` // of the lash line, against the eye's width
+}
+
+// Limits of the pace.
+const (
+	MinPace = 0.6
+	MaxPace = 1.5
+)
 
 // MinCrop is the smallest part of a picture, as a fraction of each side,
 // that a crop may keep.
@@ -165,7 +205,7 @@ func (c *Catalog) Normalize(cfg *Config) error {
 		}
 		typ := out["type"].(string)
 		if max := c.Effects[typ].Max; max > 0 && used[typ] > max {
-			hint := "give one effect several areas instead (a list of polygons)"
+			hint := "give one effect several areas instead (a list of polygons, or of names from the analysis)"
 			if _, ok := c.Effects[typ].Options["points"]; ok {
 				hint = "give one effect more points instead"
 			} else if _, ok := c.Effects[typ].Options["area"]; !ok {
@@ -176,7 +216,7 @@ func (c *Catalog) Normalize(cfg *Config) error {
 			}
 			return fmt.Errorf("effects[%d]: at most %d %s effect%s per wallpaper; %s", i, max, typ, plural(max), hint)
 		}
-		if pts, ok := out["points"].([]any); ok {
+		if pts, ok := out["points"].([]any); ok && typ == "lights" {
 			points += len(pts)
 		}
 		cfg.Effects[i] = out
@@ -195,6 +235,11 @@ func (c *Catalog) Normalize(cfg *Config) error {
 		out["id"] = "layer_" + strconv.Itoa(i+1)
 		cfg.Layers[i] = out
 	}
+	if cfg.Pace == 0 {
+		cfg.Pace = PaceOf(cfg.Effects)
+	} else if cfg.Pace < MinPace || cfg.Pace > MaxPace {
+		return fmt.Errorf("pace must be from %g (a still lake) to %g (a dance floor), got %v", MinPace, MaxPace, cfg.Pace)
+	}
 	if cfg.Effects == nil {
 		cfg.Effects = []Spec{}
 	}
@@ -202,6 +247,47 @@ func (c *Catalog) Normalize(cfg *Config) error {
 		cfg.Layers = []Spec{}
 	}
 	return nil
+}
+
+// PaceOf works out the tempo of a picture from its effects, so that eyes,
+// hair and birds move as quickly as the water and the weather around them:
+// birds that race over a slow lake look pasted on.
+func PaceOf(effects []Spec) float64 {
+	sum, n, extra := 0.0, 0.0, 0.0
+	add := func(v, weight float64) { sum += v * weight; n += weight }
+	for _, e := range effects {
+		speed, ok := number(e["speed"])
+		if !ok {
+			speed = 1
+		}
+		amount, ok := number(e["amount"])
+		if !ok {
+			amount = 1
+		}
+		switch e["type"] {
+		case "water":
+			add(0.8*speed, 2) // even at speed 1 water in a wallpaper is slow
+		case "fog", "cloud_shadows", "aurora", "stars":
+			add(0.85*speed, 1)
+		case "flow":
+			add(0.8+0.15*math.Min(speed, 3), 1) // 0.15 clouds, 3 a waterfall
+		case "snow", "rain", "petals", "leaves", "embers":
+			add(0.7+0.3*speed*math.Min(amount, 2), 1)
+		case "visualizer":
+			extra += 0.1
+		case "turn":
+			if e["style"] == "nod" {
+				extra += 0.15
+			}
+		case "lightning":
+			extra += 0.05
+		}
+	}
+	pace := 1.0
+	if n > 0 {
+		pace = (sum + 1) / (n + 1) // one vote for the normal pace
+	}
+	return math.Round(math.Min(1.35, math.Max(0.7, pace+math.Min(extra, 0.35)))*100) / 100
 }
 
 func (c *Catalog) effect(spec Spec, used map[string]int) (Spec, error) {
@@ -227,12 +313,31 @@ func (c *Catalog) effect(spec Spec, used map[string]int) (Spec, error) {
 			out["file"] = "" // a made sound needs no file: do not copy one
 		}
 	}
+	switch typ {
+	case "blink":
+		if emptyArea(out["eyes"]) {
+			return nil, fmt.Errorf("blink: eyes is required: the outline of each open eye (analyze_picture finds them)")
+		}
+	case "muzzle":
+		if emptyArea(out["nose"]) && emptyArea(out["jaw"]) {
+			return nil, fmt.Errorf("muzzle: give nose, jaw or both")
+		}
+	case "strands", "wings":
+		if pts, _ := out["line"].([]any); len(pts) != 2 {
+			return nil, fmt.Errorf("%s: line needs two points: where it is fixed, then its free end", typ)
+		}
+	}
 	used[typ]++
 	out["id"] = typ
 	if n := used[typ]; n > 1 {
 		out["id"] = typ + "_" + strconv.Itoa(n)
 	}
 	return out, nil
+}
+
+func emptyArea(v any) bool {
+	list, ok := v.([]any)
+	return ok && len(list) == 0
 }
 
 // normalize checks spec against options and returns a copy with defaults.
@@ -320,6 +425,10 @@ func check(name string, opt Option, v any) (any, error) {
 		}
 		return strings.TrimSpace(s), nil
 	case "area":
+		// an area whose default is empty may be left out
+		if dflt, ok := opt.Default.([]any); ok && len(dflt) == 0 && emptyArea(v) {
+			return []any{}, nil
+		}
 		return area(name, v)
 	case "points":
 		return pointList(name, v)
@@ -571,9 +680,10 @@ func ProjectFiles() (map[string][]byte, error) {
 		return nil, err
 	}
 	var out bytes.Buffer
-	out.WriteString("// Promptpaper FX (MIT). Generated: catalog followed by the engine.\nwindow.PromptpaperFXCatalog = ")
+	out.WriteString("// Promptpaper FX (MIT). Generated: catalog, living motion, engine.\nwindow.PromptpaperFXCatalog = ")
 	out.Write(compact.Bytes())
 	out.WriteString(";\n")
+	out.Write(living)
 	out.Write(engine)
 	return map[string][]byte{ScriptPath: out.Bytes()}, nil
 }

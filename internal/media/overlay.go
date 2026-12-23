@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -24,6 +25,9 @@ type Shape struct {
 	Label    string
 	Polygons [][][2]float64
 	Points   [][2]float64
+	// Hollow draws the outline without a tint, for large things that others
+	// lie on.
+	Hollow bool
 }
 
 // palette for shapes, bright enough to read over any picture
@@ -140,13 +144,15 @@ func RegionMapOf(src image.Image, crop []float64, maxSide int, shapes []Shape) (
 			if len(poly) < 3 {
 				continue
 			}
-			r := vector.NewRasterizer(int(w), int(h))
-			r.MoveTo(float32(poly[0][0]*w), float32(poly[0][1]*h))
-			for _, pt := range poly[1:] {
-				r.LineTo(float32(pt[0]*w), float32(pt[1]*h))
+			if !s.Hollow {
+				r := vector.NewRasterizer(int(w), int(h))
+				r.MoveTo(float32(poly[0][0]*w), float32(poly[0][1]*h))
+				for _, pt := range poly[1:] {
+					r.LineTo(float32(pt[0]*w), float32(pt[1]*h))
+				}
+				r.ClosePath()
+				r.Draw(dst, dst.Bounds(), image.NewUniform(fill), image.Point{})
 			}
-			r.ClosePath()
-			r.Draw(dst, dst.Bounds(), image.NewUniform(fill), image.Point{})
 			for j := range poly {
 				a, b := poly[j], poly[(j+1)%len(poly)]
 				line(dst, a[0]*w, a[1]*h, b[0]*w, b[1]*h, c, 2)
@@ -167,6 +173,39 @@ func RegionMapOf(src image.Image, crop []float64, maxSide int, shapes []Shape) (
 		if n > 0 {
 			label(dst, int(lx/n*w)-len(s.Label)*7/2, int(ly/n*h)+4, s.Label, c)
 		}
+	}
+	return encodeJPEG(dst)
+}
+
+// Closeups puts enlarged parts of a picture side by side, up to four in a
+// row, with the outlines on them, to judge what is too small to see in the
+// whole picture. Boxes and outlines are in fractions of the picture.
+func Closeups(src image.Image, boxes [][4]float64, outlines [][][2]float64) ([]byte, error) {
+	const side, gap = 300, 6
+	cols := min(len(boxes), 4)
+	if cols == 0 {
+		return nil, errors.New("no closeups")
+	}
+	rows := (len(boxes) + cols - 1) / cols
+	dst := image.NewRGBA(image.Rect(0, 0, cols*(side+gap)-gap, rows*(side+gap)-gap))
+	b := src.Bounds()
+	w, h := float64(b.Dx()), float64(b.Dy())
+	green := color.RGBA{60, 255, 90, 255}
+	for i, box := range boxes {
+		x0, y0 := i%cols*(side+gap), i/cols*(side+gap)
+		cw, ch := (box[2]-box[0])*w, (box[3]-box[1])*h
+		k := side / max(cw, ch, 1)
+		tile := image.Rect(x0, y0, x0+int(cw*k), y0+int(ch*k))
+		from := image.Rect(int(box[0]*w), int(box[1]*h), int(box[2]*w), int(box[3]*h)).Add(b.Min)
+		xdraw.CatmullRom.Scale(dst, tile, src, from, xdraw.Src, nil)
+		sub := dst.SubImage(tile).(*image.RGBA)
+		for _, poly := range outlines {
+			for j := range poly {
+				p, q := poly[j], poly[(j+1)%len(poly)]
+				line(sub, float64(x0)+(p[0]-box[0])*w*k, float64(y0)+(p[1]-box[1])*h*k, float64(x0)+(q[0]-box[0])*w*k, float64(y0)+(q[1]-box[1])*h*k, green, 1)
+			}
+		}
+		label(dst, x0+6, y0+16, strconv.Itoa(i+1), green)
 	}
 	return encodeJPEG(dst)
 }

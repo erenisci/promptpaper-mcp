@@ -41,7 +41,7 @@ const outDir = "../../out/e2e"
 
 // expectedTools must match manifest.json.
 var expectedTools = []string{
-	"add_library", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_scene_wallpaper",
+	"add_library", "analyze_picture", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_scene_wallpaper",
 	"create_video_wallpaper", "create_web_wallpaper", "find_media", "import_asset", "inspect_media",
 	"list_wallpapers", "scene_catalog", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
 }

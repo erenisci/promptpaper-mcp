@@ -15,9 +15,45 @@ Northern lights. mode add draws new curtains in a dark sky; mode animate brings 
 - `color`: color, default "#5cffb0": lower edge
 - `color2`: color, default "#a070ff": upper part
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.05, 0 to 0.2: soft edge, fraction of the picture width
 - `mode`: choice, default "add", one of add|animate: add: draw an aurora; animate: move the one in the picture (color and color2 are not used)
 - `speed`: number, default 1, 0.1 to 4
+
+## billow
+
+Smoke, steam, dust clouds and nebulae roll and swell where they are, instead of sliding away.
+
+- `amount`: number, default 1, 0 to 3
+- `angle`: number, default -90, -180 to 180: where it drifts in degrees: -90 up, 0 right
+- `area`: area, default [0,0.5,1,1]: the smoke; leave out towers and people standing in it; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `speed`: number, default 1, 0.1 to 4
+
+## birds
+
+A few birds cross the sky now and then, each flying for itself: they pass each other, beat and glide. With a water effect they are mirrored in it.
+
+- `amount`: number, default 0.85, 0 to 1: opacity
+- `color`: color, default "#1b2026": pick a dark tone from the picture
+- `count`: number, default 7, 1 to 20
+- `every`: number, default 0, 0 to 300: average seconds between flocks; 0 for the natural rhythm
+- `size`: number, default 0.02, 0.004 to 0.1: wingspan of a bird, fraction of the width; small is far away
+- `speed`: number, default 1, 0.3 to 2.5: on top of the pace of the picture
+- `spread`: number, default 0.08, 0 to 0.5: how much the path changes from one flock to the next
+- `y`: number, default 0.2, 0 to 1: height of their path, fraction of the picture
+
+## blink
+
+The eyes close and open now and then, along the measured shape of each eye. analyze_picture finds eyes and gives their outlines; use those.
+
+- `amount`: number, default 1, 0 to 1: how far the eyes close; 0.5 for sleepy half blinks
+- `every`: number, default 0, 0 to 120: average seconds between blinks; 0 for the natural rhythm. Never more often than every 6 seconds
+- `eyes`: area, default []: the outline of each open eye, one polygon per eye, drawn exactly along the edge of both lids, corner to corner; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `lid`: choice, default "auto", one of auto|skin|fur: what the lid is made of: smooth skin or patterned fur; auto follows style
+- `style`: choice, default "person", one of person|animal: person: about every 10 seconds; animal: a slow, long blink every 20
 
 ## bloom
 
@@ -39,6 +75,7 @@ A sleeping animal or resting person breathes: the area swells slowly away from t
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
 - `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
 - `rate`: number, default 18, 4 to 40: breaths per minute: about 12 for a resting person, 20 to 30 for a sleeping cat or dog
+- `rise`: area, default []: what the breath lifts: the head and shoulders above the chest; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 
 ## clock
 
@@ -62,6 +99,7 @@ Shadows of passing clouds slide over the land.
 - `amount`: number, default 0.8, 0 to 2
 - `area`: area, default [0,0.45,1,1]: the land; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.05, 0 to 0.2: soft edge, fraction of the picture width
 - `scale`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
@@ -86,6 +124,13 @@ The picture follows the time of day on the computer: a cool dawn, plain day, a g
 - `sunrise`: number, default 6.5, 3 to 10: hour of sunrise, 6.5 = 6:30
 - `sunset`: number, default 19, 15 to 23: hour of sunset
 
+## depth_camera
+
+The camera sways slowly and near things move more than far ones, like a scene in 3D. For landscapes, streets and rooms. The depth is measured from the picture.
+
+- `amount`: number, default 1, 0 to 2
+- `size`: number, default 0.024, 0.002 to 0.06: how far near things move, fraction of the picture height
+
 ## drift
 
 The camera slowly zooms in and out around the focus point.
@@ -101,6 +146,7 @@ Tiny specks of light floating slowly, for sunbeams and quiet interiors.
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#fff2d0"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 
@@ -111,6 +157,7 @@ Sparks rising and flickering out, for fires, forges and battle scenes.
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0.3,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#ff8a3d"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 
@@ -121,8 +168,18 @@ Glowing points wandering and blinking, for night scenes and fantasy.
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0.45,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#f4e27c"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
+
+## flame
+
+Fire, rocket exhaust and torches in the picture flicker and lick upwards.
+
+- `amount`: number, default 1, 0 to 3
+- `area`: area, default [0.4,0.4,0.6,0.8]: the flame; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture
+- `feather`: number, default 0.01, 0 to 0.2: soft edge, fraction of the picture width
 
 ## flow
 
@@ -132,6 +189,7 @@ Makes part of the picture flow in place, like a cinemagraph: clouds drifting, wa
 - `angle`: number, default 0, -180 to 180: direction in degrees: 0 right, 90 down (waterfalls), 180 left, -90 up (smoke, steam)
 - `area`: area, default [0,0,1,0.45]: what flows; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
 - `speed`: number, default 1, 0.05 to 6: 0.15 slow clouds, 1 river, 3 waterfall
 
@@ -142,6 +200,7 @@ Layers of soft fog drifting sideways through an area.
 - `amount`: number, default 0.6, 0 to 2
 - `area`: area, default [0,0.45,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#d7dee2"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `scale`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 
@@ -154,6 +213,17 @@ The screen becomes a rainy window: drops sit on the glass and run down, each one
 - `size`: number, default 1, 0.4 to 2.5: drop size
 - `speed`: number, default 1, 0.1 to 4
 
+## glide
+
+A cut-out thing leaves its place and floats along a slow path: a flying dragon, a paraglider, an airship, a balloon, a boat. Needs a cutout.
+
+- `across`: number, default 0.04, 0 to 0.3: how far it drifts to each side, fraction of the width
+- `amount`: number, default 1, 0 to 2
+- `at`: points, default [[0.5,0.5]]: one point on the thing
+- `period`: number, default 40, 8 to 300: seconds of one round
+- `tilt`: number, default 3, 0 to 20: degrees it leans into the turn
+- `up`: number, default 0.02, 0 to 0.2: and up and down, fraction of the height
+
 ## haze
 
 The air shimmers over fire, deserts, hot roads, engines or magic.
@@ -161,6 +231,7 @@ The air shimmers over fire, deserts, hot roads, engines or magic.
 - `amount`: number, default 1, 0 to 3
 - `area`: area, default [0,0.5,1,1]: where the air is hot; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.03, 0 to 0.2: soft edge, fraction of the picture width
 - `speed`: number, default 1, 0.1 to 4
 
@@ -170,6 +241,7 @@ Red, orange and yellow leaves tumbling down in the wind.
 
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 - `wind`: number, default 0.6, -2 to 2
@@ -188,11 +260,11 @@ Volumetric light: beams stream from the bright parts of the picture around a lig
 
 ## lightning
 
-A storm: the whole picture flashes now and then.
+A storm: lightning lights up the clouds in one place now and then.
 
 - `amount`: number, default 1, 0 to 3
 - `color`: color, default "#dfe8ff"
-- `every`: number, default 12, 2 to 120: average seconds between strikes
+- `every`: number, default 25, 5 to 120: average seconds between strikes
 
 ## lights
 
@@ -205,6 +277,24 @@ Glowing lights at points of the picture: windows, lanterns, torches, candles, ey
 - `points`: points, default [[0.5,0.5]]: list of [x, y] or [x, y, size] in fractions of the picture
 - `size`: number, default 1, 0.1 to 10: radius, 1 = 3 percent of the picture height
 - `speed`: number, default 1, 0.1 to 4
+
+## liquid
+
+The whole surface moves like slow liquid: soap film, marble, molten glass, abstract paint.
+
+- `amount`: number, default 1, 0 to 3
+- `area`: area, default [0,0,1,1]: the liquid part; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `speed`: number, default 1, 0.1 to 4
+
+## muzzle
+
+The nostrils widen as it breathes in and the jaw sinks a little as it breathes out, in time with breathe. For close animals and faces.
+
+- `amount`: number, default 1, 0 to 3
+- `jaw`: area, default []: the lower lip and chin, from the mouth line down; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `nose`: area, default []: each nostril, or the tip of the nose; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 
 ## now_playing
 
@@ -235,6 +325,7 @@ Cherry blossom petals tumbling down in the wind.
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#f6c4cf"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 - `wind`: number, default 0.4, -2 to 2
@@ -247,8 +338,29 @@ Slanted rain streaks at three depths.
 - `angle`: number, default 0.12, -0.8 to 0.8: slant, negative leans the other way
 - `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#c3d0dc"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3: streak length
 - `speed`: number, default 1, 0.1 to 4
+
+## screens
+
+Screens in the picture are switched on: static on old televisions, or lively light on arcade machines, monitors and signs.
+
+- `amount`: number, default 0.8, 0 to 1.5
+- `area`: area, default [0.4,0.4,0.6,0.6]: each screen, exactly inside its frame; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default false: snap the edge of the area to the edges in the picture
+- `feather`: number, default 0.003, 0 to 0.2: soft edge, fraction of the picture width
+- `style`: choice, default "lively", one of static|lively
+
+## shine
+
+A soft light runs over a car, glass, metal or armour every 12 to 24 seconds.
+
+- `amount`: number, default 1, 0 to 2
+- `area`: area, default [0,0,1,1]: the body it runs over; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `edges`: bool, default true: snap the edge of the area to the edges in the picture
+- `every`: number, default 0, 0 to 120: average seconds between two; 0 for the natural rhythm
+- `feather`: number, default 0.01, 0 to 0.2: soft edge, fraction of the picture width
 
 ## snow
 
@@ -257,6 +369,7 @@ Snowflakes at several depths, swaying in the wind.
 - `amount`: number, default 1, 0 to 4
 - `area`: area, default [0,0,1,1]: where it happens; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#ffffff"
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `size`: number, default 1, 0.3 to 3
 - `speed`: number, default 1, 0.1 to 4
 - `wind`: number, default 0.2, -2 to 2
@@ -279,11 +392,23 @@ Twinkling stars and shooting stars in the sky area. They only show where the pic
 - `audio`: number, default 0, 0 to 2: how much it pulses with music (Wallpaper Engine's audio); 0 = not at all
 - `color`: color, default "#ffffff"
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.03, 0 to 0.2: soft edge, fraction of the picture width
 - `shooting`: number, default 2, 0 to 30: shooting stars per minute; 0 = none
 - `size`: number, default 1, 0.3 to 3
 - `trail`: number, default 1, 0.3 to 3: length of a shooting star
 - `twinkle`: number, default 1, 0 to 2
+
+## strands
+
+Hair, a scarf, a cape, a skirt, a mane, long grass: fixed at the root, the free end waves in gusts of wind and lags behind the head it hangs on. One per lock or piece of cloth.
+
+- `amount`: number, default 1, 0 to 2
+- `area`: area, default [0.6,0.2,0.8,0.8]: the lock or cloth; keep it off the face; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
+- `line`: points, default [[0.6,0.2],[0.7,0.7]]: two points: where it is fixed, then its free end
+- `period`: number, default 2.8, 0.8 to 12: seconds of one wave; longer for heavy cloth
+- `size`: number, default 0.014, 0.001 to 0.08: how far the free end moves, fraction of the picture height: 0.007 calm, 0.014 a breeze, 0.03 wind
 
 ## sway
 
@@ -293,6 +418,7 @@ Moves part of the picture gently as if in wind: tree crowns, grass, reeds, hair,
 - `anchor`: choice, default "bottom", one of bottom|top|left|right: the side that stays fixed
 - `area`: area, default [0,0.4,1,1]: what sways; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.02, 0 to 0.2: soft edge, fraction of the picture width
 - `speed`: number, default 1, 0.1 to 4
 
@@ -303,6 +429,31 @@ A soft color wash over everything, optionally breathing slowly.
 - `amount`: number, default 0.15, 0 to 1
 - `breathe`: number, default 0, 0 to 1: how much the strength rises and falls over about 40 seconds
 - `color`: color, default "#ffb36b"
+
+## turn
+
+Turns a part of a body a little round the joint it hangs on: a head, an ear, a tail, a paw, or the whole body shifting its weight. Hair and cloth (strands) hanging on it follow late by themselves.
+
+- `amount`: number, default 1, 0 to 2
+- `angle`: number, default 1.2, 0.1 to 20: degrees: 0.5 to 1.2 for a human head, 1.5 to 3.5 for an animal head, 9 to 12 for ears, 0.5 for a whole body
+- `area`: area, default [0.3,0,0.7,0.4]: the part that turns, traced with a little room around it; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `every`: number, default 0, 0 to 120: average seconds between looks, flicks or tail swings; 0 for the natural rhythm
+- `feather`: number, default 0.025, 0 to 0.2: soft edge, fraction of the picture width
+- `period`: number, default 5, 0.8 to 30: seconds of one idle movement or nod
+- `pivot`: points, default [[0.5,0.4]]: one point: the joint it turns round (the neck, the root of an ear or tail, the feet for a whole body)
+- `style`: choice, default "idle", one of idle|look|nod|flick|tail: idle: never quite still; look: now and then turns to look; nod: to slow music; flick: an ear twitches every 9 to 22 seconds; tail: swings now and then
+
+## vapour
+
+Breath in cold air, one cloud with each breath out, or steam and smoke rising from a cup, a pot or a chimney.
+
+- `amount`: number, default 1, 0 to 2
+- `angle`: number, default -90, -180 to 180: direction in degrees: -90 up, 0 right, 180 left; breath goes where the nose points
+- `color`: color, default "#ffffff"
+- `points`: points, default [[0.5,0.5]]: [x, y] or [x, y, size]: the mouth or nose, the cup, the chimney
+- `size`: number, default 1, 0.2 to 5
+- `style`: choice, default "breath", one of breath|steam
+- `wind`: number, default 0, -3 to 3: how the wind bends it; follow smoke already in the picture
 
 ## vignette
 
@@ -332,12 +483,24 @@ Ripples on water (lakes, seas, rivers, puddles) with glints of light; with refle
 - `area`: area, default [0,0.7,1,1]: the water; its top is the waterline; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
 - `color`: color, default "#ffffff": color of the glints
 - `edges`: bool, default true: snap the edge of the area to the edges in the picture (ridges, shorelines, silhouettes) pixel by pixel, so what is outside stays perfectly still; trace the area roughly along them
+- `except`: area, default []: what stands in front and must stay as it is, such as a tower before the sky; same form as area
 - `feather`: number, default 0.015, 0 to 0.2: soft edge, fraction of the picture width
 - `glints`: number, default 0.5, 0 to 3: sparkles of light on the waves
 - `mirror`: number, default 0.7, 0 to 1: strength of that reflection
 - `reflect`: bool, default false: mirror the picture above the waterline into the water; use it when the water does not already show a reflection (pixel art, flat colors)
 - `scale`: number, default 1, 0.3 to 3: wave length
 - `speed`: number, default 1, 0.1 to 4
+
+## wings
+
+Wings beat for a while and then glide: dragons, birds, butterflies, angels in the picture itself. One per wing.
+
+- `amount`: number, default 1, 0 to 2
+- `area`: area, default [0.3,0.1,0.45,0.3]: one wing; rectangle [left, top, right, bottom], polygon [[x, y], ...] or list of polygons, in fractions of the picture
+- `feather`: number, default 0.004, 0 to 0.2: soft edge, fraction of the picture width
+- `line`: points, default [[0.45,0.3],[0.3,0.1]]: two points: the shoulder, then the tip
+- `period`: number, default 1.9, 0.15 to 6: seconds of one beat: 1.9 a dragon, 0.8 a large bird, 0.25 a small one
+- `size`: number, default 0.9, 0.1 to 1.4: how far the wing folds
 
 ## Layers
 

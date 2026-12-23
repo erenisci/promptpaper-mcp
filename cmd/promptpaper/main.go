@@ -1,8 +1,10 @@
 // Command promptpaper is an MCP server that lets Claude build Wallpaper Engine
 // wallpapers and apply them on the local Windows machine. It speaks MCP over stdio.
 //
-// Tools are split by topic: tools_project.go (create, edit, apply, capture)
-// and tools_media.go (the user's own files, URLs and bundled libraries).
+// Tools are split by topic: tools_project.go (create, edit, apply, capture),
+// tools_media.go (the user's own files, URLs and bundled libraries),
+// tools_vision.go (finding what can move in a picture), tools_fx.go and
+// tools_scene.go (building wallpapers from pictures).
 package main
 
 import (
@@ -33,6 +35,7 @@ func newServer() *mcp.Server {
 	registerProjectTools(server)
 	registerMediaTools(server)
 	registerFXTools(server)
+	registerVisionTools(server)
 	registerSceneTools(server)
 	return server
 }

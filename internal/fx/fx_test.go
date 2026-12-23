@@ -42,9 +42,18 @@ func TestCatalogMatchesEngine(t *testing.T) {
 		defined[m[1]] = true
 	}
 	defined["drift"], defined["parallax"] = true, true
+	// living motion is drawn by live.js, with slots of its own
+	live := regexp.MustCompile(`var LIVE = \{([^}]*)\}`).FindStringSubmatch(string(living))
+	if live == nil {
+		t.Fatal("live.js has no LIVE")
+	}
+	for _, m := range regexp.MustCompile(`([a-z_]+): (\d+)`).FindAllStringSubmatch(live[1], -1) {
+		slot[m[1]], _ = strconv.Atoi(m[2])
+		defined[m[1]] = true
+	}
 	for name, e := range c.Effects {
 		if !defined[name] {
-			t.Errorf("effect %q is in catalog.json but not in fx.js", name)
+			t.Errorf("effect %q is in catalog.json but not in the engine", name)
 		}
 		if n, ok := slot[name]; ok && e.Max != n {
 			t.Errorf("effect %q: catalog max %d, engine has %d slots", name, e.Max, n)
@@ -65,7 +74,7 @@ func TestCatalogMatchesEngine(t *testing.T) {
 	}
 	for name := range defined {
 		if _, ok := c.Effects[name]; !ok {
-			t.Errorf("effect %q is in fx.js but not in catalog.json", name)
+			t.Errorf("effect %q is in the engine but not in catalog.json", name)
 		}
 	}
 	for opt, o := range c.Layer.Options {
@@ -326,6 +335,48 @@ func TestUsesAudio(t *testing.T) {
 	} {
 		if got := c.UsesAudio(Config{Effects: tc.effects}); got != tc.want {
 			t.Errorf("UsesAudio(%v) = %v, want %v", tc.effects, got, tc.want)
+		}
+	}
+}
+
+// Living things follow the tempo of their surroundings: birds that race
+// over a slow lake look pasted on.
+func TestPaceOf(t *testing.T) {
+	still := PaceOf([]Spec{{"type": "water", "speed": 0.5}, {"type": "fog", "speed": 0.6}})
+	plain := PaceOf(nil)
+	dance := PaceOf([]Spec{{"type": "visualizer"}, {"type": "turn", "style": "nod"}, {"type": "rain", "speed": 1.5, "amount": 2.0}})
+	if !(still < 0.85 && plain == 1 && dance > 1.15) {
+		t.Errorf("still water %v, nothing %v, music and rain %v", still, plain, dance)
+	}
+	for _, e := range [][]Spec{{{"type": "water", "speed": 0.0}}, {{"type": "flow", "speed": 9.0}, {"type": "visualizer"}}} {
+		if p := PaceOf(e); p < MinPace || p > MaxPace {
+			t.Errorf("%v gives %v", e, p)
+		}
+	}
+	cfg := Config{Pace: 3}
+	if err := catalog(t).Normalize(&cfg); err == nil {
+		t.Error("a pace of 3 must fail")
+	}
+}
+
+// Effects that need a place say so instead of moving something at random.
+func TestLivingEffectsNeedPlaces(t *testing.T) {
+	c := catalog(t)
+	eye := []any{[]any{0.4, 0.2}, []any{0.45, 0.19}, []any{0.5, 0.2}, []any{0.45, 0.22}}
+	for _, tc := range []struct {
+		spec Spec
+		ok   bool
+	}{
+		{Spec{"type": "blink"}, false},
+		{Spec{"type": "blink", "eyes": []any{eye}}, true},
+		{Spec{"type": "muzzle"}, false},
+		{Spec{"type": "muzzle", "jaw": []any{0.4, 0.4, 0.5, 0.5}}, true},
+		{Spec{"type": "strands", "line": []any{[]any{0.5, 0.5}}}, false},
+		{Spec{"type": "breathe", "rise": []any{}}, true},
+	} {
+		cfg := Config{Effects: []Spec{tc.spec}}
+		if err := c.Normalize(&cfg); (err == nil) != tc.ok {
+			t.Errorf("%v: %v", tc.spec, err)
 		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/erenisci/promptpaper-mcp/internal/fx"
 	"github.com/erenisci/promptpaper-mcp/internal/media"
+	"github.com/erenisci/promptpaper-mcp/internal/vision"
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
@@ -24,7 +25,10 @@ type animateIn struct {
 	Focus       []float64        `json:"focus,omitempty" jsonschema:"[x, y] point of the picture that must stay in view when it is cropped to the screen, 0 to 1, default [0.5, 0.5]; when rebuilding with the same picture, omit it to keep the current one"`
 	Crop        []float64        `json:"crop,omitempty" jsonschema:"[left, top, right, bottom] part of the picture to use, as fractions; cuts away scanned borders or frames. When rebuilding with the same picture, omit it to keep the current crop; [0, 0, 1, 1] removes it"`
 	Background  string           `json:"background,omitempty" jsonschema:"hex color behind the picture, default #0b0f12"`
-	Effects     []map[string]any `json:"effects,omitempty" jsonschema:"effects, each an object with type and options (see wallpaper_guide); areas and points are fractions of the picture"`
+	Analysis    string           `json:"analysis,omitempty" jsonschema:"the name analyze_picture returned for this picture: adds the blinking, breathing, hair and other living motion it found, with the cut-outs; when rebuilding with the same picture, omit it to keep the current one"`
+	LeaveOut    []string         `json:"leave_out,omitempty" jsonschema:"ids of effects of the analysis to leave out, e.g. [\"strands_2\"]"`
+	Pace        float64          `json:"pace,omitempty" jsonschema:"tempo of everything alive, 0.6 (a still lake at night) to 1.5 (a dance floor); omit to follow the water, weather and music in the picture"`
+	Effects     []map[string]any `json:"effects,omitempty" jsonschema:"effects, each an object with type and options (see wallpaper_guide); areas and points are fractions of the picture, and an area can be the name of a thing analyze_picture outlined. To adjust one effect of the analysis give its id and only the options to change: {\"id\": \"strands_2\", \"size\": 0.01}"`
 	Layers      []map[string]any `json:"layers,omitempty" jsonschema:"pictures placed over the background, usually PNGs with transparency; image is a path or URL, the other options are in wallpaper_guide"`
 	Seed        int              `json:"seed,omitempty" jsonschema:"random seed for particle placement, default 1"`
 	Pixelated   *bool            `json:"pixelated,omitempty" jsonschema:"true for pixel art: scale without smoothing so pixels stay crisp"`
@@ -84,6 +88,10 @@ func animateImage(ctx context.Context, cat *fx.Catalog, in animateIn) (*mcp.Call
 
 	// Validate everything before touching the disk. Layer images are
 	// checked by name now and replaced by their project paths after import.
+	alive, err := prepare(cat, &in, "", nil, false)
+	if err != nil {
+		return nil, animateOut{}, err
+	}
 	cfg, sources, err := validated(cat, in)
 	if err != nil {
 		return nil, animateOut{}, err
@@ -97,12 +105,29 @@ func animateImage(ctx context.Context, cat *fx.Catalog, in animateIn) (*mcp.Call
 	if err != nil {
 		return nil, animateOut{}, err
 	}
-	res, out, err := buildAnimation(ctx, cat, dir, in, cfg, sources, nil)
+	res, out, err := buildAnimation(ctx, cat, dir, in, cfg, sources, alive, nil, false)
 	if err != nil {
 		os.RemoveAll(dir) // a half-built project is worse than none
 		return nil, animateOut{}, err
 	}
 	return res, out, nil
+}
+
+// prepare adds the living motion of the analysis, if there is one, to the
+// call and turns the names of outlined things into areas.
+func prepare(cat *fx.Catalog, in *animateIn, dir string, prev *fx.Config, same bool) (*living, error) {
+	alive, err := readAnalysis(in, dir, prev, same)
+	if err != nil {
+		return nil, err
+	}
+	var st *vision.Study
+	if alive != nil {
+		if err := alive.merge(cat, in); err != nil {
+			return nil, err
+		}
+		st = alive.study
+	}
+	return alive, nameAreas(cat, in.Effects, st)
 }
 
 // validated turns the request into an engine configuration and the layer
@@ -111,7 +136,7 @@ func validated(cat *fx.Catalog, in animateIn) (fx.Config, []string, error) {
 	if _, err := we.CanonicalTags(in.Tags); err != nil {
 		return fx.Config{}, nil, err
 	}
-	cfg := fx.Config{Focus: in.Focus, Crop: in.Crop, Background: in.Background, Seed: in.Seed, Pixelated: in.Pixelated != nil && *in.Pixelated, Effects: in.Effects}
+	cfg := fx.Config{Focus: in.Focus, Crop: in.Crop, Background: in.Background, Seed: in.Seed, Pixelated: in.Pixelated != nil && *in.Pixelated, Pace: in.Pace, Effects: in.Effects}
 	sources := make([]string, len(in.Layers))
 	for i, l := range in.Layers {
 		src, _ := l["image"].(string)
@@ -141,7 +166,11 @@ func rebuildAnimation(ctx context.Context, cat *fx.Catalog, in animateIn) (*mcp.
 		// a page written by hand (fx added with add_library) is never replaced
 		return nil, animateOut{}, fmt.Errorf("%s was not made by animate_image (%v); make a new one by leaving project empty", in.Project, err)
 	}
-	keepSettings(&in, prev)
+	same := keepSettings(&in, prev)
+	alive, err := prepare(cat, &in, dir, &prev, same)
+	if err != nil {
+		return nil, animateOut{}, err
+	}
 	cfg, sources, err := validated(cat, in)
 	if err != nil {
 		return nil, animateOut{}, err
@@ -153,7 +182,7 @@ func rebuildAnimation(ctx context.Context, cat *fx.Catalog, in animateIn) (*mcp.
 	}
 	// a rebuild that fails half way puts the page and settings back
 	restore := backup(dir, "index.html", "project.json")
-	res, out, err := buildAnimation(ctx, cat, dir, in, cfg, sources, &prev)
+	res, out, err := buildAnimation(ctx, cat, dir, in, cfg, sources, alive, &prev, same)
 	if err != nil {
 		restore()
 	}
@@ -166,9 +195,10 @@ const stillThings = "people, animals, buildings, rocks and mountains"
 
 // keepSettings fills in what a rebuild leaves out from the current page, so
 // adjusting one effect does not reset the picture's crop, focus or pixel mode.
-// Crop and focus belong to a picture and are kept only with the same picture.
-func keepSettings(in *animateIn, prev fx.Config) {
-	same := in.Image == "" || filepath.ToSlash(filepath.Clean(in.Image)) == prev.Image
+// Crop and focus belong to a picture and are kept only with the same picture,
+// which it reports.
+func keepSettings(in *animateIn, prev fx.Config) (same bool) {
+	same = in.Image == "" || filepath.ToSlash(filepath.Clean(in.Image)) == prev.Image
 	if in.Image == "" {
 		in.Image = prev.Image
 	}
@@ -189,6 +219,7 @@ func keepSettings(in *animateIn, prev fx.Config) {
 	if in.Seed == 0 {
 		in.Seed = prev.Seed
 	}
+	return same
 }
 
 // backup keeps the named files of dir in memory and returns a function that
@@ -226,6 +257,17 @@ func assetFiles(cat *fx.Catalog, cfg fx.Config) []string {
 	var files []string
 	if cfg.Image != "" {
 		files = append(files, cfg.Image)
+	}
+	for _, f := range []string{cfg.Plate, cfg.Depth, cfg.Study} {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	for _, c := range cfg.Cutouts {
+		files = append(files, c.Mask)
+	}
+	for _, l := range cfg.Lids {
+		files = append(files, l.Image)
 	}
 	for _, l := range cfg.Layers {
 		if s, ok := l["image"].(string); ok {
@@ -279,7 +321,7 @@ func inProject(dir, source string) string {
 // buildAnimation writes the page and settings of dir. prev is the page being
 // replaced when rebuilding (nil for a new project): settings of its effects
 // that are gone are removed, and title and description change with the rest.
-func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animateIn, cfg fx.Config, sources []string, prev *fx.Config) (*mcp.CallToolResult, animateOut, error) {
+func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animateIn, cfg fx.Config, sources []string, alive *living, prev *fx.Config, same bool) (*mcp.CallToolResult, animateOut, error) {
 	out := animateOut{Project: baseName(dir), Path: dir, Rebuilt: prev != nil}
 	asset := func(src, kind string) (rel string, imported bool, err error) {
 		if rel := inProject(dir, src); rel != "" {
@@ -304,6 +346,14 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 				return nil, out, fmt.Errorf("image: %w", err)
 			}
 		}
+	}
+	if alive != nil {
+		if err := alive.install(ctx, dir, &cfg, prev); err != nil {
+			return nil, out, fmt.Errorf("analysis: %w", err)
+		}
+	}
+	if err := measureDepth(dir, &cfg, prev, same); err != nil {
+		return nil, out, err
 	}
 	for i, src := range sources {
 		rel, _, err := asset(src, media.KindImage)
@@ -382,6 +432,9 @@ func buildAnimation(ctx context.Context, cat *fx.Catalog, dir string, in animate
 	if warn := softPicture(dir, cfg); warn != "" {
 		out.Next = warn + " " + out.Next
 	}
+	if warn := tooStill(cfg); warn != "" {
+		out.Next = warn + " " + out.Next
+	}
 
 	res := &mcp.CallToolResult{}
 	if cfg.Image != "" {
@@ -435,13 +488,17 @@ func shapesOf(cfg fx.Config) []media.Shape {
 	var out []media.Shape
 	for _, e := range cfg.Effects {
 		s := media.Shape{Label: fmt.Sprint(e["id"])}
+		for _, name := range []string{"eyes", "nose", "jaw"} {
+			s.Polygons = append(s.Polygons, polygonsOf(e[name])...)
+		}
 		if a, ok := e["area"]; ok {
 			s.Polygons = polygonsOf(a)
 			if len(s.Polygons) == 1 && isWhole(s.Polygons[0]) {
 				s.Polygons = nil
 			}
 		}
-		if pts, ok := e["points"].([]any); ok {
+		for _, name := range []string{"points", "line", "pivot", "at"} {
+			pts, _ := e[name].([]any)
 			for _, p := range pts {
 				if xy, ok := p.([]float64); ok && len(xy) >= 2 {
 					s.Points = append(s.Points, [2]float64{xy[0], xy[1]})
@@ -505,6 +562,64 @@ func isWhole(poly [][2]float64) bool {
 		return false
 	}
 	return poly[0] == [2]float64{0, 0} && poly[2] == [2]float64{1, 1}
+}
+
+// movers are the effects that visibly move the part of the picture in their
+// area. Lights, glows and small particles do not count: a picture with only
+// those still looks like a still picture.
+var movers = map[string]bool{
+	"flow": true, "sway": true, "water": true, "haze": true, "aurora": true, "cloud_shadows": true,
+	"liquid": true, "billow": true, "flame": true, "screens": true, "strands": true, "wings": true,
+	"snow": true, "rain": true, "petals": true, "leaves": true,
+}
+
+const enoughMotion = 0.15 // share of the picture
+
+// tooStill says so when only a small part of the picture moves, the most
+// common reason an animated picture disappoints.
+func tooStill(cfg fx.Config) string {
+	if cfg.Image == "" || len(cfg.Layers) > 0 {
+		return ""
+	}
+	const w, h = 64, 36
+	var moves [w * h]bool
+	for _, e := range cfg.Effects {
+		typ := fmt.Sprint(e["type"])
+		if typ == "depth_camera" || typ == "glass_rain" || typ == "glide" {
+			return ""
+		}
+		if !movers[typ] {
+			continue
+		}
+		for _, poly := range polygonsOf(e["area"]) {
+			for i := range moves {
+				moves[i] = moves[i] || within(poly, (float64(i%w)+0.5)/w, (float64(i/w)+0.5)/h)
+			}
+		}
+	}
+	n := 0
+	for _, m := range moves {
+		if m {
+			n++
+		}
+	}
+	if share := float64(n) / (w * h); share < enoughMotion {
+		return fmt.Sprintf("Only about %.0f%% of the picture visibly moves, so it will look like a still picture. Look for what else would move in it and add it: "+
+			"clouds or smoke (billow), every tree and plant (sway), water, hair and cloth that hang free, weather that fits; depth_camera brings the whole scene to life when there is distance in it.", share*100)
+	}
+	return ""
+}
+
+// within tells whether a point lies inside a polygon.
+func within(poly [][2]float64, x, y float64) bool {
+	in := false
+	for i, j := 0, len(poly)-1; i < len(poly); j, i = i, i+1 {
+		a, b := poly[i], poly[j]
+		if (a[1] > y) != (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] {
+			in = !in
+		}
+	}
+	return in
 }
 
 // softPicture warns when the part of the picture on screen is smaller than a
