@@ -152,6 +152,9 @@ type Lid struct {
 	Box   []float64 `json:"box"`
 	Lash  string    `json:"lash"`  // color of the lashes
 	Thick float64   `json:"thick"` // of the lash line, against the eye's width
+	// Parts tells that the blue of the mask shows the eye without its lashes;
+	// before v1.2 the mask was grey.
+	Parts bool `json:"parts,omitempty"`
 }
 
 // Limits of the pace.

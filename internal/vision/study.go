@@ -55,6 +55,8 @@ type LidFact struct {
 	Box   Box     `json:"box"`
 	Lash  string  `json:"lash"`
 	Thick float64 `json:"thick"`
+	// Parts tells that the picture shows the eye apart from its lashes.
+	Parts bool `json:"parts,omitempty"`
 }
 
 // Area is an outlined thing.
@@ -366,6 +368,28 @@ func (s *studier) face(p Part, at Point) error {
 			return err
 		}
 	}
+	s.blinks(p, f, ft)
+	tall := f.Width * s.asp // the size of the face as a part of the height
+	// the chest: under the chin, as wide as the face twice
+	chest := Point{f.Chin[0], f.Chin[1] + 1.2*tall}
+	if x, ok := s.middle(s.person, chest[1], f.Chin[0], 1.6*f.Width); ok {
+		chest[0] += min(max(x-chest[0], -0.4*f.Width), 0.4*f.Width)
+	}
+	if chest[1]-0.75*tall < 0.97 {
+		s.body(s.person, chest, 0.92*f.Width, 0.75*tall, 0.5, p.Rate, 13)
+		x := f.Chin[0]
+		s.rise = append(s.rise, polygon(rounded(x-1.55*f.Width, f.Chin[1]-1.9*tall, x+1.55*f.Width, f.Chin[1]+1.35*tall)))
+	}
+	if p.Style == "still" {
+		return nil
+	}
+	mid := Point{(f.Left[0] + f.Right[0]) / 2, f.Chin[1] - 0.62*tall}
+	s.head(ellipse(mid, 1.3*f.Width, 1.02*tall), Point{(f.Chin[0]*2 + mid[0]) / 3, f.Chin[1] + 0.35*tall}, p.Style, map[string]float64{"": 0.8, "idle": 0.8, "look": 1.6, "nod": 1.2}[p.Style], f.Width)
+	return nil
+}
+
+// blinks closes the eyes of a face that can be seen well enough.
+func (s *studier) blinks(p Part, f *Face, ft *Features) {
 	for i := range f.Eyes {
 		name := [2]string{"the left eye", "the right eye"}[i]
 		if f.EyeHalf[i] < 0.3*f.EyeHalf[1-i] {
@@ -391,23 +415,6 @@ func (s *studier) face(p Part, at Point) error {
 		eye, err := f.Eye(s.e, s.img, ft, i)
 		s.lid(eye, err, f.Eyes[i], name, f.Keep(s.img, ft, i))
 	}
-	tall := f.Width * s.asp // the size of the face as a part of the height
-	// the chest: under the chin, as wide as the face twice
-	chest := Point{f.Chin[0], f.Chin[1] + 1.2*tall}
-	if x, ok := s.middle(s.person, chest[1], f.Chin[0], 1.6*f.Width); ok {
-		chest[0] += min(max(x-chest[0], -0.4*f.Width), 0.4*f.Width)
-	}
-	if chest[1]-0.75*tall < 0.97 {
-		s.body(s.person, chest, 0.92*f.Width, 0.75*tall, 0.5, p.Rate, 13)
-		x := f.Chin[0]
-		s.rise = append(s.rise, polygon(rounded(x-1.55*f.Width, f.Chin[1]-1.9*tall, x+1.55*f.Width, f.Chin[1]+1.35*tall)))
-	}
-	if p.Style == "still" {
-		return nil
-	}
-	mid := Point{(f.Left[0] + f.Right[0]) / 2, f.Chin[1] - 0.62*tall}
-	s.head(ellipse(mid, 1.3*f.Width, 1.02*tall), Point{(f.Chin[0]*2 + mid[0]) / 3, f.Chin[1] + 0.35*tall}, p.Style, map[string]float64{"": 0.8, "idle": 0.8, "look": 1.6, "nod": 1.2}[p.Style], f.Width)
-	return nil
 }
 
 func (s *studier) head(area []Point, pivot Point, style string, angle, width float64) {
@@ -467,8 +474,12 @@ func (s *studier) lid(eye *Eye, err error, c Point, name string, keep func(p Poi
 			s.note("%s does not blink: %v", name, err)
 			return false
 		}
+		if lid.Across {
+			s.note("a lock of hair hangs across %s, and a closing lid would cut it, so it does not blink", name)
+			return false
+		}
 		eye.Outline = lid.Outline
-		s.out.Lids, s.out.LidFacts = append(s.out.Lids, lid), append(s.out.LidFacts, LidFact{lid.Box, lid.Lash, lid.Thick})
+		s.out.Lids, s.out.LidFacts = append(s.out.Lids, lid), append(s.out.LidFacts, LidFact{lid.Box, lid.Lash, lid.Thick, true})
 		s.eyes = append(s.eyes, polygon(eye.Outline))
 		s.out.Eyes = append(s.out.Eyes, eye.Outline)
 		x0, y0, x1, y1 := span(eye.Outline)

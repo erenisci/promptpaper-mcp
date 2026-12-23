@@ -136,3 +136,103 @@ func checkLid(t *testing.T, img *image.RGBA, want func(x, y int) color.RGBA, mos
 		}
 	}
 }
+
+// closed closes the drawn eye of img; at reads one of its masks at a pixel of
+// the picture.
+func closed(t *testing.T, img *image.RGBA) (l *Lid, at func(m *Mask, x, y float64) float64) {
+	t.Helper()
+	var line []Point
+	for i := 0; i < 24; i++ {
+		a := float64(i) * math.Pi / 12
+		line = append(line, Point{(300 + 80*math.Cos(a)) / 600, (200 + 45*math.Sin(a)) / 400})
+	}
+	l, err := (&Engine{}).Lid(img, line, false, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l, func(m *Mask, x, y float64) float64 {
+		return float64(m.At((x/600-l.Box[0])/(l.Box[2]-l.Box[0]), (y/400-l.Box[1])/(l.Box[3]-l.Box[1])))
+	}
+}
+
+// The lids cover the eye and carry the lashes along, so both must be told
+// apart, without a seam between them.
+func TestLidTellsEyeFromLashes(t *testing.T) {
+	img, _ := drawnEye()
+	l, at := closed(t, img)
+	for _, p := range [][2]float64{{300, 200}, {250, 200}, {350, 200}, {300, 235}} {
+		if v := at(l.Eye, p[0], p[1]); v < 0.9 {
+			t.Errorf("the eye at %v counts as %.2f eye", p, v)
+		}
+		if v := at(l.Lashes, p[0], p[1]); v > 0.1 {
+			t.Errorf("the eye at %v counts as %.2f lash", p, v)
+		}
+	}
+	if v := at(l.Lashes, 300, 150); v < 0.9 {
+		t.Errorf("the lash line counts as %.2f lash", v)
+	}
+	if v := at(l.Eye, 300, 149); v > 0.1 {
+		t.Errorf("the lash line counts as %.2f eye", v)
+	}
+	for y := 146.0; y < 200; y++ {
+		if v := at(l.Eye, 300, y) + at(l.Lashes, 300, y); v < 0.95 {
+			t.Errorf("a seam at row %.0f: eye and lashes are %.2f together", y, v)
+		}
+	}
+}
+
+// The fold over the lid does not hang from the lashes and stays.
+func TestFoldStays(t *testing.T) {
+	img, _ := drawnEye()
+	for x := 240; x < 360; x++ {
+		u := float64(x-300) / 80
+		y := 200 - int(45*1.2*math.Sqrt(1.45-u*u)*1.02) - 5
+		for d := 0; d < 3; d++ {
+			img.SetRGBA(x, y+d, color.RGBA{70, 40, 45, 255})
+		}
+	}
+	l, at := closed(t, img)
+	if v := at(l.Mask, 300, 132); v > 0.5 {
+		t.Errorf("the lid takes the fold along (%.2f)", v)
+	}
+}
+
+// A lock that hangs across the eye would be cut by the lid.
+func TestLockAcrossTheEye(t *testing.T) {
+	img, _ := drawnEye()
+	if l, _ := closed(t, img); l.Across {
+		t.Error("a lock is seen where there is none")
+	}
+	for y := 0; y < 400; y++ {
+		for x := 0; x < 4; x++ {
+			img.SetRGBA(280+y/12+x, y, color.RGBA{90, 60, 50, 255})
+		}
+	}
+	if l, _ := closed(t, img); !l.Across {
+		t.Error("the lock across the eye is missed")
+	}
+}
+
+// Drawn eyes have upright strokes at their sides, which the lids must reach
+// over; a wing at the corner is not one of them.
+func TestLidReachesOverTheSides(t *testing.T) {
+	img, _ := drawnEye()
+	for y := 170; y < 232; y++ {
+		for x := 380; x < 390; x++ {
+			img.SetRGBA(x, y, color.RGBA{50, 25, 30, 255})
+		}
+	}
+	for x := 200; x < 220; x++ {
+		for y := 196; y < 200; y++ {
+			img.SetRGBA(x, y, color.RGBA{50, 25, 30, 255})
+		}
+	}
+	l, _ := closed(t, img)
+	x0, _, x1, _ := span(l.Outline)
+	if x1*600 < 386 {
+		t.Errorf("the lids end at %.0f, the outline of the eye at 390", x1*600)
+	}
+	if x0*600 < 212 {
+		t.Errorf("the lids start at %.0f, on the wing", x0*600)
+	}
+}

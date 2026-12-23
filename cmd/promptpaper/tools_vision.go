@@ -490,7 +490,7 @@ func (l *living) install(ctx context.Context, dir string, cfg *fx.Config, prev *
 		if err != nil {
 			return err
 		}
-		cfg.Lids = append(cfg.Lids, fx.Lid{Image: rel, Box: fact.Box[:], Lash: fact.Lash, Thick: fact.Thick})
+		cfg.Lids = append(cfg.Lids, fx.Lid{Image: rel, Box: fact.Box[:], Lash: fact.Lash, Thick: fact.Thick, Parts: fact.Parts})
 	}
 	if l.files.Plate == "" {
 		return nil

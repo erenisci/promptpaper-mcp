@@ -209,38 +209,60 @@
   ].join('\n');
 
   // The same with a painted lid: a picture of the place without the eye (left
-  // half) and where the eye was (right half). The lash line is drawn in the
-  // measured color and thickness and slides down over it.
+  // half) and where the eye and its lashes were (right half). Nothing fades:
+  // what the picture's own lashes and outlines add to the skin is lifted off
+  // it and carried down with the lid, fixed at the corners, and the skin is
+  // what they uncover. At rest that gives back the picture itself.
   var LID = HEAD + [
-    'uniform sampler2D uCurve, uLid; uniform vec4 uE, uF, uBox, uLash; uniform float uPix, uOut;',
-    'vec4 lid4(vec2 p) { vec2 q = clamp((p - uBox.xy) * uBox.zw, 0.0, 1.0); q.x = clamp(q.x * 0.5, 0.003, 0.497); return vec4(texture2D(uLid, q).rgb, texture2D(uLid, q + vec2(0.5, 0.0)).r); }',
+    'uniform sampler2D uCurve, uLid; uniform vec4 uE, uF, uBox, uLash; uniform float uPix;',
+    'vec2 lidAt(vec2 p) { vec2 q = clamp((p - uBox.xy) * uBox.zw, 0.0, 1.0); q.x = clamp(q.x * 0.5, 0.003, 0.497); return q; }',
+    // the skin at p, and what stood there: all of it, the lashes, the eye
+    'void look(vec2 p, float open, out vec3 skin, out vec3 was) { vec2 q = lidAt(p); skin = texture2D(uLid, q).rgb; was = texture2D(uLid, q + vec2(0.5, 0.0)).rgb; if (uLash.a < 0.5) was = vec3(was.r, was.r * (1.0 - open), open); }',
+    // how much of the color i is lash, the rest being skin
+    'float lashes(vec3 i, vec3 skin) { vec3 g = uLash.rgb - skin; return clamp(dot(i - skin, g) / max(dot(g, g), 0.004), 0.0, 1.0); }',
+    // lays the lashes at s over c; on: how much of them takes part. The white
+    // of the eye beside a lash is no lash: once the lid moves, only what is
+    // dark goes along.
+    'vec3 carry(vec3 c, vec2 s, float on) { vec3 f, w; look(s, 0.0, f, w); vec3 i = pic(s); float a = lashes(i, f), r = w.g * on; vec3 q = max(i - (1.0 - a) * f, 0.0); q = mix(q, min(q, a * (uLash.rgb * 1.5 + 0.12)), smoothstep(0.0, 0.1, uF.z)); return r * q + (1.0 - r * a) * c; }',
     'void main() {',
     '  vec2 p = vec2(vP.x * uAsp, vP.y), r = p - uE.xy; float rx = length(uE.zw); vec2 ax = uE.zw / rx, ay = vec2(-ax.y, ax.x);',
-    '  float u = dot(r, ax) / rx, y = dot(r, ay), k = uF.z; vec3 c = pic(vP), n = c;',
+    '  float u = dot(r, ax) / rx, y = dot(r, ay), k = uF.z; vec3 c = pic(vP);',
     '  if (k > 0.001) {',
-    '    vec4 f = lid4(vP), cv = texture2D(uCurve, vec2(clamp(u, -1.0, 1.0) * 0.5 + 0.5, 0.25)); float H = uF.x, top = -cv.r * H, bot = cv.g * H, h = bot - top, in1 = step(abs(u), 1.0);',
-    '    float side = smoothstep(1.0, 0.75, abs(u)), shut = top + h * 0.88, edge = mix(top, shut, k), lo = mix(bot, shut, k * k), aa = max(uPix, 0.03 * H);',
-    // inside the opening the lid ends at its edge; around it the open eye fades out
-    '    float open = in1 * smoothstep(top - aa, top + aa, y) * smoothstep(bot + aa, bot - aa, y), covered = max(smoothstep(edge + aa, edge - aa, y), smoothstep(lo - aa, lo + aa, y) * step(0.01, k));',
-    '    float w = f.a * mix(smoothstep(0.05, 0.55, k), covered, open);',
-    // The lid is a ball under skin: lit in its middle, darker into the fold
-    // above, towards the corners and at the lashes, which shade the cheek.
+    '    vec3 f, was; vec4 cv = texture2D(uCurve, vec2(clamp(u, -1.0, 1.0) * 0.5 + 0.5, 0.25)); float H = uF.x, in1 = step(abs(u), 1.0), top = -cv.r * H * in1, bot = cv.g * H * in1, h = bot - top, aa = max(uPix, 0.012 * H);',
+    // both lids meet on one smooth curve through the corners, low on the eye;
+    // tall drawn eyes close to a flatter one. The upper lid ends a little
+    // past it, so its lashes lie over the lower line.
+    '    float low = min(0.92 * texture2D(uCurve, vec2(0.5, 0.25)).g * H, 0.5 * rx), shut = clamp(low * (1.0 - u * u), top, bot), past = 0.09 * H * k * k * smoothstep(0.0, 0.5 * H, h);',
+    '    float edge = mix(top, shut, k) + past, lo = mix(bot, shut, k * k), mid = (top + bot) * 0.5;',
+    '    float open = smoothstep(top - aa, top + aa, y) * smoothstep(bot + aa, bot - aa, y) * step(0.02 * H, h);',
+    // the outline may miss a corner of the eye, which goes as it starts to close
+    '    float gone = mix(smoothstep(0.0, 0.4, k), 1.0, open), over = smoothstep(edge + aa, edge - aa, y) * gone, under = smoothstep(lo - aa, lo + aa, y) * gone;',
+    // at the corners the lashes are fixed
+    '    float ease = smoothstep(1.0, 0.94, abs(u)), went = smoothstep(0.0, 0.08 * H, (edge - top) * ease);',
+    // Where the lashes stood is skin; they are laid back on it below. Where
+    // they have not moved both together give the picture itself. The eye stays
+    // until a lid covers it.
+    '    look(vP, open, f, was); float a = lashes(c, f), g = was.r * (1.0 - was.b), off = mix(went, 1.0, was.b);',
+    '    c = mix(c, f, mix(g * (1.02 - a) / (1.02 - g * a), was.r, max(over, under) * off));',
+    // The upright outline at the sides of a drawn eye does not hang from the
+    // lid: only the line itself goes along, the rest the lid covers.
+    '    float deepest = mix(H, 0.14 * H, k);',
+    // lower lashes come up with the lower lid; the upper one goes over them,
+    // and its lashes get shorter as they are seen from above
+    '    float d = y - mix(top, edge, ease), s = mix(1.0, 0.6, k * smoothstep(0.0, 0.6 * H, h)), yu = top + d / s, yl = y + (bot - lo) * ease;',
+    '    c = carry(c, vP + ay * (yl - y) / vec2(uAsp, 1.0), smoothstep(-aa, aa, yl - max(mid, bot - deepest)));',
+    '    c = mix(c, f, was.r * over * off * smoothstep(0.0, 0.1, k));',
+    // the lid is a ball under skin: lit in its middle, shaded by the lashes.
     // Skin in shadow is a deeper tone of itself, not a gray one.
-    '    float hs = max(shut - top, 1e-4), v = (y - top) / hs, on = in1 * smoothstep(-aa, aa, edge - y), e = (edge - y) / hs;',
-    '    float fold = exp(-pow((v - 0.02) / 0.17, 2.0)) * smoothstep(1.0, 0.55, abs(u)), ball = exp(-pow((v - 0.5) / 0.3, 2.0)) * (1.0 - u * u);',
-    '    float dark = in1 * (0.2 * fold + on * (0.3 * exp(-max(e, 0.0) / 0.16) * side + 0.16 * u * u * smoothstep(-0.1, 0.3, v)) + (1.0 - on) * 0.3 * exp(min(e, 0.0) / 0.14) * side);',
-    '    vec3 deep = f.rgb * f.rgb / max(max(f.r, max(f.g, f.b)), 0.01) * 0.72, skin = mix(f.rgb, deep, clamp(dark, 0.0, 1.0) * k * (1.0 - 0.5 * uF.w));',
-    '    skin += (1.0 - skin) * skin * 0.13 * in1 * on * ball * k;',
-    '    n = mix(c, skin, w);',
-    // the lash line: thickest in the middle, thin at the corners; the drawn
-    // one takes over from the one in the picture as the lid starts to move
-    // towards the outer end they run on past the corner, up and thin
-    '    float past = max(abs(u) - 1.0, 0.0), far = step(0.0, u * uOut) * abs(uOut), over = max(in1, far * step(past, 0.2));',
-    '    float tk = uLash.a * rx * 2.0 * (0.16 + 0.84 * pow(max(0.0, 1.0 - u * u), 0.6) + 0.42 * far * smoothstep(0.1, 0.8, abs(u)) * smoothstep(0.2, -0.2, abs(u) - 1.0)), d = y - edge + past * rx * 0.5;',
-    '    float line = over * mix(smoothstep(1.0, 0.95, abs(u)), smoothstep(0.2, 0.1, past), far) * smoothstep(-tk - aa, -tk * 0.45, d) * smoothstep(tk * 0.3 + aa, tk * 0.1 - aa * 0.5, d);',
-    '    n = mix(n, uLash.rgb, line * 0.92 * smoothstep(0.02, 0.3, k));',
+    '    float v = clamp((y - top) / max(edge - top, 1e-4), 0.0, 1.0), on = open * smoothstep(aa, -aa, y - edge) * k; vec3 deep = f * f / max(max(f.r, max(f.g, f.b)), 0.01) * 0.72;',
+    '    c = mix(c, deep, on * (0.34 * exp((y - edge) / (0.12 * H)) + 0.1 * u * u) * (1.0 - 0.5 * uF.w)); c += (1.0 - c) * c * 0.12 * on * (1.0 - u * u) * exp(-pow((v - 0.45) / 0.3, 2.0));',
+    // where the lash line has gaps, behind a lock or a glint, a shut lid still
+    // ends in one line
+    '    float line = min(uF.y * 0.55, 0.07 * rx) * (1.0 - u * u) + 0.6 * aa, dl = abs(y - edge + line * 0.5) - line * 0.5;',
+    '    c = mix(c, uLash.rgb, smoothstep(aa, -aa, dl) * smoothstep(0.55, 0.95, k) * smoothstep(1.0, 0.85, abs(u)) * 0.85 * (1.0 - 0.5 * uF.w));',
+    '    c = carry(c, vP + ay * (yu - y) / vec2(uAsp, 1.0), smoothstep(aa, -aa, yu - min(mid, top + deepest)));',
     '  }',
-    '  gl_FragColor = cut(n);',
+    '  gl_FragColor = cut(c);',
     '}',
   ].join('\n');
 
@@ -457,7 +479,7 @@
         dense.forEach(function (q) { var x = q[0] - cx, y = q[1] - cy; sxx += x * x; sxy += x * y; syy += y * y; });
         // eyes are wider than high; a round one keeps the picture's own level
         var ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), long = Math.sqrt(Math.pow(sxx - syy, 2) + 4 * sxy * sxy) / (sxx + syy);
-        ang *= ease(0.12, 0.35, long); if (Math.abs(ang) > 0.8) ang = 0;
+        ang *= ease(0.28, 0.5, long); if (Math.abs(ang) > 0.8) ang = 0;
         var ax = [Math.cos(ang), Math.sin(ang)], ay = [-ax[1], ax[0]], lo = 1e9, hi = -1e9;
         dense = dense.map(function (q) { var x = q[0] - cx, y = q[1] - cy, u = x * ax[0] + y * ax[1], v = x * ay[0] + y * ay[1]; lo = Math.min(lo, u); hi = Math.max(hi, u); return [u, v]; });
         var mid = (lo + hi) / 2, rx = (hi - lo) / 2 * 1.04; if (rx < 1e-4) return null;
@@ -517,7 +539,7 @@
         (cfg.lids || []).forEach(function (l, i) {
           var b = l.box; if (lid || !pics['lid' + i] || cx / asp < b[0] || cx / asp > b[2] || cy < b[1] || cy > b[3]) return;
           box = [b[0], b[1], 1 / (b[2] - b[0]), 1 / (b[3] - b[1])]; lid = H.texture(gl, false);
-          var n = parseInt(l.lash.slice(1), 16); lash = [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.thick];
+          var n = parseInt(l.lash.slice(1), 16); lash = [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.parts ? 1 : 0];
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics['lid' + i]); x0 = b[0]; x1 = b[2]; by0 = b[1]; by1 = b[3];
         });
         var bx = rx * 1.05 / asp, by = open * 2.4 + Math.abs(ax[1]) * rx, nx = 32, ny = 24, idx = [];
@@ -527,18 +549,6 @@
         return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
       }
     };
-
-    // Which end of an eye points away from the face's other eye: 1 or -1, 0
-    // for an eye alone. The lashes are fuller there.
-    function outer(e) {
-      if (e.out !== undefined) return e.out;
-      var r = Math.hypot(e.E[2], e.E[3]), best = 8 * r; e.out = 0;
-      eyes.forEach(function (o) {
-        var x = o.E[0] - e.E[0], y = o.E[1] - e.E[1], d = Math.hypot(x, y);
-        if (o !== e && d < best) { best = d; e.out = x * e.E[2] + y * e.E[3] > 0 ? -1 : 1; }
-      });
-      return e.out;
-    }
 
     self.regions = function (tex) { regions = tex; };
 
@@ -665,7 +675,7 @@
             if (e.lid) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, e.lid); gl.uniform1i(u.uLid, 3); gl.uniform4f(u.uBox, e.box[0], e.box[1], e.box[2], e.box[3]); gl.uniform4f(u.uLash, e.lash[0], e.lash[1], e.lash[2], e.lash[3]); }
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.uniform1i(u.uCurve, 2); gl.activeTexture(gl.TEXTURE0);
             gl.uniform4f(u.uE, e.E[0], e.E[1], e.E[2], e.E[3]); gl.uniform4f(u.uF, e.F[0], e.F[1], Math.min(1, shut), bl.o.lid === 'fur' || (bl.o.lid === 'auto' && slow) ? 1 : 0);
-            gl.uniform1f(u.uPix, 0.75 / out.h); gl.uniform1f(u.uOut, outer(e));
+            gl.uniform1f(u.uPix, 0.75 / out.h);
             mesh(e.buf, e.idx);
           });
         }
