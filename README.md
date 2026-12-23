@@ -2,7 +2,7 @@
 
 **Describe a wallpaper. Claude builds it, checks it and puts it on your desktop.**
 
-Promptpaper is an [MCP](https://modelcontextprotocol.io) server that connects Claude to [Wallpaper Engine](https://www.wallpaperengine.io) on your Windows PC. Give it an idea, a photo, a painting or pixel art: it writes a real Wallpaper Engine project, screenshots it, proves that only the right things move, and sets it on the monitor you choose.
+Promptpaper is an [MCP](https://modelcontextprotocol.io) server that connects Claude to [Wallpaper Engine](https://www.wallpaperengine.io) on your Windows PC. Give it an idea, a photo, a painting, an anime character or pixel art: it writes a real Wallpaper Engine project, screenshots it, proves that only the right things move, and sets it on the monitor you choose. People and animals in the picture breathe, blink and move.
 
 [![CI](https://github.com/erenisci/promptpaper-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/erenisci/promptpaper-mcp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/erenisci/promptpaper-mcp)](https://github.com/erenisci/promptpaper-mcp/releases/latest)
@@ -18,6 +18,7 @@ One Go binary, no Node.js or Python, no account, no server: it runs on your PC w
 
 - [Quick start](#quick-start)
 - [Examples](#examples)
+- [Living things](#living-things)
 - [Gallery](#gallery)
 - [Only what should move, moves](#only-what-should-move-moves)
 - [Measured against the Workshop](#measured-against-the-workshop)
@@ -51,6 +52,8 @@ Then talk to Claude as you would to a designer:
 
 > A lonely winter night with the northern lights. Use this photo.
 
+> Bring this character to life: breathing, blinking, hair in the wind.
+
 > Pixel art castle at night. Make the lake reflect everything and the airship fly.
 
 > Something calm that reacts to my music, on my second monitor.
@@ -81,6 +84,13 @@ Each example is a folder you can rebuild with one tool call, and also a test: th
 | ![A rainy street in Tokyo at night](examples/rainy-night/source.jpg) | ![Rainy Night, moving](.github/readme/rainy-night.webp) |
 | Romain Guy, CC0 | **[Rainy Night](examples/rainy-night):** the street seen through a café window: drops gather on the glass and run down, each a small lens, the glass between them misted; the wet street ripples and a row of bars along the bottom moves with your music. |
 
+### Animal
+
+| Picture | Wallpaper |
+| --- | --- |
+| ![A bull elk in the snow, still](examples/elk-in-the-first-snow/source.jpg) | ![Elk in the First Snow, moving](.github/readme/elk-in-the-first-snow.webp) |
+| U.S. Fish and Wildlife Service, public domain | **[Elk in the First Snow](examples/elk-in-the-first-snow):** the elk breathes, blinks, looks around and flicks its ears, its breath steams, and snow falls at two depths. `analyze_picture` cut it out and measured each part. |
+
 ### Game
 
 | Picture | Wallpaper |
@@ -97,11 +107,29 @@ Not every wallpaper starts from a picture: Claude also writes them in p5.js, thr
 | ![Floating Ink](.github/readme/floating-ink.webp) | ![Resonance](.github/readme/resonance.webp) | ![Contours](.github/readme/contours.webp) |
 | Suminagashi marbling with the exact area-preserving drop map, eight palettes. p5.js. | A sunset sea with islands, a boat and birds; music arrives as ripples. Plain Canvas 2D, audio reactive. | A terrain drawn as a map, flown over for days without hitting a hill. three.js and GLSL. |
 
+## Living things
+
+A person or an animal in a picture should not stand frozen in moving weather. Claude points at the parts (this face, that lock of hair, the tail), `analyze_picture` measures them, and `animate_image` moves them:
+
+| Effect | Moves |
+| --- | --- |
+| `blink` | eyes close with a shaded lid in the skin or fur around them, on their exact outline, every 6 to 14 seconds; animals now and then close theirs slowly |
+| `breathe`, `vapour` | the chest rises and falls; breath shows in cold air, in the same rhythm |
+| `turn`, `muzzle` | a head that idles, looks around or nods to music; ears that flick, a tail, nose and jaw |
+| `strands`, `wings` | hair, scarves and capes swing from their root; wings beat and glide |
+| `glide`, `birds` | a dragon, balloon or surfer leaves its place; a loose flock crosses the sky and is mirrored in the water |
+| `billow`, `flame`, `liquid` | smoke and clouds roll where they are, fire licks upwards, paint and marble flow |
+| `screens`, `shine`, `depth_camera` | televisions switch on, light runs over metal and glass, the camera sways through the depth of the scene |
+
+Everything alive shares one tempo, taken from the rest of the picture, and every sudden motion has a shortest pause. What stands in front of a moving sky or in the water stays still.
+
+The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 610 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Two models look at every face, so a closing lid stays off the brow, and eyes that are closed, hidden by hair or behind dark glasses do not blink. The parts of a face (hair, brows, ears, nose, lips, glasses) can be used as areas by name. It works best on drawn and painted faces.
+
 ## Gallery
 
-[![Twelve wallpapers Claude made with Promptpaper: a starry hill, a koi pond, a rainy street, a ribbon of light, two auroras, the open sea, a neon city, a sunset sea, a pixel castle, marbled ink and an anime swordsman in flames](.github/readme/gallery.jpg)](https://erenisci.github.io/promptpaper-mcp/gallery.html)
+[![Twelve wallpapers Claude made with Promptpaper, from a starry hill and a koi pond to a swordswoman under a crimson moon and a tiger](.github/readme/gallery.jpg)](https://erenisci.github.io/promptpaper-mcp/gallery.html)
 
-The [gallery on the website](https://erenisci.github.io/promptpaper-mcp/gallery.html) shows every wallpaper Claude has made with Promptpaper so far as a moving clip, best first, filtered like the Workshop: Anime, Cyberpunk, Girls, Landscape, Pixel art, Sports, Vehicle and the rest of its 24 categories. A third of them Claude drew from scratch in code; the others started from a freely licensed photo, painting or illustration, credited under each clip. Only the examples above live in this repository with their pictures.
+The [gallery on the website](https://erenisci.github.io/promptpaper-mcp/gallery.html) shows every wallpaper Claude has made with Promptpaper so far as a moving clip, best first, filtered like the Workshop: Anime, Cyberpunk, Girls, Landscape, Pixel art, Sports, Vehicle and the rest of its 24 categories. A third of them Claude drew from scratch in code; the others started from a freely licensed photo, painting or illustration, credited under each clip. The filter [Comes alive](https://erenisci.github.io/promptpaper-mcp/gallery.html#Comes%20alive) shows those with a person or an animal that breathes and moves. Only the examples above live in this repository with their pictures.
 
 ## Only what should move, moves
 
@@ -197,24 +225,6 @@ Promptpaper writes plain Wallpaper Engine projects (`project.json` plus a web pa
 | `drift`, `parallax` | a slow zoom; depth that follows the mouse | any picture |
 
 Overlays: `snow`, `rain`, `petals`, `leaves`, `fireflies`, `embers`, `dust`, `fog`, a `clock` (with a pixel font for pixel art), a music `visualizer` (bars, a ring or a line), `now_playing` (cover, title and progress of the song playing on the computer), `tint`, `vignette`. `sound` plays ambient sound made live in the page (rain, storm with thunder after each lightning flash, wind, waves, a stream, birds, crickets, fire, a city, space) or loops your own file, with its own volume slider. **Layers** are your transparent PNGs placed on top; they `drift`, `patrol` (and turn around), `bob`, `float` or `sway`, and a horizontal strip of `frames` plays as an animation.
-
-## Living things
-
-A person or an animal in a picture should not stand frozen in moving weather. Claude points at the parts (this face, that lock of hair, the tail), `analyze_picture` measures them, and `animate_image` moves them:
-
-| Effect | Moves |
-| --- | --- |
-| `blink` | eyes close with a lid in the face's own skin or fur, on their exact outline, every 6 to 14 seconds; animals now and then close theirs slowly |
-| `breathe`, `vapour` | the chest rises and falls; breath shows in cold air, in the same rhythm |
-| `turn`, `muzzle` | a head that idles, looks around or nods to music; ears that flick, a tail, nose and jaw |
-| `strands`, `wings` | hair, scarves and capes swing from their root; wings beat and glide |
-| `glide`, `birds` | a dragon, balloon or surfer leaves its place; a loose flock crosses the sky and is mirrored in the water |
-| `billow`, `flame`, `liquid` | smoke and clouds roll where they are, fire licks upwards, paint and marble flow |
-| `screens`, `shine`, `depth_camera` | televisions switch on, light runs over metal and glass, the camera sways through the depth of the scene |
-
-Everything alive shares one tempo, taken from the rest of the picture, and every sudden motion has a shortest pause. What stands in front of a moving sky or in the water stays still.
-
-The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 610 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Two models look at every face, so a closing lid stays off the brow, and eyes that are closed, hidden by hair or behind dark glasses do not blink. The parts of a face (hair, brows, ears, nose, lips, glasses) can be used as areas by name. It works best on drawn and painted faces.
 
 ## The effect engine
 
