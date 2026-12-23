@@ -126,7 +126,10 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - `animate_image` says so when under 15% of the picture moves; lights and particles do not count.
 - Light is added less where the picture is bright already (burnt-out share on a sunset: 5.4% before, 0.2% after).
 - Pixel size of generated or resaved pixel art: the exact detector can answer 2 (the file was doubled after it was blurred). Gaps between edges give the size within 0.6 px on enlarged, blurred and JPEG versions of Pixel Castle.
-- Frame cost of analyzed pictures at 1080p on the Intel UHD in Edge: 5 to 20 ms (12 pages; Kirkjufell with aurora, two flows and depth is the slowest). Not measured in Wallpaper Engine yet.
+- Frame cost of analyzed pictures at 1080p on the Intel UHD in Edge: 5 to 20 ms (12 pages; Kirkjufell with aurora, two flows and depth is the slowest).
+- In Wallpaper Engine (1920x1080 preview window, Intel UHD) 16 of them hold the FPS limit of 20 exactly and reach 40 to 97 fps without it; all 38 pictures of the review draw without errors, and closed eyelids look as in Edge.
+- `if (now - last < interval - 1) return; last = now;` loses the leftover of every frame: 18 fps of 20 on a 144 Hz screen, 25 of 30 at 75 Hz. The engine and the guide carry it over (`last = Math.max(last + interval, now - interval)`).
+- With `playbackmaximized: pause` a maximized window on a monitor stops its wallpaper, so measure in a preview window. A page can report its own numbers with `new Image().src = "http://127.0.0.1:<port>/..."`.
 
 ## Testing
 

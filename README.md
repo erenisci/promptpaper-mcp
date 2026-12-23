@@ -310,7 +310,7 @@ Releases: publishing one with `gh release create vX.Y.Z --generate-notes` makes 
 - [x] Ambient sound, now playing, the real time of day, CRT; Workshop categories on every project
 - [x] Scene wallpapers: Wallpaper Engine's native format, with its built-in effects, masks from traced areas and its particle presets
 - [x] `breathe` for sleeping animals and resting people; sharper scene backgrounds
-- [ ] Living things: blinking, breathing, hair, wings, flocks and a camera in depth (built, being tested in Wallpaper Engine)
+- [x] Living things: blinking, breathing, hair, wings, flocks and a camera in depth
 - [x] A gallery of every wallpaper made so far, in all 24 Workshop categories, on the [website](https://erenisci.github.io/promptpaper-mcp/gallery.html)
 
 ## Contributing

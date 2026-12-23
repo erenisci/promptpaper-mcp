@@ -236,7 +236,7 @@ Every effect, particle system and star field becomes a switch in Wallpaper Engin
   function loop(now) {
     requestAnimationFrame(loop);
     if (now - last < frameInterval - 1) return;
-    last = now;
+    last = Math.max(last + frameInterval, now - frameInterval); // carry what is left over
     draw(); // advance animation by elapsed time, not by frame count
   }
   requestAnimationFrame(loop);

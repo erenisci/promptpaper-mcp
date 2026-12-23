@@ -3411,7 +3411,8 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     function frame(now) {
       requestAnimationFrame(frame);
       if (now - last < E.frameInterval - 1) return;
-      last = now;
+      // carry what is left over: a 144 Hz screen would make 18 fps of 20
+      last = Math.max(last + E.frameInterval, now - E.frameInterval);
       var dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0;
       prevT = now;
       E.real += dt;

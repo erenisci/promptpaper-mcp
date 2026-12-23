@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -34,6 +35,7 @@ import (
 
 	"github.com/erenisci/promptpaper-mcp/internal/capture"
 	"github.com/erenisci/promptpaper-mcp/internal/media"
+	"github.com/erenisci/promptpaper-mcp/internal/vision"
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
@@ -207,6 +209,7 @@ func TestEndToEnd(t *testing.T) {
 	t.Run("web", e.testWeb)
 	t.Run("photo", e.testPhoto)
 	t.Run("animate", e.testAnimate)
+	t.Run("living", e.testLiving)
 	t.Run("scene", e.testScene)
 	t.Run("video", e.testVideo)
 	t.Run("media", e.testMedia)
@@ -476,6 +479,35 @@ func (e *e2e) testErrors(t *testing.T) {
 
 // testAnimate: "make it snow on my photo", where the file name has
 // characters that end or change a URL. The engine must still load it.
+// testLiving measures a picture and moves what was found. It needs the
+// picture tools and never downloads them by itself.
+func (e *e2e) testLiving(t *testing.T) {
+	e.t = t
+	if missing, yes := toolsMissing(); yes {
+		e.logf("living skipped: %s", missing)
+		t.Skip("the picture tools are not installed")
+	}
+	picture := abs(t, "../../examples/sierra-light/source.jpg")
+	var found analyzeOut
+	res := e.mustCall("analyze_picture", analyzeIn{Image: picture, Parts: []vision.Part{
+		{Kind: "thing", Name: "lake", At: []float64{0.15, 0.85}},
+		{Kind: "cloth", At: []float64{0.865, 0.6}, Tip: []float64{0.87, 0.3}, Size: 0.08},
+	}}, &found)
+	os.WriteFile(filepath.Join(outDir, "living-map.jpg"), imageOf(t, res, "image/jpeg"), 0o644)
+	if found.Analysis == "" || len(found.Areas) != 1 || found.Areas[0].Name != "lake" || found.Areas[0].Quality < 0.8 || !slices.Contains(found.Effects, "strands") {
+		t.Fatalf("analysis = %+v", found)
+	}
+	var out animateOut
+	e.mustCall("animate_image", animateIn{Title: "E2E Living", Image: picture, Analysis: found.Analysis,
+		Effects: []map[string]any{{"type": "water", "area": "lake"}}}, &out)
+	e.projects = append(e.projects, out.Path)
+	co := e.capture(captureIn{Project: out.Project, WaitMS: 5000, Motion: true}, "living.png")
+	e.logf("  contrast %.1f, moving %.3f", co.Contrast, deref(co.Moving))
+	if m := deref(co.Moving); co.Contrast < 20 || m <= 0.001 || m > 0.5 {
+		t.Errorf("contrast %.1f, %.3f of the frame moved", co.Contrast, m)
+	}
+}
+
 func (e *e2e) testAnimate(t *testing.T) {
 	e.t = t
 	data, err := os.ReadFile("testdata/photo.jpg")
