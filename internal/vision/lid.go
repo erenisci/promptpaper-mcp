@@ -40,7 +40,9 @@ func (l *Lid) Image() image.Image {
 
 // Lid makes the closed lid of an eye with this outline. Skin is mixed from
 // the skin around the eye; fur, which has a pattern, is painted by a model.
-func (e *Engine) Lid(img *image.RGBA, outline []Point, fur bool) (*Lid, error) {
+// keep, if given, tells which places it must not cover, such as the brow;
+// sure means the outline was confirmed and needs no completing.
+func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func(p Point) bool) (*Lid, error) {
 	W, H := float64(img.Rect.Dx()), float64(img.Rect.Dy())
 	x0, y0, x1, y1 := span(outline)
 	const side = 512
@@ -52,13 +54,19 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur bool) (*Lid, error) {
 	for i, p := range outline {
 		ring[i] = Point{(p[0]*W - float64(r.Min.X)) * k, (p[1]*H - float64(r.Min.Y)) * k}
 	}
-	c := newCloseEye(scaled(img, r, side, side), ring)
 	place := func(x, y float64) Point { return Point{(float64(r.Min.X) + x/k) / W, (float64(r.Min.Y) + y/k) / H} }
+	free := &Mask{W: side, H: side, A: make([]float32, side*side)}
+	for i := range free.A {
+		if keep == nil || !keep(place(float64(i%side)+0.5, float64(i/side)+0.5)) {
+			free.A[i] = 1
+		}
+	}
+	c := newCloseEye(scaled(img, r, side, side), ring, free)
 	l := &Lid{Outline: outline}
-	if !fur {
+	if !fur && !sure {
 		l.Outline = nil
 		full := c.complete()
-		c = newCloseEye(c.look, full)
+		c = newCloseEye(c.look, full, free)
 		for _, p := range full {
 			l.Outline = append(l.Outline, place(p[0], p[1]))
 		}
@@ -75,6 +83,12 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur bool) (*Lid, error) {
 	}
 	mask.blur(5)
 	mask.blur(5)
+	// not even the soft edge may lie on the brow
+	free.shrink(2)
+	free.blur(1)
+	for i, v := range free.A {
+		mask.A[i] = min(mask.A[i], v)
+	}
 	bb, _ := bounds(mask, 0.004)
 	const pad = 6
 	at := image.Rect(int(bb[0]*side)-pad, int(bb[1]*side)-pad, int(bb[2]*side)+pad, int(bb[3]*side)+pad).Intersect(image.Rect(0, 0, side, side))
@@ -95,16 +109,17 @@ type closeEye struct {
 	look *image.RGBA
 	ring []Point
 	base *Mask // inside the outline
+	free *Mask // where the lid may be: not on the brow
 	hw   float64
 	skin [3]float64
 	far  float64 // from here on a color is not skin
 	dark float64 // brightness of the lashes
 }
 
-func newCloseEye(look *image.RGBA, ring []Point) *closeEye {
+func newCloseEye(look *image.RGBA, ring []Point, free *Mask) *closeEye {
 	w, h := look.Rect.Dx(), look.Rect.Dy()
 	x0, _, x1, _ := span(ring)
-	c := &closeEye{look: look, ring: ring, hw: (x1 - x0) / 2, base: &Mask{W: w, H: h, A: make([]float32, w*h)}}
+	c := &closeEye{look: look, ring: ring, free: free, hw: (x1 - x0) / 2, base: &Mask{W: w, H: h, A: make([]float32, w*h)}}
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			if contains(ring, float64(x)+0.5, float64(y)+0.5) {
@@ -130,6 +145,13 @@ func newCloseEye(look *image.RGBA, ring []Point) *closeEye {
 		c.skin[i] = middleOf(l, 0.5)
 	}
 	c.far = 0.55 * max(c.skin[0], c.skin[1], c.skin[2], 24)
+	// even skin tells more: in flat drawings the white of the eye is close to
+	// pale skin
+	var off []float64
+	for i := range under[0] {
+		off = append(off, c.distance([3]float64{under[0][i], under[1][i], under[2][i]}))
+	}
+	c.far = min(c.far, 45+3*middleOf(off, 0.6))
 	var lum []float64
 	for i, v := range c.base.A {
 		if v > 0 {
@@ -189,7 +211,7 @@ func (c *closeEye) reach(left, up, right, down float64, pass func(q [3]float64) 
 			if a < 0 || b < 0 || a >= w || b >= h {
 				continue
 			}
-			if j := b*w + a; out.A[j] == 0 && room(a, b) && pass(c.at(a, b)) {
+			if j := b*w + a; out.A[j] == 0 && c.free.A[j] > 0 && room(a, b) && pass(c.at(a, b)) {
 				out.A[j] = 1
 				queue = append(queue, j)
 			}
@@ -222,7 +244,18 @@ func (c *closeEye) complete() []Point {
 // brow or the hair that may touch them.
 func (c *closeEye) whole() *Mask {
 	m := c.reach(0.18, 0.34, 0.18, 0.12, func(q [3]float64) bool { return c.distance(q) > c.far })
-	m.grow(max(3, int(0.06*c.hw)))
+	// a bay between the eye and its lashes belongs to the eye
+	bay := int(0.12 * c.hw)
+	m.grow(max(3, int(0.06*c.hw)) + bay)
+	m.shrink(bay)
+	// the edge is softened later: leave room for that before the brow
+	free := &Mask{W: m.W, H: m.H, A: append([]float32(nil), c.free.A...)}
+	free.shrink(8)
+	for i, v := range free.A {
+		if c.base.A[i] == 0 {
+			m.A[i] = min(m.A[i], v)
+		}
+	}
 	return m
 }
 
@@ -274,7 +307,7 @@ func (c *closeEye) mix(m *Mask) *image.RGBA {
 					q := c.at(px, py)
 					v := float32(0.0004) // where there is no skin at all: the color under the eye
 					use := c.skin
-					if m.A[py*m.W+px] == 0 {
+					if m.A[py*m.W+px] == 0 && c.free.A[py*m.W+px] > 0 {
 						// the less it looks like skin, the less it counts
 						d := c.distance(q) / (0.4 * c.far)
 						if like := float32(math.Exp(-d * d)); like > v {

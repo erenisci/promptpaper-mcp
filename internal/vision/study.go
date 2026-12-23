@@ -44,6 +44,8 @@ type Study struct {
 	// Closeups are places worth a second look (eyes), as boxes.
 	Closeups []Box     `json:"-"`
 	Eyes     [][]Point `json:"-"`
+	// Faces are the boxes around the faces whose parts have names.
+	Faces []Box `json:"-"`
 	// CutLines are the outlines of Cutouts, for the map.
 	CutLines [][][]Point `json:"-"`
 }
@@ -61,6 +63,7 @@ type Area struct {
 	Holes   [][]Point `json:"holes,omitempty"` // what stands in it
 	Quality float64   `json:"quality"`
 	Cover   float64   `json:"cover"`
+	Part    bool      `json:"part,omitempty"` // found by itself, as a part of a face
 }
 
 // Check makes sure the parts make sense before the slow work starts.
@@ -149,6 +152,7 @@ type studier struct {
 	out     *Study
 	person  *Mask // the drawn characters, found once
 	faces   []*Face
+	heads   []*Features
 	eyes    []any
 	animals bool // whether eyes belong to an animal
 	bodies  []any
@@ -216,7 +220,7 @@ func (s *studier) part(p Part) error {
 	case "face":
 		return s.face(p, at)
 	case "eye":
-		if s.eye(at, p.Size/2, "the eye") {
+		if s.eye(p, at) {
 			s.animals = s.animals || len(s.faces) == 0
 		}
 	case "animal", "body":
@@ -352,16 +356,40 @@ func (s *studier) face(p Part, at Point) error {
 		s.note("the person at [%.2f, %.2f] is not cut out with the others", f.Nose[0], f.Nose[1])
 	}
 	s.faces = append(s.faces, f)
-	for i, c := range f.Eyes {
+	ft, err := s.e.Features(s.img, f)
+	if err != nil {
+		return err
+	}
+	s.heads = append(s.heads, ft)
+	if ft != nil {
+		if err := s.nameParts(f, ft); err != nil {
+			return err
+		}
+	}
+	for i := range f.Eyes {
+		name := [2]string{"the left eye", "the right eye"}[i]
 		if f.EyeHalf[i] < 0.3*f.EyeHalf[1-i] {
 			s.note("one eye is hidden or seen from the side, so it does not blink")
 			continue
 		}
 		if f.leftOut(i, p.Not) {
-			s.note("%s does not blink, as asked", [2]string{"the left eye", "the right eye"}[i])
+			s.note("%s does not blink, as asked", name)
 			continue
 		}
-		s.eye(c, f.EyeHalf[i], [2]string{"the left eye", "the right eye"}[i])
+		if f.Shut(s.img, i) {
+			s.note("%s is closed, so it does not blink", name)
+			continue
+		}
+		if f.Unclear(ft, i) {
+			s.note("%s cannot be made out (closed, or partly covered), so it does not blink; if it is open, point at it as kind eye", name)
+			continue
+		}
+		if by := f.Covered(ft, i); by != "" {
+			s.note("%s is behind %s, so it does not blink; if it can be seen clearly, point at it as kind eye", name, by)
+			continue
+		}
+		eye, err := f.Eye(s.e, s.img, ft, i)
+		s.lid(eye, err, f.Eyes[i], name, f.Keep(s.img, ft, i))
 	}
 	tall := f.Width * s.asp // the size of the face as a part of the height
 	// the chest: under the chin, as wide as the face twice
@@ -392,8 +420,38 @@ func (s *studier) head(area []Point, pivot Point, style string, angle, width flo
 	s.add("turn", map[string]any{"style": style, "area": polygon(area), "pivot": points(pivot), "angle": angle, "period": period, "feather": feather(0.22 * width)})
 }
 
-func (s *studier) eye(c Point, half float64, name string) bool {
-	eye, err := s.e.Eye(s.img, c, half)
+func (s *studier) eye(p Part, at Point) bool {
+	eye, err := s.e.eye(s.img, at, p.Size/2, hint{at: pts(p.Also...), not: pts(p.Not...)})
+	return s.lid(eye, err, at, "the eye", nil)
+}
+
+// nameParts lets effects use the parts of a face by name: "hair", "lips",
+// of a second face "hair 2".
+func (s *studier) nameParts(f *Face, ft *Features) error {
+	areas := ft.Areas()
+	hair, ok, err := s.e.Hair(s.img, f, ft)
+	if err != nil {
+		return err
+	}
+	if ok {
+		areas["hair"] = hair
+	} else {
+		s.note("the hair could not be outlined for sure; to use it as an area, point at it as kind thing with the name hair")
+	}
+	s.out.Faces = append(s.out.Faces, ft.box())
+	for name, a := range areas {
+		if len(s.faces) > 1 {
+			name = fmt.Sprintf("%s %d", name, len(s.faces))
+		}
+		if _, taken := s.out.Areas[name]; !taken {
+			s.out.Areas[name] = a
+		}
+	}
+	return nil
+}
+
+// lid closes an eye, or says why it stays open.
+func (s *studier) lid(eye *Eye, err error, c Point, name string, keep func(p Point) bool) bool {
 	switch {
 	case err != nil:
 		s.note("%s does not blink: %v", name, err)
@@ -404,7 +462,7 @@ func (s *studier) eye(c Point, half float64, name string) bool {
 	case len(s.eyes) == maxEyes:
 		s.note("only %d eyes blink", maxEyes)
 	default:
-		lid, err := s.e.Lid(s.img, eye.Outline, len(s.faces) == 0)
+		lid, err := s.e.Lid(s.img, eye.Outline, len(s.faces) == 0, eye.Sure, keep)
 		if err != nil {
 			s.note("%s does not blink: %v", name, err)
 			return false
@@ -459,6 +517,11 @@ func (s *studier) strand(p Part, root, tip Point) {
 			// hair may lie over the face, but the face must not bend with it
 			mid := Point{(f.Left[0] + f.Right[0]) / 2, (f.Brow[1] + f.Chin[1]) / 2}
 			if math.Pow((x-mid[0])/(0.46*f.Width), 2)+math.Pow((y-mid[1])/(0.6*(f.Chin[1]-f.Brow[1])), 2) < 1 {
+				return false
+			}
+		}
+		for i, h := range s.heads {
+			if h.Rigid(Point{x, y}, 0.03*s.faces[i].Width) {
 				return false
 			}
 		}

@@ -62,6 +62,11 @@ var Tools = []Tool{
 		License: "MIT", Job: "finds eyes, brows, nose, mouth and chin of a drawn face",
 	},
 	{
+		File: "features.onnx", URL: "https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18_v2.onnx",
+		Bytes: 53374205, SHA256: "e2be78c67f667d59d2ab4a21071b00954824c4c3b329dd92593afd319dd70a16",
+		License: "MIT; trained on CelebAMask-HQ, which is for non-commercial research", Job: "tells brows, eyes, glasses, ears, nose, lips, skin and hair apart",
+	},
+	{
 		File: "character.onnx", URL: hf("skytnt/anime-seg", "493cb60893f47441b26ec4fb9a306bce9e342982", "isnetis.onnx"),
 		Bytes: 176069933, SHA256: "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99",
 		License: "Apache-2.0", Job: "cuts out a drawn character, hair and all",

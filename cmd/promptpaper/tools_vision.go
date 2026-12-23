@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -24,7 +25,7 @@ type analyzeIn struct {
 	Image   string        `json:"image,omitempty" jsonschema:"the picture: absolute path on this computer or http(s) URL"`
 	Crop    []float64     `json:"crop,omitempty" jsonschema:"[left, top, right, bottom] part of the picture to use, as fractions; the same crop animate_image gets"`
 	Parts   []vision.Part `json:"parts,omitempty" jsonschema:"what is alive or should move, each with its place in fractions of the (cropped) picture; read the places from inspect_media with grid: true, and zoom in for small things such as eyes"`
-	Install bool          `json:"install,omitempty" jsonschema:"download the picture tools (once, free, about 590 MB, they run on this computer). Ask the user first"`
+	Install bool          `json:"install,omitempty" jsonschema:"download the picture tools (once, free, about 610 MB, they run on this computer). Ask the user first"`
 }
 
 type areaInfo struct {
@@ -136,7 +137,7 @@ func analyzePicture(ctx context.Context, cat *fx.Catalog, in analyzeIn) (*mcp.Ca
 	if out.Analysis, err = st.Save(); err != nil {
 		return nil, out, err
 	}
-	var shapes []media.Shape
+	var shapes, parts []media.Shape
 	for i, line := range st.CutLines {
 		shapes = append(shapes, media.Shape{Label: fmt.Sprintf("cut-out %d", i+1), Polygons: line, Hollow: true})
 	}
@@ -156,7 +157,11 @@ func analyzePicture(ctx context.Context, cat *fx.Catalog, in analyzeIn) (*mcp.Ca
 	for _, n := range names {
 		a := st.Areas[n]
 		out.Areas = append(out.Areas, areaInfo{Name: n, Quality: a.Quality, Cover: a.Cover})
-		shapes = append(shapes, media.Shape{Label: n, Polygons: a.Area})
+		if s := (media.Shape{Label: n, Polygons: a.Area, Hollow: a.Part}); a.Part {
+			parts = append(parts, s)
+		} else {
+			shapes = append(shapes, s)
+		}
 	}
 	out.Next = "Check the map: every outline must sit on its thing"
 	if len(st.Closeups) > 0 {
@@ -169,6 +174,11 @@ func analyzePicture(ctx context.Context, cat *fx.Catalog, in analyzeIn) (*mcp.Ca
 	if m, err := media.RegionMapOf(img, nil, mapSide, shapes); err == nil {
 		res.Content = append(res.Content, &mcp.ImageContent{Data: m, MIMEType: "image/jpeg"})
 	}
+	for _, box := range st.Faces[:min(len(st.Faces), 2)] {
+		if m, err := media.RegionMapOf(img, box[:], faceSide, zoomed(parts, box)); err == nil {
+			res.Content = append(res.Content, &mcp.ImageContent{Data: m, MIMEType: "image/jpeg"})
+		}
+	}
 	if len(st.Closeups) > 0 {
 		var boxes [][4]float64
 		for _, b := range st.Closeups {
@@ -180,6 +190,23 @@ func analyzePicture(ctx context.Context, cat *fx.Catalog, in analyzeIn) (*mcp.Ca
 	}
 	return res, out, nil
 }
+
+// zoomed gives shapes in fractions of a box of the picture.
+func zoomed(shapes []media.Shape, box vision.Box) []media.Shape {
+	out := slices.Clone(shapes)
+	for i, s := range out {
+		out[i].Polygons = make([][]vision.Point, len(s.Polygons))
+		for j, poly := range s.Polygons {
+			for _, p := range poly {
+				out[i].Polygons[j] = append(out[i].Polygons[j], vision.Point{(p[0] - box[0]) / (box[2] - box[0]), (p[1] - box[1]) / (box[3] - box[1])})
+			}
+		}
+	}
+	return out
+}
+
+// faceSide is the longest side of the map of a face, in pixels.
+const faceSide = 640
 
 // roundTrip gives effects the types decoded JSON has.
 func roundTrip(effects []map[string]any) []map[string]any {
@@ -379,6 +406,9 @@ func inFront(typ string, e map[string]any, usual any, st *vision.Study) []any {
 	}
 	var names []string
 	for n, a := range st.Areas {
+		if a.Part {
+			continue // moves with its person, which is cut out
+		}
 		if s := vision.Share(drawn, a.Area); s > 0 && s < 0.6 {
 			names = append(names, n)
 		}

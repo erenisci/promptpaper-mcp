@@ -214,7 +214,7 @@ A person or an animal in a picture should not stand frozen in moving weather. Cl
 
 Everything alive shares one tempo, taken from the rest of the picture, and every sudden motion has a shortest pause. What stands in front of a moving sky or in the water stays still.
 
-The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 559 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Eyes work best on drawn and painted faces.
+The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 610 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Two models look at every face, so a closing lid stays off the brow, and eyes that are closed, hidden by hair or behind dark glasses do not blink. The parts of a face (hair, brows, ears, nose, lips, glasses) can be used as areas by name. It works best on drawn and painted faces.
 
 ## The effect engine
 
@@ -323,7 +323,7 @@ Related projects worth reading: [Fvnnico/wallpaper-engine-mcp](https://github.co
 
 MIT. Bundled libraries keep their own licenses, copied into every project that uses them: [p5.js](https://github.com/processing/p5.js) (LGPL-2.1) and [three.js](https://github.com/mrdoob/three.js) (MIT).
 
-The optional picture tools are downloaded, not bundled: ONNX Runtime and an ONNX export of the anime face HRNet (MIT); MobileSAM, anime-seg, LaMa and Depth Anything V2 Small (Apache-2.0). Links and checksums are in [`tools.go`](internal/vision/tools.go).
+The optional picture tools are downloaded, not bundled: ONNX Runtime and an ONNX export of the anime face HRNet (MIT); MobileSAM, anime-seg, LaMa and Depth Anything V2 Small (Apache-2.0). [face-parsing](https://github.com/yakhyo/face-parsing) is MIT, but its weights were trained on CelebAMask-HQ, a data set for non-commercial research; check that before using it in a commercial product. Links and checksums are in [`tools.go`](internal/vision/tools.go).
 
 Pictures in the examples: Albert Bierstadt, *Among the Sierra Nevada, California* (public domain); vaidyanathan, *Aurora Borealis activity on top of the Kirkjufell mountain* (CC BY-SA 4.0) and Christoph Strässler, *Aurora Borealis over Svolvær* (CC BY-SA 2.0), so those two examples are CC BY-SA too; Romain Guy, *Alone* (CC0). Full credits in each example's README. Pixel Castle, Floating Ink, Resonance and Contours are original.
 

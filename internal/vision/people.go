@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"sort"
 
 	"golang.org/x/image/draw"
 )
@@ -15,17 +16,33 @@ type Eye struct {
 	Quality float64 `json:"quality"`
 	// Closed eyes must not blink.
 	Closed bool `json:"closed,omitempty"`
+	// Sure means two models agree on the outline.
+	Sure bool `json:"sure,omitempty"`
+}
+
+// hint is what is known about an eye before it is outlined.
+type hint struct {
+	at   []Point               // more places in it
+	not  []Point               // places beside it, such as the brow over it
+	like func(p Point) float32 // how likely a place is eye
+	keep func(p Point) bool    // places that never belong to it
+	lids []Point               // points on its edge, all around
+	core []Point               // the part inside that is eye for sure
 }
 
 // Eye outlines the eye around c. half is half its width as a fraction of the
 // picture's width. Both may be a little off: it centers on what it found and
 // looks again.
 func (e *Engine) Eye(img image.Image, c Point, half float64) (*Eye, error) {
+	return e.eye(img, c, half, hint{})
+}
+
+func (e *Engine) eye(img image.Image, c Point, half float64, know hint) (*Eye, error) {
 	asp := float64(img.Bounds().Dx()) / float64(img.Bounds().Dy())
 	at, h := c, half
 	var eye *Eye
 	for look := 0; look < 2; look++ {
-		found, err := e.lookAtEye(img, at, h)
+		found, err := e.lookAtEye(img, at, h, know)
 		if err != nil {
 			if eye != nil {
 				break
@@ -51,7 +68,7 @@ func (e *Engine) Eye(img image.Image, c Point, half float64) (*Eye, error) {
 	return eye, nil
 }
 
-func (e *Engine) lookAtEye(img image.Image, c Point, half float64) (*Eye, error) {
+func (e *Engine) lookAtEye(img image.Image, c Point, half float64, know hint) (*Eye, error) {
 	b := img.Bounds()
 	W, H := float64(b.Dx()), float64(b.Dy())
 	hw := half * W // in pixels
@@ -64,20 +81,36 @@ func (e *Engine) lookAtEye(img image.Image, c Point, half float64) (*Eye, error)
 	at := func(dx, dy float64) Point { return Point{(x + dx*hw) / W, (y + dy*hw) / H} }
 	var best *Eye
 	top := math.Inf(-1)
+	const w, h = 512, 384 // of the masks below
+	seen := know.seen(img, r, w, h)
 	// how far the eye is open is unknown: try three heights
 	for _, open := range []float64{0.4, 0.6, 0.85} {
 		a, z := at(-1.15, -open), at(1.15, open)
-		m, q, err := e.segment(img, r, []Point{c, at(-0.55, 0.08), at(0.55, 0.08)}, []Point{at(0, -open-0.75), at(0, open+0.75)}, &Box{a[0], a[1], z[0], z[1]})
+		m, q, err := e.segment(img, r, append([]Point{c, at(-0.55, 0.08), at(0.55, 0.08)}, know.at...), append([]Point{at(0, -open-0.75), at(0, open+0.75)}, know.not...), &Box{a[0], a[1], z[0], z[1]})
 		if err != nil {
 			return nil, err
 		}
-		m = m.resized(512, 384)
+		m = m.resized(w, h)
+		agree := know.clear(m, img, r, seen)
 		// spurs thinner than a tenth of the eye are lashes
 		clean := &Mask{W: m.W, H: m.H, A: append([]float32(nil), m.A...)}
 		clean.shrink(8)
 		clean.grow(8)
 		if clean.Cover() < 0.002 {
 			clean = m
+		}
+		if len(know.core) > 0 {
+			for i := range clean.A {
+				if p := place(img, r, w, h, i); contains(know.core, p[0], p[1]) {
+					clean.A[i] = 1
+				}
+			}
+		}
+		if agree > sureEye {
+			// the face map has no lashes but sharp corners
+			for i, v := range seen.A {
+				clean.A[i] = max(clean.A[i], v)
+			}
 		}
 		ring := hull(clean)
 		if len(ring) < 4 {
@@ -86,7 +119,7 @@ func (e *Engine) lookAtEye(img image.Image, c Point, half float64) (*Eye, error)
 		bb, _ := bounds(clean, 0.5)
 		wide := (bb[2] - bb[0]) * float64(r.Dx()) / (2 * hw)
 		tall := (bb[3] - bb[1]) * float64(r.Dy()) / (2 * hw)
-		score := q - 0.35*math.Abs(math.Log(max(wide, 0.01)))
+		score := q - 0.35*math.Abs(math.Log(max(wide, 0.01))) + 0.6*agree
 		if score <= top {
 			continue
 		}
@@ -95,13 +128,92 @@ func (e *Engine) lookAtEye(img image.Image, c Point, half float64) (*Eye, error)
 		for i, p := range ring {
 			line[i] = Point{(float64(r.Min.X-b.Min.X) + p[0]*float64(r.Dx())) / W, (float64(r.Min.Y-b.Min.Y) + p[1]*float64(r.Dy())) / H}
 		}
-		best = &Eye{Outline: simplify(line, half*0.012, 28), Quality: math.Round(max(0, min(1, score))*100) / 100, Closed: tall < 0.16*wide}
+		best = &Eye{Outline: simplify(line, half*0.012, 28), Quality: math.Round(max(0, min(1, score-0.4*agree))*100) / 100, Closed: tall < 0.16*wide, Sure: agree > sureEye}
 	}
 	if best == nil {
 		return nil, fmt.Errorf("no eye found at [%.3f, %.3f]", c[0], c[1])
 	}
 	return best, nil
 }
+
+// round6 orders the points of an eye around its middle.
+func round6(ps []Point, asp float64) []Point {
+	var c Point
+	for _, p := range ps {
+		c[0] += p[0] / float64(len(ps))
+		c[1] += p[1] / float64(len(ps))
+	}
+	out := append([]Point(nil), ps...)
+	angle := func(p Point) float64 { return math.Atan2((p[1]-c[1])/asp, p[0]-c[0]) }
+	sort.Slice(out, func(i, j int) bool { return angle(out[i]) < angle(out[j]) })
+	return out
+}
+
+// place is where the pixel i of a w x h look at r lies in the picture.
+func place(img image.Image, r image.Rectangle, w, h, i int) Point {
+	b := img.Bounds()
+	x, y := (float64(i%w)+0.5)/float64(w), (float64(i/w)+0.5)/float64(h)
+	return Point{(float64(r.Min.X-b.Min.X) + x*float64(r.Dx())) / float64(b.Dx()), (float64(r.Min.Y-b.Min.Y) + y*float64(r.Dy())) / float64(b.Dy())}
+}
+
+// seen is the eye as the face map has it: the piece in the middle of the look.
+func (k hint) seen(img image.Image, r image.Rectangle, w, h int) *Mask {
+	if k.like == nil {
+		return nil
+	}
+	m := &Mask{W: w, H: h, A: make([]float32, w*h)}
+	for i := range m.A {
+		// near the middle only: the other eye is not far in a side view
+		if x := math.Abs((float64(i%w)+0.5)/float64(w) - 0.5); x < 0.23 {
+			m.A[i] = step(k.like(place(img, r, w, h, i)), 0.3, 0.7)
+		}
+	}
+	m.shrink(2)
+	m.grow(2)
+	return m
+}
+
+// clear takes away what is no eye, and tells how well the outline agrees
+// with the face map, 0 to 1.
+func (k hint) clear(m *Mask, img image.Image, r image.Rectangle, seen *Mask) float64 {
+	if k.keep != nil {
+		for i, v := range m.A {
+			if v > 0 && k.keep(place(img, r, m.W, m.H, i)) {
+				m.A[i] = 0
+			}
+		}
+	}
+	if seen == nil {
+		return 0
+	}
+	both, a, b := 0.0, 1e-6, 1e-6
+	for i, v := range m.A {
+		both += float64(min(v, seen.A[i]))
+		a += float64(v)
+		b += float64(seen.A[i])
+	}
+	if b < 0.15*a || both < 0.6*min(a, b) {
+		return 0
+	}
+	// the outline may add to the map only what lies next to it or between
+	// the lids: of a large drawn eye the map often has just the upper half
+	near := &Mask{W: m.W, H: m.H, A: append([]float32(nil), seen.A...)}
+	near.grow(m.W / 64)
+	for i, v := range near.A {
+		if p := place(img, r, m.W, m.H, i); v < 1 && contains(k.lids, p[0], p[1]) {
+			near.A[i] = 1
+		}
+	}
+	both, a = 0, 0
+	for i := range m.A {
+		m.A[i] = min(m.A[i], near.A[i])
+		both += float64(min(m.A[i], seen.A[i]))
+		a += float64(m.A[i])
+	}
+	return both / (a + b - both)
+}
+
+const sureEye = 0.35 // from this overlap on, the two outlines show one eye
 
 // Face is a drawn face: where its features are, and how sure that is.
 type Face struct {
@@ -114,6 +226,12 @@ type Face struct {
 	Eyes    [2]Point
 	EyeHalf [2]float64
 	Score   float64
+	// Points are the 28 places the model finds: 0-4 the side of the face from
+	// ear to chin to ear, 5-7 and 8-10 the brows, 11-16 and 17-22 the eyes,
+	// 23 the nose, 24-27 the mouth.
+	Points [28]Point
+	// Sure is how clearly each of them was seen, 0 to 1.
+	Sure [28]float64
 }
 
 // leftOut reports whether one of the points names this eye: it is nearer to
@@ -155,6 +273,7 @@ func (e *Engine) Face(img image.Image, c Point, size float64) (*Face, error) {
 			return nil, fmt.Errorf("the face model gave %d points, not 28", n)
 		}
 		var pts [28]Point // in pixels of the picture
+		var sure [28]float64
 		score, x0, y0, x1, y1 := 0.0, math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 		for i := range pts {
 			map1 := out[0].data[i*w*h : (i+1)*w*h]
@@ -170,7 +289,8 @@ func (e *Engine) Face(img image.Image, c Point, size float64) (*Face, error) {
 				py += 0.25 * sign(map1[k+w]-map1[k-w])
 			}
 			pts[i] = Point{x - half + (px+0.5)/float64(w)*2*half, y - half + (py+0.5)/float64(h)*2*half}
-			score += float64(map1[k]) / 28
+			sure[i] = float64(map1[k])
+			score += sure[i] / 28
 			x0, x1, y0, y1 = min(x0, pts[i][0]), max(x1, pts[i][0]), min(y0, pts[i][1]), max(y1, pts[i][1])
 		}
 		if best == nil || score > best.Score {
@@ -181,6 +301,10 @@ func (e *Engine) Face(img image.Image, c Point, size float64) (*Face, error) {
 				c := mid(q[0], q[1])
 				f.Eyes[i] = at(Point{c[0], (pts[q[2]][1] + pts[q[3]][1]) / 2})
 				f.EyeHalf[i] = math.Abs(pts[q[1]][0]-pts[q[0]][0]) / 2 / W
+			}
+			f.Sure = sure
+			for i, p := range pts {
+				f.Points[i] = at(p)
 			}
 			best = f
 		}
@@ -221,4 +345,123 @@ func Flatten(img image.Image) *image.RGBA {
 	draw.Draw(out, out.Rect, image.Black, image.Point{}, draw.Src)
 	draw.Draw(out, out.Rect, img, b.Min, draw.Over)
 	return out
+}
+
+// Eye outlines one of the two eyes of the face. The map of the head, if
+// there is one, keeps the brow, the glasses and the hair out of it.
+func (f *Face) Eye(e *Engine, img image.Image, ft *Features, n int) (*Eye, error) {
+	know := hint{keep: f.Keep(img, ft, n)}
+	for _, p := range f.Points[5+3*n : 8+3*n] {
+		if !f.nearEye(img, n, p) {
+			know.not = append(know.not, p)
+		}
+	}
+	know.lids = round6(f.Points[11+6*n:17+6*n], float64(img.Bounds().Dx())/float64(img.Bounds().Dy()))
+	if ft == nil {
+		// the lid points are all there is: well inside them is eye
+		var c Point
+		for _, p := range know.lids {
+			c[0], c[1] = c[0]+p[0]/6, c[1]+p[1]/6
+		}
+		for _, p := range know.lids {
+			know.core = append(know.core, Point{c[0] + 0.85*(p[0]-c[0]), c[1] + 0.85*(p[1]-c[1])})
+		}
+	} else {
+		know.like = func(p Point) float32 { return ft.At(partEyes, p) }
+	}
+	return e.eye(img, f.Eyes[n], f.EyeHalf[n], know)
+}
+
+// Shut reports whether an eye is drawn closed: its lids meet.
+func (f *Face) Shut(img image.Image, n int) bool {
+	b := img.Bounds()
+	at := func(i int) (x, y float64) {
+		p := f.Points[11+6*n+i]
+		return p[0] * float64(b.Dx()), p[1] * float64(b.Dy())
+	}
+	ax, ay := at(0)
+	bx, by := at(2)
+	long := max(math.Hypot(bx-ax, by-ay), 1)
+	off := func(i int) float64 { // distance from the line between the corners
+		x, y := at(i)
+		return ((bx-ax)*(y-ay) - (by-ay)*(x-ax)) / long
+	}
+	return off(4)-off(1) < 0.15*long
+}
+
+// Unclear reports whether neither model is sure there is an eye: a hand or a
+// wink confuses them, and a lid drawn there would cover the hand.
+func (f *Face) Unclear(ft *Features, n int) bool {
+	sum := 0.0
+	for _, v := range f.Sure[11+6*n : 17+6*n] {
+		sum += v / 6
+	}
+	return ft == nil && sum < 0.75
+}
+
+// Covered tells why an eye cannot be seen: "hair", "glasses", or "" when it
+// can.
+func (f *Face) Covered(ft *Features, n int) string {
+	if ft == nil {
+		return ""
+	}
+	ring := f.eyeRing(ft, n)
+	hair := ft.Share(append(partHair[:1:1], partHat...), ring)
+	if ft.Share(partEyes, ring) > eyeSeen {
+		return ""
+	}
+	if ft.Share(partGlasses, ring) > 0.6 {
+		return "glasses"
+	}
+	// the white of a drawn eye passes for skin, so some skin means an eye
+	if hair > 0.8 || hair > 0.25 && ft.Share(partSkin, ring) < 0.1 {
+		return "hair"
+	}
+	return ""
+}
+
+// nearEye reports whether a brow point was put so close to the eye that it
+// may be on the lashes.
+func (f *Face) nearEye(img image.Image, n int, p Point) bool {
+	b := img.Bounds()
+	dx, dy := (p[0]-f.Eyes[n][0])*float64(b.Dx()), (p[1]-f.Eyes[n][1])*float64(b.Dy())
+	return math.Hypot(dx, dy) < 0.75*f.EyeHalf[n]*float64(b.Dx())
+}
+
+// Keep tells which places near an eye must stay as they are when it closes:
+// the brow, all that is above it, and glasses.
+func (f *Face) Keep(img image.Image, ft *Features, n int) func(p Point) bool {
+	b := img.Bounds()
+	W, H := float64(b.Dx()), float64(b.Dy())
+	// upright coordinates around the eye, so a tilted head has its brow above
+	tilt := math.Atan2((f.Eyes[1][1]-f.Eyes[0][1])*H, (f.Eyes[1][0]-f.Eyes[0][0])*W)
+	cos, sin := math.Cos(tilt), math.Sin(tilt)
+	turn := func(p Point) (x, y float64) {
+		dx, dy := (p[0]-f.Eyes[n][0])*W, (p[1]-f.Eyes[n][1])*H
+		return dx*cos + dy*sin, dy*cos - dx*sin
+	}
+	var line []Point // the brow from left to right
+	for _, p := range f.Points[5+3*n : 8+3*n] {
+		if x, y := turn(p); !f.nearEye(img, n, p) && y < 0 {
+			line = append(line, Point{x, y})
+		}
+	}
+	thick := 0.02 * f.Width * W
+	return func(p Point) bool {
+		if ft != nil && ft.At(partBrows, p) > 0.35 {
+			return true
+		}
+		if len(line) < 2 {
+			return false
+		}
+		x, y := turn(p)
+		at := line[0][1]
+		for i := 1; i < len(line); i++ {
+			if a, b := line[i-1], line[i]; x > a[0] {
+				t := min(max((x-a[0])/max(b[0]-a[0], 1), 0), 1)
+				at = a[1] + t*(b[1]-a[1])
+			}
+		}
+		return y < at+thick
+	}
 }

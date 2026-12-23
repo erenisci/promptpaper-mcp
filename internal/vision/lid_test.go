@@ -40,7 +40,7 @@ func TestLidIsSkin(t *testing.T) {
 		a := float64(i) * math.Pi / 12
 		line = append(line, Point{(300 + 80*math.Cos(a)) / 600, max(200+45*math.Sin(a), 188) / 400})
 	}
-	l, err := (&Engine{}).Lid(img, line, false)
+	l, err := (&Engine{}).Lid(img, line, false, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
