@@ -23,7 +23,7 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Repo: `erenisci/promptpaper-mcp`
 - Description: "Wallpaper Engine MCP server: describe a wallpaper or hand Claude a picture, and it builds, checks and applies a moving one. People and animals breathe, blink and move. Single Go binary, one-click Claude Desktop install."
 - Website (About link): https://erenisci.github.io/promptpaper-mcp/
-- Topics: `wallpaper-engine`, `mcp`, `mcp-server`, `model-context-protocol`, `claude`, `claude-desktop`, `claude-code`, `mcpb`, `golang`, `live-wallpaper`, `animated-wallpaper`, `desktop-wallpaper`, `generative-art`, `webgl`, `windows`
+- Topics: `wallpaper-engine`, `mcp`, `mcp-server`, `model-context-protocol`, `claude`, `claude-desktop`, `claude-code`, `mcpb`, `golang`, `live-wallpaper`, `animated-wallpaper`, `desktop-wallpaper`, `generative-art`, `image-animation`, `webgl`, `windows`
 - Naming: product name is Promptpaper, repo `promptpaper-mcp`, binary and MCP server key `promptpaper`. Do not put "Engine", "Claude" or a language suffix in the name (trademarks, and the user does not care about the language).
 - Avoid the abbreviation "wpe": it is widely used for WP Engine, which has its own MCP server.
 
