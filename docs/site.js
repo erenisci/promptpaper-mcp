@@ -46,7 +46,7 @@
   cut.addEventListener('input', function () { slider.style.setProperty('--cut', cut.value + '%'); });
   // The call as a user would write it: one line per effect and layer, the
   // important keys first (the generated data has its keys sorted).
-  var FIRST = ['title', 'image', 'crop', 'focus', 'pixelated', 'background', 'seed', 'effects', 'layers', 'type'];
+  var FIRST = ['title', 'image', 'crop', 'focus', 'pixelated', 'background', 'seed', 'analysis', 'parts', 'effects', 'layers', 'kind', 'type'];
   function ordered(o) {
     return Object.keys(o).sort(function (a, b) {
       var i = FIRST.indexOf(a), j = FIRST.indexOf(b);
@@ -89,15 +89,28 @@
       a.textContent = /wikimedia/.test(parts[1]) ? 'Wikimedia Commons' : 'Source';
       credit.append(a);
     }
-    document.getElementById('pick-call').textContent = 'animate_image ' + compact(e.call);
+    document.getElementById('pick-call').textContent = (e.analyze ? 'analyze_picture ' + compact(e.analyze) + '\n\n' : '') + 'animate_image ' + compact(e.call);
   }
   document.querySelectorAll('[data-pick]').forEach(function (b) {
     b.addEventListener('click', function () { pick(b.dataset.pick); });
   });
   pick('northern-lights');
 
-  // ---- made by Claude: the best ten not already in the hero or among the examples ----
+  // ---- living things: close-ups; opening one shows the whole wallpaper ----
+  var LIVING = [
+    ['headphones', 'Blinks and nods to the music'],
+    ['tiger-at-dusk', 'Breathes, turns its ears, slowly closes its eyes'],
+    ['maple-blade', 'Blinks, her hair lifts in the wind'],
+    ['elk-in-the-first-snow', 'Breath steams in the cold']
+  ].filter(function (l) { return entry[l[0]]; });
+  window.Clips.wall(document.getElementById('living-list'), LIVING.map(function (l) {
+    var it = entry[l[0]];
+    return { title: it.title, by: l[1], tags: it.tags, video: 'media/living/' + l[0] + '.mp4', poster: 'media/living/' + l[0] + '.jpg', full: it };
+  }));
+
+  // ---- made by Claude: the best ten not already shown above or among the examples ----
   var inHero = {};
+  LIVING.forEach(function (l) { inHero[l[0]] = true; });
   document.querySelectorAll('[data-hero]').forEach(function (b) { inHero[b.dataset.hero] = true; });
   window.Clips.wall(document.getElementById('made-list'), all.filter(function (it) { return !it.example && !inHero[it.id]; }).slice(0, 10));
   window.Clips.wall(document.getElementById('gallery-list'), all.filter(function (it) { return it.example; }));

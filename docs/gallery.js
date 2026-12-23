@@ -71,6 +71,26 @@ window.GALLERY = [
   "by": "Photo by vaidyanathan"
  },
  {
+  "id": "crimson-moon-blade",
+  "title": "Crimson Moon Blade",
+  "description": "A white-haired swordswoman in front of a crimson moon: she breathes and blinks, her hair streams in the hot wind and embers whirl past.",
+  "tags": [
+   "Fantasy",
+   "Anime",
+   "Girls"
+  ],
+  "video": "media/gallery/crimson-moon-blade.mp4",
+  "poster": "media/gallery/crimson-moon-blade.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/ai-generated-anime-woman-8693034/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
+ },
+ {
   "id": "northern-lights",
   "title": "Northern Lights",
   "description": "Svolvaer in the Lofoten islands on a winter night: the aurora waves and its rays shimmer, stars twinkle and fall, snow drifts down, the village lights glow and their reflections tremble in the harbour.",
@@ -90,6 +110,24 @@ window.GALLERY = [
   "scene": true,
   "drawn": false,
   "by": "Photo by Christoph Strässler"
+ },
+ {
+  "id": "tiger-at-dusk",
+  "title": "Tiger at Dusk",
+  "description": "A Bengal tiger walks out of the dark forest: it breathes, slowly closes its eyes, turns its ears, its nose and jaw move and the dry grass sways at its feet.",
+  "tags": [
+   "Animal"
+  ],
+  "video": "media/gallery/tiger-at-dusk.mp4",
+  "poster": "media/gallery/tiger-at-dusk.jpg",
+  "credit": {
+   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
+   "url": "https://unsplash.com/photos/a-large-tiger-walks-through-dry-grass-in-a-forest-AwEuTojkQdA",
+   "site": "Unsplash"
+  },
+  "drawn": false,
+  "by": "Picture from Unsplash",
+  "living": true
  },
  {
   "id": "open-ocean",
@@ -123,6 +161,45 @@ window.GALLERY = [
   },
   "drawn": true,
   "by": "Drawn from scratch by Claude"
+ },
+ {
+  "id": "ember-ronin",
+  "title": "Ember Ronin",
+  "description": "A young ronin in a red haori before a wall of fire: he breathes and blinks, his hair moves in the heat, the flames roar upward and embers swirl.",
+  "tags": [
+   "Guys",
+   "Anime",
+   "Fantasy"
+  ],
+  "video": "media/gallery/ember-ronin.mp4",
+  "poster": "media/gallery/ember-ronin.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/ai-generated-japan-mythology-kojiki-8897607/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
+ },
+ {
+  "id": "headphones",
+  "title": "Headphones",
+  "description": "A girl with headphones and long wavy hair in a city of bokeh lights: she nods to the music, blinks, her hair sways and a visualizer dances along.",
+  "tags": [
+   "Girls",
+   "Music"
+  ],
+  "video": "media/gallery/headphones.mp4",
+  "poster": "media/gallery/headphones.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/ai-generated-woman-face-character-8172974/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "resonance",
@@ -162,6 +239,26 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
+  "id": "elk-in-the-first-snow",
+  "title": "Elk in the First Snow",
+  "description": "A bull elk pauses in falling snow: it breathes, blinks, turns its head, flicks its ears and its breath steams in the cold.",
+  "tags": [
+   "Animal",
+   "Nature"
+  ],
+  "video": "media/gallery/elk-in-the-first-snow.mp4",
+  "poster": "media/gallery/elk-in-the-first-snow.jpg",
+  "credit": {
+   "text": "USFWS Pacific, Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Elk_in_snow_at_Julia_Butler_Hansen_refuge_(51854541046).jpg",
+   "site": "Wikimedia Commons"
+  },
+  "example": "https://github.com/erenisci/promptpaper-mcp/tree/main/examples/elk-in-the-first-snow",
+  "drawn": false,
+  "by": "Photo by USFWS Pacific",
+  "living": true
+ },
+ {
   "id": "floating-ink",
   "title": "Floating Ink",
   "description": "Suminagashi marbling: ink dropped on slow water, folded by a quiet current. Eight palettes, from dusk violet and ocean teal to sakura and ember.",
@@ -179,38 +276,38 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
-  "id": "ember-ronin",
-  "title": "Ember Ronin",
-  "description": "A young ronin in a red haori stands before a wall of fire: the flames roar upward, embers swirl and the lens flares pulse with the heat.",
-  "tags": [
-   "Guys",
-   "Anime",
-   "Fantasy"
-  ],
-  "video": "media/gallery/ember-ronin.mp4",
-  "poster": "media/gallery/ember-ronin.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-japan-mythology-kojiki-8897607/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
- },
- {
-  "id": "crimson-moon-blade",
-  "title": "Crimson Moon Blade",
-  "description": "A white-haired swordswoman in front of a crimson moon: her hair streams in the hot wind, the flames lick upward, embers and petals whirl and the moon glows.",
+  "id": "rune-circle",
+  "title": "Rune Circle",
+  "description": "A sorceress in armour calls up a blazing rune circle: the circle burns and flickers, she breathes and blinks, her silver hair and red sash whip in the wind and sparks fly.",
   "tags": [
    "Fantasy",
    "Anime",
    "Girls"
   ],
-  "video": "media/gallery/crimson-moon-blade.mp4",
-  "poster": "media/gallery/crimson-moon-blade.jpg",
+  "video": "media/gallery/rune-circle.mp4",
+  "poster": "media/gallery/rune-circle.jpg",
   "credit": {
    "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-anime-woman-8693034/",
+   "url": "https://pixabay.com/illustrations/ai-generated-fairy-sorcerer-mage-8759380/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
+ },
+ {
+  "id": "moonlit-keep",
+  "title": "Moonlit Keep",
+  "description": "A gothic castle under a huge green moon: clouds roll past, birds circle the towers, mist drifts through the grounds, the moat ripples and distant lightning glows now and then.",
+  "tags": [
+   "Fantasy",
+   "Medieval"
+  ],
+  "video": "media/gallery/moonlit-keep.mp4",
+  "poster": "media/gallery/moonlit-keep.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/ai-generated-castle-architecture-8821671/",
    "site": "Pixabay"
   },
   "drawn": false,
@@ -238,6 +335,25 @@ window.GALLERY = [
   "by": "Painting by Albert Bierstadt"
  },
  {
+  "id": "maple-blade",
+  "title": "Maple Blade",
+  "description": "A swordswoman in a red kimono under blazing maples: she breathes and blinks, her long black hair lifts in the wind and red leaves fall around her.",
+  "tags": [
+   "Girls",
+   "Anime"
+  ],
+  "video": "media/gallery/maple-blade.mp4",
+  "poster": "media/gallery/maple-blade.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/ai-generated-woman-warrior-samurai-8083208/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
+ },
+ {
   "id": "chrome-drops",
   "title": "Chrome Drops",
   "description": "Drops of liquid chrome merge and split above a polished studio floor, rendered live on the GPU.",
@@ -254,9 +370,28 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
+  "id": "curled-fox",
+  "title": "Curled Fox",
+  "description": "A red fox curled up in the snow, half asleep: its side rises and falls, one eye slowly closes, an ear flicks and snow drifts down.",
+  "tags": [
+   "Animal",
+   "Relaxing"
+  ],
+  "video": "media/gallery/curled-fox.mp4",
+  "poster": "media/gallery/curled-fox.jpg",
+  "credit": {
+   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
+   "url": "https://unsplash.com/photos/fox-laying-on-snow-qQUtvVdurHg",
+   "site": "Unsplash"
+  },
+  "drawn": false,
+  "by": "Picture from Unsplash",
+  "living": true
+ },
+ {
   "id": "riverside-dream",
   "title": "Riverside Dream",
-  "description": "A girl asleep on the riverbank at night: she breathes slowly, the river glitters with the city's lights, the reeds sway and fireflies drift over the flowers.",
+  "description": "A girl asleep on the riverbank at night: she breathes slowly, the river glitters with the city's lights, a strand of hair stirs and fireflies drift over the flowers.",
   "tags": [
    "Girls",
    "Anime",
@@ -270,12 +405,32 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
+ },
+ {
+  "id": "neon-rain",
+  "title": "Neon Rain",
+  "description": "A pink-haired woman in the rain of a neon city: she breathes and blinks, her hair moves, the rain pours, the signs buzz and mist hangs in the street.",
+  "tags": [
+   "Girls",
+   "Cyberpunk"
+  ],
+  "video": "media/gallery/neon-rain.mp4",
+  "poster": "media/gallery/neon-rain.jpg",
+  "credit": {
+   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
+   "url": "https://pixabay.com/illustrations/girl-comic-anime-cyberpunk-woman-8728976/",
+   "site": "Pixabay"
+  },
+  "drawn": false,
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "festival-sparklers",
   "title": "Festival Sparklers",
-  "description": "A girl in a kimono holds sparklers in a lantern-lit festival street: the sparklers crackle and spit, the paper lanterns glow and flicker and warm dust hangs in the air.",
+  "description": "A girl in a kimono holds sparklers in a lantern-lit festival street: she breathes and blinks, the sparklers crackle, the lanterns flicker and the view shifts in depth.",
   "tags": [
    "Girls",
    "Anime"
@@ -288,26 +443,46 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
-  "id": "rune-circle",
-  "title": "Rune Circle",
-  "description": "A sorceress in armour calls up a blazing rune circle: the circle pulses with power, sparks fly, her silver hair and red sash whip in the wind.",
+  "id": "who-me",
+  "title": "Who, Me?",
+  "description": "A grey kitten caught standing on its hind legs with huge eyes: it breathes fast, blinks, looks around and twitches its ears while dust floats through the light.",
   "tags": [
-   "Fantasy",
-   "Anime",
-   "Girls"
+   "Memes",
+   "Animal"
   ],
-  "video": "media/gallery/rune-circle.mp4",
-  "poster": "media/gallery/rune-circle.jpg",
+  "video": "media/gallery/who-me.mp4",
+  "poster": "media/gallery/who-me.jpg",
+  "credit": {
+   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
+   "url": "https://unsplash.com/photos/gray-cat-standing-in-two-feet-zBvVuRJ71vU",
+   "site": "Unsplash"
+  },
+  "drawn": false,
+  "by": "Picture from Unsplash",
+  "living": true
+ },
+ {
+  "id": "red-dress",
+  "title": "Red Dress",
+  "description": "A blonde woman in a flowing red dress on a windy beach: she breathes and blinks, her hair, dress and scarf stream in the wind and the surf rolls in on both sides.",
+  "tags": [
+   "Girls",
+   "Anime"
+  ],
+  "video": "media/gallery/red-dress.mp4",
+  "poster": "media/gallery/red-dress.jpg",
   "credit": {
    "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-fairy-sorcerer-mage-8759380/",
+   "url": "https://pixabay.com/illustrations/ai-generated-woman-beach-beauty-8346824/",
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "meadow-hours",
@@ -326,27 +501,29 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
-  "id": "neon-rain",
-  "title": "Neon Rain",
-  "description": "A pink-haired woman in the rain of a neon city: the rain pours, the signs buzz and flicker, the bokeh lights pulse behind her and mist hangs in the street.",
+  "id": "dance-floor",
+  "title": "Dance Floor",
+  "description": "A pink-haired dancer on a lit dance floor: she nods to the beat, blinks, her ponytail swings, the stage lights pulse to your music and glitter floats in the air.",
   "tags": [
+   "MMD",
    "Girls",
-   "Cyberpunk"
+   "Anime"
   ],
-  "video": "media/gallery/neon-rain.mp4",
-  "poster": "media/gallery/neon-rain.jpg",
+  "video": "media/gallery/dance-floor.mp4",
+  "poster": "media/gallery/dance-floor.jpg",
   "credit": {
    "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/girl-comic-anime-cyberpunk-woman-8728976/",
+   "url": "https://pixabay.com/illustrations/ai-generated-girl-dancer-dance-8885140/",
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "emerald-falls",
   "title": "Emerald Falls",
-  "description": "A curtain of waterfalls pours into an emerald pool: the falls stream down, spray mists at their feet, the pool ripples and glints and the forest canopy sways.",
+  "description": "A curtain of waterfalls pours into an emerald pool: the falls stream down, spray mists at their feet, the pool ripples and birds cross the gorge.",
   "tags": [
    "Nature",
    "Relaxing"
@@ -470,7 +647,7 @@ window.GALLERY = [
  {
   "id": "cosmic-cliffs",
   "title": "Cosmic Cliffs",
-  "description": "The edge of a star-forming region in the Carina Nebula, seen by the James Webb Space Telescope: stars twinkle, hot gas shimmers along the cliffs and the view drifts slowly in.",
+  "description": "The edge of a star-forming region in the Carina Nebula, seen by the James Webb Space Telescope: the gas rolls slowly, stars twinkle and the camera floats through the depth of the cloud.",
   "tags": [
    "Sci-Fi",
    "Nature"
@@ -484,24 +661,6 @@ window.GALLERY = [
   },
   "drawn": false,
   "by": "Image by NASA, ESA, CSA and STScI"
- },
- {
-  "id": "moonlit-keep",
-  "title": "Moonlit Keep",
-  "description": "A gothic castle under a huge green moon: stars twinkle, mist drifts through the grounds, the doorway glows and flickers and the moat ripples.",
-  "tags": [
-   "Fantasy",
-   "Medieval"
-  ],
-  "video": "media/gallery/moonlit-keep.mp4",
-  "poster": "media/gallery/moonlit-keep.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-castle-architecture-8821671/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
  },
  {
   "id": "castle-in-the-clouds",
@@ -524,7 +683,7 @@ window.GALLERY = [
  {
   "id": "dragon-coast",
   "title": "Dragon Coast",
-  "description": "Dragons wheel over sea arches and a cliff-top castle at sunset: the sun blazes and pulses, the sea glitters between the rocks and golden haze hangs over the horizon.",
+  "description": "Dragons beat their wings over sea arches and a cliff-top castle at sunset: the sun pulses, the sea glitters between the rocks and golden haze hangs over the horizon.",
   "tags": [
    "Fantasy"
   ],
@@ -536,7 +695,8 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "golden-palace",
@@ -572,27 +732,9 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
-  "id": "maple-blade",
-  "title": "Maple Blade",
-  "description": "A swordswoman in a red kimono under blazing maples: red leaves fall around her, the branches sway and her long black hair lifts in the wind.",
-  "tags": [
-   "Girls",
-   "Anime"
-  ],
-  "video": "media/gallery/maple-blade.mp4",
-  "poster": "media/gallery/maple-blade.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-woman-warrior-samurai-8083208/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
- },
- {
   "id": "winter-sunset",
   "title": "Winter Sunset",
-  "description": "A young man watches a winter sunset over a snowy field by a fence and a power pylon: clouds drift, sun rays spread, the tall grass sways and a little snow falls.",
+  "description": "A young man watches a winter sunset over a snowy field: he breathes, the dry grass stirs, the clouds roll slowly, birds pass and a little snow falls.",
   "tags": [
    "Guys",
    "Anime",
@@ -606,12 +748,13 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "the-detective",
   "title": "The Detective",
-  "description": "A detective in a fedora and trench coat over a ruined city at dusk: clouds roll over the skyline, a cold rain falls, windows flicker and mist creeps through the streets.",
+  "description": "A detective in a fedora and trench coat over a ruined city at dusk: he breathes and blinks, clouds roll over the skyline, a cold rain falls, windows flicker and birds pass.",
   "tags": [
    "Guys",
    "Anime"
@@ -624,12 +767,13 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "shades-after-dark",
   "title": "Shades After Dark",
-  "description": "A young man in tinted shades and an orange shirt on a neon street: the signs buzz and blink, a light rain falls and the crowd behind him blurs in the haze.",
+  "description": "A young man in tinted shades and an orange shirt on a neon street: he breathes, looks around a little, his hair moves and a light rain falls.",
   "tags": [
    "Guys",
    "Anime",
@@ -643,12 +787,13 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "summer-shades",
   "title": "Summer Shades",
-  "description": "A girl with sunglasses and a flower in her hair at the beach: waves roll in behind her, her long hair lifts in the sea breeze and the summer light shimmers.",
+  "description": "A girl with sunglasses in her hair at the beach: she breathes and blinks, her long hair lifts in the sea breeze and waves roll in behind her.",
   "tags": [
    "Girls",
    "Anime"
@@ -661,62 +806,8 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
- },
- {
-  "id": "red-dress",
-  "title": "Red Dress",
-  "description": "A blonde woman in a flowing red dress on a windy beach: the dress and the ribbon billow, the surf rolls in and sea spray drifts past.",
-  "tags": [
-   "Girls",
-   "Anime"
-  ],
-  "video": "media/gallery/red-dress.mp4",
-  "poster": "media/gallery/red-dress.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-woman-beach-beauty-8346824/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
- },
- {
-  "id": "headphones",
-  "title": "Headphones",
-  "description": "A girl with headphones and long wavy hair in a city of bokeh lights: the lights pulse and drift, glitter floats past and a visualizer dances to your music.",
-  "tags": [
-   "Girls",
-   "Music"
-  ],
-  "video": "media/gallery/headphones.mp4",
-  "poster": "media/gallery/headphones.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-woman-face-character-8172974/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
- },
- {
-  "id": "dance-floor",
-  "title": "Dance Floor",
-  "description": "A pink-haired dancer strikes a pose on a lit dance floor: the stage lights pulse to your music, her ponytail and skirt swing and glitter floats in the air.",
-  "tags": [
-   "MMD",
-   "Girls",
-   "Anime"
-  ],
-  "video": "media/gallery/dance-floor.mp4",
-  "poster": "media/gallery/dance-floor.jpg",
-  "credit": {
-   "text": "Photo by Pixabay, Pixabay Content License (free use, no credit; AI-generated)",
-   "url": "https://pixabay.com/illustrations/ai-generated-girl-dancer-dance-8885140/",
-   "site": "Pixabay"
-  },
-  "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "last-shuttle",
@@ -823,44 +914,9 @@ window.GALLERY = [
   "by": "Picture from Unsplash"
  },
  {
-  "id": "curled-fox",
-  "title": "Curled Fox",
-  "description": "A red fox curled up in the snow, one eye open: it breathes slowly, snow drifts down and the dry grass shivers in the wind.",
-  "tags": [
-   "Animal",
-   "Relaxing"
-  ],
-  "video": "media/gallery/curled-fox.mp4",
-  "poster": "media/gallery/curled-fox.jpg",
-  "credit": {
-   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
-   "url": "https://unsplash.com/photos/fox-laying-on-snow-qQUtvVdurHg",
-   "site": "Unsplash"
-  },
-  "drawn": false,
-  "by": "Picture from Unsplash"
- },
- {
-  "id": "tiger-at-dusk",
-  "title": "Tiger at Dusk",
-  "description": "A Bengal tiger walks straight at you out of the dark forest: the dry grass sways at its feet and warm dust glows in the last light.",
-  "tags": [
-   "Animal"
-  ],
-  "video": "media/gallery/tiger-at-dusk.mp4",
-  "poster": "media/gallery/tiger-at-dusk.jpg",
-  "credit": {
-   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
-   "url": "https://unsplash.com/photos/a-large-tiger-walks-through-dry-grass-in-a-forest-AwEuTojkQdA",
-   "site": "Unsplash"
-  },
-  "drawn": false,
-  "by": "Picture from Unsplash"
- },
- {
   "id": "bodiam-castle",
   "title": "Bodiam Castle",
-  "description": "A fourteenth-century castle mirrored in its moat; thin clouds drift behind the towers, the water ripples and the oak leaves move in a summer breeze.",
+  "description": "A fourteenth-century castle mirrored in its moat: clouds drift behind the towers, birds and their reflections cross the water, the oak leaves move and the view shifts in depth.",
   "tags": [
    "Medieval",
    "Landscape"
@@ -878,7 +934,7 @@ window.GALLERY = [
  {
   "id": "late-arcade",
   "title": "Late Arcade",
-  "description": "An empty arcade after hours: the cabinet screens flicker through their attract modes, the neon signs buzz and the blue ceiling glow breathes.",
+  "description": "An empty arcade after hours: the cabinets play their attract modes, the neon signs buzz, the blue ceiling glow breathes and the view shifts in depth.",
   "tags": [
    "Game",
    "Retro"
@@ -914,7 +970,7 @@ window.GALLERY = [
  {
   "id": "smoke-show",
   "title": "Smoke Show",
-  "description": "A black hypercar concept sits in tyre smoke: the smoke rolls and curls around it, a cold rim light glints along the body and the haze breathes.",
+  "description": "A black hypercar concept in tyre smoke: the smoke rolls and curls around it and a cold rim light glides along the body.",
   "tags": [
    "Vehicle"
   ],
@@ -1051,7 +1107,7 @@ window.GALLERY = [
  {
   "id": "soap-film",
   "title": "Soap Film",
-  "description": "The rainbow skin of a soap bubble up close: the colours swirl and stream, the film shimmers and the bands breathe.",
+  "description": "The rainbow skin of a soap bubble up close: the colours swirl, stream and fold into each other.",
   "tags": [
    "Abstract"
   ],
@@ -1068,7 +1124,7 @@ window.GALLERY = [
  {
   "id": "glass-forms",
   "title": "Glass Forms",
-  "description": "Rendered glass shapes in green and blue: the forms ripple and refract as if under water, highlights glint and the colours breathe.",
+  "description": "Rendered glass shapes in green and blue: the glass flows and refracts, highlights glide over the edges and the colours breathe.",
   "tags": [
    "CGI",
    "Abstract"
@@ -1153,7 +1209,7 @@ window.GALLERY = [
  {
   "id": "pixel-farm",
   "title": "Pixel Farm",
-  "description": "A pixel art farm at sunset: smoke curls from the chimneys, pink clouds drift, the big sun glows and the tree sways in the evening breeze.",
+  "description": "A pixel art farm at sunset: smoke rises from the chimneys, birds fly past, pink clouds drift, fireflies come out and the tree sways in the evening breeze.",
   "tags": [
    "Pixel art",
    "Relaxing"
@@ -1251,7 +1307,7 @@ window.GALLERY = [
  {
   "id": "mavericks",
   "title": "Mavericks",
-  "description": "A surfer drops down the face of a giant wave at Mavericks as the lip explodes into spray.",
+  "description": "A surfer glides down the face of a giant wave at Mavericks while the foam boils and the lip throws its spray.",
   "tags": [
    "Sports",
    "Nature"
@@ -1269,7 +1325,7 @@ window.GALLERY = [
  {
   "id": "over-the-volcanoes",
   "title": "Over the Volcanoes",
-  "description": "A paraglider hangs over the green cones of the Auvergne: clouds stream across the sky, their shadows sweep the hills and the far haze breathes.",
+  "description": "A paraglider hangs over the green cones of the Auvergne: the wing sways above the pilot, clouds stream across the sky and their shadows sweep the hills.",
   "tags": [
    "Sports",
    "Landscape"
@@ -1282,7 +1338,8 @@ window.GALLERY = [
    "site": "Wikimedia Commons"
   },
   "drawn": false,
-  "by": "Photo by William Crochot (Medium69)"
+  "by": "Photo by William Crochot (Medium69)",
+  "living": true
  },
  {
   "id": "whip-at-sundown",
@@ -1322,7 +1379,7 @@ window.GALLERY = [
  {
   "id": "palm-court",
   "title": "Palm Court",
-  "description": "A basketball hoop between palm silhouettes at sunset: the palms rock in the evening wind, the glow on the horizon breathes and warm dust floats in the light.",
+  "description": "A basketball hoop between palm silhouettes at sunset: the palms and the net sway, birds cross the sky and the camera drifts slowly through the depth of the scene.",
   "tags": [
    "Sports",
    "Relaxing"
@@ -1443,24 +1500,6 @@ window.GALLERY = [
   "by": "Photo by Johannes Dörrstock"
  },
  {
-  "id": "elk-in-the-first-snow",
-  "title": "Elk in the First Snow",
-  "description": "A bull elk walks through fresh snow while more falls and the dry grass bends in the wind.",
-  "tags": [
-   "Animal",
-   "Nature"
-  ],
-  "video": "media/gallery/elk-in-the-first-snow.mp4",
-  "poster": "media/gallery/elk-in-the-first-snow.jpg",
-  "credit": {
-   "text": "USFWS Pacific, Public domain",
-   "url": "https://commons.wikimedia.org/wiki/File:Elk_in_snow_at_Julia_Butler_Hansen_refuge_(51854541046).jpg",
-   "site": "Wikimedia Commons"
-  },
-  "drawn": false,
-  "by": "Photo by USFWS Pacific"
- },
- {
   "id": "above-the-sea-of-fog",
   "title": "Above the Sea of Fog",
   "description": "Friedrich's wanderer looks out over a sea of fog that rolls between the rocks; the wind catches his hair and the hem of his coat.",
@@ -1547,7 +1586,7 @@ window.GALLERY = [
  {
   "id": "dead-channels",
   "title": "Dead Channels",
-  "description": "A stack of old televisions in a dark room: two of them hiss with snow, the dead ones flicker back to life now and then and the picture rolls and glitches.",
+  "description": "A stack of old televisions in a dark room: they hiss with snow, flicker back to life now and then and the picture rolls and glitches.",
   "tags": [
    "Television",
    "Retro"
@@ -1663,24 +1702,6 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
-  "id": "who-me",
-  "title": "Who, Me?",
-  "description": "A grey kitten caught standing on its hind legs with huge eyes: it breathes fast in surprise while dust floats through the warm light.",
-  "tags": [
-   "Memes",
-   "Animal"
-  ],
-  "video": "media/gallery/who-me.mp4",
-  "poster": "media/gallery/who-me.jpg",
-  "credit": {
-   "text": "Photo by Unsplash, Unsplash License (free use, no credit required)",
-   "url": "https://unsplash.com/photos/gray-cat-standing-in-two-feet-zBvVuRJ71vU",
-   "site": "Unsplash"
-  },
-  "drawn": false,
-  "by": "Picture from Unsplash"
- },
- {
   "id": "window-office",
   "title": "Window Office",
   "description": "A man's silhouette at an office window at dusk: clouds drift over the skyline, the city lights come on and twinkle and the screens glow on his desk.",
@@ -1718,7 +1739,7 @@ window.GALLERY = [
  {
   "id": "window-cat",
   "title": "Window Cat",
-  "description": "A cat dozes on the windowsill; the light of the day changes with your clock and the lamp inside glows after dark.",
+  "description": "A cat dozes on the windowsill: its side rises and falls, an ear flicks in its sleep, dust floats in the light and a candle flickers inside.",
   "tags": [
    "Animal",
    "Relaxing"
@@ -1731,7 +1752,8 @@ window.GALLERY = [
    "site": "Wikimedia Commons"
   },
   "drawn": false,
-  "by": "Photo by Yanko Peyankov"
+  "by": "Photo by Yanko Peyankov",
+  "living": true
  },
  {
   "id": "big-air",
@@ -1753,7 +1775,7 @@ window.GALLERY = [
  {
   "id": "deer-valley",
   "title": "Deer Valley",
-  "description": "A flat illustrated deer in a valley of pines at sunset: the trees rock in the wind, the sun breathes, leaves drift and the deer breathes calmly.",
+  "description": "A flat illustrated deer in a valley of pines at sunset: the deer breathes, looks around and flicks its tail, the trees rock in the wind and leaves drift.",
   "tags": [
    "Cartoon",
    "Animal"
@@ -1766,12 +1788,13 @@ window.GALLERY = [
    "site": "Pixabay"
   },
   "drawn": false,
-  "by": "Picture from Pixabay"
+  "by": "Picture from Pixabay",
+  "living": true
  },
  {
   "id": "rainbow-meadow",
   "title": "Rainbow Meadow",
-  "description": "A bright cartoon meadow under a rainbow: the flowers and grass sway, the lake ripples, sun rays shine and petals blow across.",
+  "description": "A bright cartoon meadow under a rainbow: the clouds sail, the pond ripples, birds fly over, sun rays shine and petals blow across.",
   "tags": [
    "Cartoon",
    "Relaxing"

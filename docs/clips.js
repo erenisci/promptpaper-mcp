@@ -121,6 +121,7 @@
     var li = el('li', it.pixel ? 'pixel' : '');
     li.dataset.tags = it.tags.join('|');
     li.dataset.drawn = it.drawn ? '1' : '';
+    li.dataset.living = it.living ? '1' : '';
     var v = document.createElement('video');
     v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
     v.poster = it.poster; v.src = it.video;
@@ -128,7 +129,7 @@
     var b = el('button', 'tile');
     b.type = 'button';
     b.setAttribute('aria-label', it.title + ': open');
-    b.addEventListener('click', function () { open(it); });
+    b.addEventListener('click', function () { open(it.full || it); });
     var cap = el('span', 'cap');
     cap.append(el('span', 'name', it.title), el('span', 'by', it.by));
     b.appendChild(cap);

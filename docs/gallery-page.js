@@ -4,7 +4,7 @@
   var TAGS = ['Abstract', 'Animal', 'Anime', 'Cartoon', 'CGI', 'Cyberpunk', 'Fantasy', 'Game', 'Girls', 'Guys',
     'Landscape', 'Medieval', 'Memes', 'MMD', 'Music', 'Nature', 'Pixel art', 'Relaxing', 'Retro',
     'Sci-Fi', 'Sports', 'Technology', 'Television', 'Vehicle'];
-  var DRAWN = 'Drawn by Claude';
+  var DRAWN = 'Drawn by Claude', LIVING = 'Comes alive';
   var items = window.GALLERY || [];
   var wall = document.getElementById('wall');
   var cats = document.getElementById('cats');
@@ -15,6 +15,7 @@
   function matches(li, tag) {
     if (!tag) return true;
     if (tag === DRAWN) return li.dataset.drawn === '1';
+    if (tag === LIVING) return li.dataset.living === '1';
     return li.dataset.tags.split('|').indexOf(tag) >= 0;
   }
   function chip(tag, n) {
@@ -28,6 +29,7 @@
     cats.appendChild(b);
   }
   chip('', items.length);
+  chip(LIVING, items.filter(function (it) { return it.living; }).length);
   chip(DRAWN, items.filter(function (it) { return it.drawn; }).length);
   TAGS.forEach(function (t) {
     var n = items.filter(function (it) { return it.tags.indexOf(t) >= 0; }).length;
@@ -42,9 +44,9 @@
     });
     window.Clips.layout(wall);
     cats.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tag === tag)); });
-    count.textContent = (tag ? n + ' in ' + tag : n + ' wallpapers') + ', best first. Open one for its story and credits.';
+    count.textContent = (tag === LIVING ? n + ' with someone or something alive in them' : tag === DRAWN ? n + ' drawn by Claude' : tag ? n + ' in ' + tag : n + ' wallpapers') + ', best first. Open one for its story and credits.';
     if (remember) history.replaceState(null, '', tag ? '#' + encodeURIComponent(tag) : location.pathname);
   }
   var start = decodeURIComponent(location.hash.slice(1));
-  show(start === DRAWN || TAGS.indexOf(start) >= 0 ? start : '', false);
+  show(start === DRAWN || start === LIVING || TAGS.indexOf(start) >= 0 ? start : '', false);
 })();

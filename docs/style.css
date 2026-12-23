@@ -126,7 +126,7 @@ details[open] summary { margin-bottom: 0.75rem; }
 .bento .big .name { font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
 .bento .big .by { font-size: 0.88rem; }
 /* row height from the width of the section around the wall (cqw needs a container above the grid) */
-.made, .gallery, .wall main { container-type: inline-size; }
+.made, .living, .gallery, .wall main { container-type: inline-size; }
 @media (min-width: 560px) {
   .bento { --cols: 2; grid-auto-rows: calc((100cqw - (var(--cols) - 1) * var(--g)) / var(--cols) * 9 / 16); }
   .bento li { aspect-ratio: auto; }

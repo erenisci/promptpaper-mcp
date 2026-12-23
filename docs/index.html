@@ -56,6 +56,13 @@
   <p class="more"><a class="button primary" href="gallery.html">See all of them, by category</a></p>
 </section>
 
+<section class="living" aria-labelledby="living-h">
+  <h2 id="living-h">People and animals come alive</h2>
+  <p>Claude points at the parts of a picture that are alive, and Promptpaper measures them. Eyes close with the skin or fur around them, chests rise and fall, hair swings from its roots, ears flick. Every motion has its own rhythm and a limit, so nobody twitches. Four close looks:</p>
+  <ul class="bento" id="living-list"></ul>
+  <p class="more"><a class="button" href="gallery.html#Comes%20alive">See everything that comes alive</a></p>
+</section>
+
 <section class="steps" aria-labelledby="steps-h">
   <h2 id="steps-h">From download to desktop</h2>
   <ol>
@@ -88,10 +95,11 @@
 <section class="compare" aria-labelledby="compare-h">
   <div class="compare-head">
     <h2 id="compare-h">Bring a picture. It comes alive.</h2>
-    <p>Drag the line. On the left the picture as it was given, on the right the wallpaper Claude made from it with one tool call.</p>
+    <p>Drag the line. On the left the picture as it was given, on the right the wallpaper Claude made from it.</p>
   </div>
   <div class="compare-tabs" role="tablist" aria-label="Pictures">
     <button role="tab" type="button" data-pick="northern-lights" aria-selected="true">Northern Lights</button>
+    <button role="tab" type="button" data-pick="elk-in-the-first-snow" aria-selected="false">Elk in the First Snow</button>
     <button role="tab" type="button" data-pick="kirkjufell" aria-selected="false">Kirkjufell</button>
     <button role="tab" type="button" data-pick="sierra-light" aria-selected="false">Sierra Light</button>
     <button role="tab" type="button" data-pick="rainy-night" aria-selected="false">Rainy Night</button>
@@ -117,12 +125,15 @@
   <div class="effects">
     <h3>What it can add</h3>
     <dl>
-      <div><dt>Moving parts</dt><dd>clouds and waterfalls that flow, trees and grass that sway, sleeping animals that breathe</dd></div>
+      <div><dt>Living things</dt><dd>blinking, breathing, heads that look around, flicking ears, hair and capes in the wind, beating wings, birds that cross the sky</dd></div>
+      <div><dt>Moving parts</dt><dd>clouds and smoke that roll, waterfalls that run, flames that lick upwards, trees and grass that sway</dd></div>
       <div><dt>Falling</dt><dd>snow, rain, rain running down the glass, cherry petals, autumn leaves</dd></div>
       <div><dt>Glowing</dt><dd>neon that buzzes, windows that flicker, fireflies, embers, stars, an aurora</dd></div>
-      <div><dt>Light and air</dt><dd>light rays, bloom, drifting fog, cloud shadows, heat haze</dd></div>
+      <div><dt>Light and air</dt><dd>light rays, bloom, drifting fog, cloud shadows, heat haze, light that glides over metal</dd></div>
+      <div><dt>Depth</dt><dd>a camera that sways gently through the picture, near things before far ones</dd></div>
       <div><dt>Water</dt><dd>ripples on lakes, seas and wet streets, only where the water is</dd></div>
       <div><dt>Sound</dt><dd>a music visualizer, lights that pulse to your music, quiet rain or wind if you want it</dd></div>
+      <div><dt>Screens and time</dt><dd>old televisions that switch on, a clock, daylight that follows the hour where you are</dd></div>
     </dl>
     <p>Each effect can be placed in one part of the picture and is a switch in Wallpaper Engine's settings. The effects take well under a millisecond of processor time per frame, so a wallpaper can live behind your work all day.</p>
   </div>
@@ -131,6 +142,7 @@
 <section class="behind" aria-labelledby="behind-h">
   <h2 id="behind-h">What happens on your computer</h2>
   <p>Promptpaper is a small program that gives Claude a set of tools: find your pictures, look at them, build a wallpaper, take a screenshot of it, set it on a monitor. Claude decides which to use. Promptpaper has no server and no account of its own: the wallpapers are written straight into Wallpaper Engine on your PC, and only what you share with Claude goes to Claude.</p>
+  <p>To find eyes, hair and outlines it uses free, open models that run on your own processor. Claude asks before it downloads them the first time (about 610 MB); everything else works without them.</p>
   <div class="diagram"><img src="media/how-it-works.svg" alt="You ask Claude. Claude calls Promptpaper's tools, which write a project into Wallpaper Engine. A screenshot of the result goes back to Claude to check."></div>
 
   <h3>It checks its own work</h3>
@@ -159,7 +171,7 @@
 
 <footer>
   <p><strong>Promptpaper</strong> is open source under the MIT license. Made by <a href="https://github.com/erenisci">Eren İşci</a>. Not affiliated with Wallpaper Engine or Anthropic.</p>
-  <p>Pictures: Rainy Night by Romain Guy (CC0), Northern Lights by Christoph Strässler (CC BY-SA 2.0), Kirkjufell by vaidyanathan (CC BY-SA 4.0), all via Wikimedia Commons; Sierra Light after Albert Bierstadt (public domain); Pixel Castle, Floating Ink, Resonance and Contours are original. Full credits are in each <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">example's README</a>.</p>
+  <p>Pictures: Rainy Night by Romain Guy (CC0), Elk in the First Snow by USFWS Pacific (public domain), Northern Lights by Christoph Strässler (CC BY-SA 2.0), Kirkjufell by vaidyanathan (CC BY-SA 4.0), all via Wikimedia Commons; Sierra Light after Albert Bierstadt (public domain); Pixel Castle, Floating Ink, Resonance and Contours are original. Full credits are in each <a href="https://github.com/erenisci/promptpaper-mcp/tree/main/examples">example's README</a>.</p>
 </footer>
 
 <script src="examples.js"></script>
