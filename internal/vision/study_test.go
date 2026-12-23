@@ -1,0 +1,134 @@
+package vision
+
+import (
+	"image"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func newStudier() *studier {
+	return &studier{img: image.NewRGBA(image.Rect(0, 0, 1600, 900)), asp: 16.0 / 9, out: &Study{Areas: map[string]Area{}}, count: map[string]int{}}
+}
+
+func TestCheckParts(t *testing.T) {
+	ok := Part{Kind: "hair", At: []float64{0.5, 0.1}, Tip: []float64{0.4, 0.5}}
+	if err := Check([]Part{ok}); err != nil {
+		t.Error(err)
+	}
+	for _, p := range []Part{
+		{Kind: "hat", At: []float64{0.5, 0.5}},
+		{Kind: "face", At: []float64{0.5, 0.5}},
+		{Kind: "face", At: []float64{400, 200}, Size: 0.1},
+		{Kind: "hair", At: []float64{0.5, 0.1}},
+		{Kind: "hair", At: []float64{0.5, 0.1}, Tip: []float64{0.5, 0.1}},
+		{Kind: "thing", At: []float64{0.5, 0.5}},
+		{Kind: "head", At: []float64{0.5, 0.5}, Size: 0.1, Style: "wind"},
+	} {
+		if Check([]Part{p}) == nil {
+			t.Errorf("%+v must fail", p)
+		}
+	}
+	if Check(nil) == nil || Check(make([]Part, 30)) == nil {
+		t.Error("none and too many must fail")
+	}
+}
+
+// A long lock swings wider and slower than a short one, two locks never in
+// step, and none of them bends the face.
+func TestStrandsFollowTheirLength(t *testing.T) {
+	s := newStudier()
+	s.faces = []*Face{{Left: Point{0.44, 0.3}, Right: Point{0.56, 0.3}, Brow: Point{0.5, 0.22}, Chin: Point{0.5, 0.42}, Width: 0.12}}
+	s.strand(Part{Kind: "hair"}, Point{0.57, 0.2}, Point{0.6, 0.35})
+	s.strand(Part{Kind: "hair"}, Point{0.43, 0.2}, Point{0.36, 0.7})
+	s.strand(Part{Kind: "hair"}, Point{0.45, 0.2}, Point{0.52, 0.5}) // across the face
+	if len(s.out.Effects) != 3 {
+		t.Fatalf("%d effects, notes %v", len(s.out.Effects), s.out.Notes)
+	}
+	short, long := s.out.Effects[0], s.out.Effects[1]
+	if short["size"].(float64) >= long["size"].(float64) || short["period"].(float64) >= long["period"].(float64) {
+		t.Errorf("short %v %v, long %v %v", short["size"], short["period"], long["size"], long["period"])
+	}
+	for i, e := range s.out.Effects {
+		var line []Point
+		for _, p := range e["area"].([]any) {
+			line = append(line, Point{p.([]any)[0].(float64), p.([]any)[1].(float64)})
+		}
+		if contains(line, 0.5, 0.32) {
+			t.Errorf("strand %d bends the middle of the face", i)
+		}
+	}
+}
+
+func TestLimitsAreNoted(t *testing.T) {
+	s := newStudier()
+	for i := 0; i < 11; i++ {
+		x := 0.05 + 0.08*float64(i)
+		s.strand(Part{Kind: "cloth"}, Point{x, 0.2}, Point{x, 0.6})
+	}
+	if len(s.out.Effects) != 8 || len(s.out.Notes) != 1 {
+		t.Errorf("%d strands, notes %v", len(s.out.Effects), s.out.Notes)
+	}
+}
+
+func TestSaveAndOpen(t *testing.T) {
+	t.Setenv("PROMPTPAPER_TOOLS", filepath.Join(t.TempDir(), "tools"))
+	st := &Study{Crop: []float64{0, 0, 1, 0.9}, Effects: []map[string]any{{"type": "blink"}}, Cutouts: []*Mask{disc(40, 20, 20, 10, 8, 8)}, Plate: image.NewRGBA(image.Rect(0, 0, 40, 20))}
+	name, err := st.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Cutouts) != 1 || got.Plate == "" || got.Study.Crop[3] != 0.9 || len(got.Study.Effects) != 1 {
+		t.Errorf("%+v", got)
+	}
+	for _, bad := range []string{"", "../../x", "0123456789"} {
+		if _, err := Open(bad); err == nil {
+			t.Errorf("%q must fail", bad)
+		}
+	}
+	// only the latest stay, and nothing that is not ours goes
+	dir, _ := studiesDir()
+	keep := filepath.Join(dir, "my notes")
+	if err := os.Mkdir(keep, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	small := &Study{}
+	for i := 0; i < keepStudies+3; i++ {
+		if _, err := small.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, _ := os.ReadDir(dir)
+	if _, err := os.Stat(keep); err != nil || len(list) != keepStudies+1 {
+		t.Errorf("%d folders, notes %v", len(list), err)
+	}
+}
+
+func TestSmoothKeepsTheOriginal(t *testing.T) {
+	m := disc(64, 32, 32, 16, 6, 6)
+	before := m.Cover()
+	if got := m.Smooth(); got.Cover() <= before || math.Abs(m.Cover()-before) > 1e-9 {
+		t.Errorf("smoothed %v, original %v was %v", got.Cover(), m.Cover(), before)
+	}
+}
+
+func TestNotLeavesAnEyeOut(t *testing.T) {
+	f := &Face{Width: 0.12, Eyes: [2]Point{{0.47, 0.3}, {0.53, 0.3}}}
+	for _, c := range []struct {
+		at          []float64
+		left, right bool
+	}{
+		{[]float64{0.475, 0.31}, true, false},
+		{[]float64{0.54, 0.29}, false, true},
+		{[]float64{0.2, 0.3}, false, false}, // elsewhere in the picture
+	} {
+		if l, r := f.leftOut(0, [][]float64{c.at}), f.leftOut(1, [][]float64{c.at}); l != c.left || r != c.right {
+			t.Errorf("%v leaves out left %v, right %v", c.at, l, r)
+		}
+	}
+}

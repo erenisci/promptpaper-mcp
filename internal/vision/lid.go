@@ -1,0 +1,351 @@
+package vision
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+	"sort"
+
+	"golang.org/x/image/draw"
+)
+
+// Lid is what an eye looks like when it is shut: the skin or fur that takes
+// its place, painted from what is around it, and where it covers the eye.
+// The engine slides the lashes over it.
+type Lid struct {
+	Box  Box
+	Skin *image.RGBA // the place Box with the eye gone
+	Mask *Mask       // which part of it was the eye
+	Lash string      // color of the lashes
+	// Thick is how thick the lash line is, as a part of the eye's width.
+	Thick float64
+	// Outline is the opening, corrected where the first one missed a part.
+	Outline []Point
+}
+
+// Image puts the skin and the mask side by side, as the engine reads them.
+func (l *Lid) Image() image.Image {
+	w, h := l.Skin.Rect.Dx(), l.Skin.Rect.Dy()
+	out := image.NewRGBA(image.Rect(0, 0, 2*w, h))
+	draw.Draw(out, l.Skin.Rect, l.Skin, image.Point{}, draw.Src)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			v := uint8(min(max(l.Mask.A[y*w+x], 0), 1)*255 + 0.5)
+			out.SetRGBA(w+x, y, color.RGBA{v, v, v, 255})
+		}
+	}
+	return out
+}
+
+// Lid makes the closed lid of an eye with this outline. Skin is mixed from
+// the skin around the eye; fur, which has a pattern, is painted by a model.
+func (e *Engine) Lid(img *image.RGBA, outline []Point, fur bool) (*Lid, error) {
+	W, H := float64(img.Rect.Dx()), float64(img.Rect.Dy())
+	x0, y0, x1, y1 := span(outline)
+	const side = 512
+	half := 1.5 * (x1 - x0) * W
+	cx, cy := (x0+x1)/2*W, (y0+y1)/2*H
+	r := image.Rect(int(cx-half), int(cy-half), int(cx+half), int(cy+half))
+	k := side / float64(r.Dx())
+	ring := make([]Point, len(outline))
+	for i, p := range outline {
+		ring[i] = Point{(p[0]*W - float64(r.Min.X)) * k, (p[1]*H - float64(r.Min.Y)) * k}
+	}
+	c := newCloseEye(scaled(img, r, side, side), ring)
+	place := func(x, y float64) Point { return Point{(float64(r.Min.X) + x/k) / W, (float64(r.Min.Y) + y/k) / H} }
+	l := &Lid{Outline: outline}
+	if !fur {
+		l.Outline = nil
+		full := c.complete()
+		c = newCloseEye(c.look, full)
+		for _, p := range full {
+			l.Outline = append(l.Outline, place(p[0], p[1]))
+		}
+		l.Outline = simplify(l.Outline, (x1-x0)*0.006, 28)
+	}
+	mask := c.whole()
+	l.Lash, l.Thick = c.lashes(mask)
+	skin := c.mix(mask)
+	if fur {
+		var err error
+		if skin, err = e.paint(c.look, mask.A); err != nil {
+			return nil, err
+		}
+	}
+	mask.blur(5)
+	mask.blur(5)
+	bb, _ := bounds(mask, 0.004)
+	const pad = 6
+	at := image.Rect(int(bb[0]*side)-pad, int(bb[1]*side)-pad, int(bb[2]*side)+pad, int(bb[3]*side)+pad).Intersect(image.Rect(0, 0, side, side))
+	l.Skin = image.NewRGBA(image.Rect(0, 0, at.Dx(), at.Dy()))
+	l.Mask = &Mask{W: at.Dx(), H: at.Dy(), A: make([]float32, at.Dx()*at.Dy())}
+	draw.Draw(l.Skin, l.Skin.Rect, skin, at.Min, draw.Src)
+	for y := 0; y < at.Dy(); y++ {
+		copy(l.Mask.A[y*at.Dx():(y+1)*at.Dx()], mask.A[(y+at.Min.Y)*side+at.Min.X:])
+	}
+	a, b := place(float64(at.Min.X), float64(at.Min.Y)), place(float64(at.Max.X), float64(at.Max.Y))
+	l.Box = Box{a[0], a[1], b[0], b[1]}
+	return l, nil
+}
+
+// closeEye is a close look at one eye: 512 pixels square, the eye a third of
+// it wide.
+type closeEye struct {
+	look *image.RGBA
+	ring []Point
+	base *Mask // inside the outline
+	hw   float64
+	skin [3]float64
+	far  float64 // from here on a color is not skin
+	dark float64 // brightness of the lashes
+}
+
+func newCloseEye(look *image.RGBA, ring []Point) *closeEye {
+	w, h := look.Rect.Dx(), look.Rect.Dy()
+	x0, _, x1, _ := span(ring)
+	c := &closeEye{look: look, ring: ring, hw: (x1 - x0) / 2, base: &Mask{W: w, H: h, A: make([]float32, w*h)}}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if contains(ring, float64(x)+0.5, float64(y)+0.5) {
+				c.base.A[y*w+x] = 1
+			}
+		}
+	}
+	// the skin's color, from under the eye
+	var under [3][]float64
+	for x := int(x0 + 0.25*(x1-x0)); x < int(x1-0.25*(x1-x0)); x += 2 {
+		low := h - 1
+		for low >= 0 && c.base.A[low*w+x] == 0 {
+			low--
+		}
+		for d := 0.2; low >= 0 && d < 0.55; d += 0.05 {
+			q := c.at(x, low+int(d*c.hw))
+			for i := range under {
+				under[i] = append(under[i], q[i])
+			}
+		}
+	}
+	for i, l := range under {
+		c.skin[i] = middleOf(l, 0.5)
+	}
+	c.far = 0.55 * max(c.skin[0], c.skin[1], c.skin[2], 24)
+	var lum []float64
+	for i, v := range c.base.A {
+		if v > 0 {
+			lum = append(lum, luma(c.at(i%w, i/w)))
+		}
+	}
+	c.dark = min(middleOf(lum, 0.1), 0.6*luma(c.skin))
+	return c
+}
+
+func middleOf(l []float64, part float64) float64 {
+	if len(l) == 0 {
+		return 0
+	}
+	sort.Float64s(l)
+	return l[int(part*float64(len(l)-1))]
+}
+
+func luma(c [3]float64) float64 { return 0.3*c[0] + 0.6*c[1] + 0.1*c[2] }
+
+func (c *closeEye) at(x, y int) [3]float64 {
+	w, h := c.look.Rect.Dx(), c.look.Rect.Dy()
+	p := c.look.Pix[min(max(y, 0), h-1)*c.look.Stride+min(max(x, 0), w-1)*4:]
+	return [3]float64{float64(p[0]), float64(p[1]), float64(p[2])}
+}
+
+// distance of a color from the skin
+func (c *closeEye) distance(q [3]float64) float64 {
+	return math.Abs(q[0]-c.skin[0]) + math.Abs(q[1]-c.skin[1]) + math.Abs(q[2]-c.skin[2])
+}
+
+// reach grows the outline over neighbours that pass, no farther than the
+// given parts of half the eye's width.
+func (c *closeEye) reach(left, up, right, down float64, pass func(q [3]float64) bool) *Mask {
+	w, h := c.base.W, c.base.H
+	// the room is an ellipse, so where it ends in hair or a brow there is no
+	// straight cut
+	x0, y0, x1, y1 := span(c.ring)
+	cx, cy := (x0+x1+(right-left)*c.hw)/2, (y0+y1+(down-up)*c.hw)/2
+	rx, ry := (x1-x0+(left+right)*c.hw)/2, (y1-y0+(up+down)*c.hw)/2
+	room := func(x, y int) bool {
+		return math.Pow((float64(x)-cx)/rx, 2)+math.Pow((float64(y)-cy)/ry, 2) < 1
+	}
+	out := &Mask{W: w, H: h, A: append([]float32(nil), c.base.A...)}
+	var queue []int
+	for i, v := range out.A {
+		if v > 0 {
+			queue = append(queue, i)
+		}
+	}
+	for len(queue) > 0 {
+		i := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+		x, y := i%w, i/w
+		for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+			a, b := x+d[0], y+d[1]
+			if a < 0 || b < 0 || a >= w || b >= h {
+				continue
+			}
+			if j := b*w + a; out.A[j] == 0 && room(a, b) && pass(c.at(a, b)) {
+				out.A[j] = 1
+				queue = append(queue, j)
+			}
+		}
+	}
+	return out
+}
+
+// complete is the outline with the parts of the iris and the white it
+// missed: what hangs together with it and is neither skin nor lash.
+func (c *closeEye) complete() []Point {
+	m := c.reach(0.25, 0.35, 0.25, 0.1, func(q [3]float64) bool {
+		return c.distance(q) > c.far && luma(q) > c.dark+0.22*max(luma(c.skin)-c.dark, 20)
+	})
+	n := max(3, int(0.09*c.hw))
+	m.shrink(n)
+	m.grow(n)
+	for i, v := range c.base.A {
+		m.A[i] = max(m.A[i], v)
+	}
+	ring := hull(m)
+	for i := range ring {
+		ring[i][0] *= float64(m.W)
+		ring[i][1] *= float64(m.H)
+	}
+	return ring
+}
+
+// whole is everything that belongs to the open eye, lashes too, but not the
+// brow or the hair that may touch them.
+func (c *closeEye) whole() *Mask {
+	m := c.reach(0.18, 0.34, 0.18, 0.12, func(q [3]float64) bool { return c.distance(q) > c.far })
+	m.grow(max(3, int(0.06*c.hw)))
+	return m
+}
+
+// lashes measures the dark line over the opening.
+func (c *closeEye) lashes(m *Mask) (hex string, thick float64) {
+	var list [3][]float64
+	limit := c.dark + 0.35*max(luma(c.skin)-c.dark, 10)
+	n := 0.0
+	x0, _, x1, _ := span(c.ring)
+	for x := int(x0 + 0.15*(x1-x0)); x < int(x1-0.15*(x1-x0)); x++ {
+		top := 0
+		for top < m.H && c.base.A[top*m.W+x] == 0 {
+			top++
+		}
+		for y := max(0, top-int(0.5*c.hw)); y < min(m.H, top+int(0.2*c.hw)); y++ {
+			if q := c.at(x, y); m.A[y*m.W+x] > 0 && luma(q) < limit {
+				n++
+				for i := range list {
+					list[i] = append(list[i], q[i])
+				}
+			}
+		}
+	}
+	q := [3]float64{0.4 * c.skin[0], 0.3 * c.skin[1], 0.3 * c.skin[2]}
+	if len(list[0]) > 40 {
+		for i := range q {
+			q[i] = min(middleOf(list[i], 0.35), 0.75*c.skin[i])
+		}
+	}
+	thick = min(max(n/(0.7*(x1-x0))/(x1-x0)*0.7, 0.04), 0.08)
+	return fmt.Sprintf("#%02x%02x%02x", int(q[0]), int(q[1]), int(q[2])), math.Round(thick*1000) / 1000
+}
+
+// mix fills the eye with the skin around it: every place gets the average of
+// the skin near it, so the shading of the face goes on across the lid.
+func (c *closeEye) mix(m *Mask) *image.RGBA {
+	const small = 128
+	step := m.W / small
+	w := &Mask{W: small, H: small, A: make([]float32, small*small)}
+	var ch [3]*Mask
+	for i := range ch {
+		ch[i] = &Mask{W: small, H: small, A: make([]float32, small*small)}
+	}
+	for y := 0; y < small; y++ {
+		for x := 0; x < small; x++ {
+			for j := 0; j < step; j++ {
+				for i := 0; i < step; i++ {
+					px, py := x*step+i, y*step+j
+					q := c.at(px, py)
+					v := float32(0.0004) // where there is no skin at all: the color under the eye
+					use := c.skin
+					if m.A[py*m.W+px] == 0 {
+						// the less it looks like skin, the less it counts
+						d := c.distance(q) / (0.4 * c.far)
+						if like := float32(math.Exp(-d * d)); like > v {
+							v, use = like, q
+						}
+					}
+					k := y*small + x
+					w.A[k] += v
+					for n := range ch {
+						ch[n].A[k] += v * float32(use[n])
+					}
+				}
+			}
+		}
+	}
+	for range 3 {
+		n := max(2, int(0.22*c.hw/float64(step)))
+		w.blur(n)
+		for i := range ch {
+			ch[i].blur(n)
+		}
+	}
+	for i, v := range w.A {
+		for n := range ch {
+			ch[n].A[i] /= max(v, 1e-9)
+		}
+	}
+	out := image.NewRGBA(c.look.Rect)
+	for y := 0; y < m.H; y++ {
+		for x := 0; x < m.W; x++ {
+			fx, fy := (float64(x)+0.5)/float64(m.W), (float64(y)+0.5)/float64(m.H)
+			out.SetRGBA(x, y, color.RGBA{uint8(ch[0].At(fx, fy) + 0.5), uint8(ch[1].At(fx, fy) + 0.5), uint8(ch[2].At(fx, fy) + 0.5), 255})
+		}
+	}
+	return out
+}
+
+// contains reports whether a point lies in a polygon.
+func contains(ring []Point, x, y float64) bool {
+	in := false
+	for i, j := 0, len(ring)-1; i < len(ring); j, i = i, i+1 {
+		a, b := ring[i], ring[j]
+		if (a[1] > y) != (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] {
+			in = !in
+		}
+	}
+	return in
+}
+
+// Share is the part of an area that lies on a thing, 0 to 1.
+func Share(area, thing [][]Point) float64 {
+	in := func(polys [][]Point, x, y float64) bool {
+		for _, p := range polys {
+			if contains(p, x, y) {
+				return true
+			}
+		}
+		return false
+	}
+	const n = 80
+	all, on := 0, 0
+	for j := 0; j < n; j++ {
+		for i := 0; i < n; i++ {
+			x, y := (float64(i)+0.5)/n, (float64(j)+0.5)/n
+			if in(area, x, y) {
+				all++
+				if in(thing, x, y) {
+					on++
+				}
+			}
+		}
+	}
+	return float64(on) / float64(max(all, 1))
+}
