@@ -1492,7 +1492,11 @@
     // diffuse aurora does not turn into stripes
     '    float rays = noise(vec2(ax * 30.0 + fbm(vec2(ax * 2.0, s * 0.05)) * 6.0, p.y * 2.0 + s * 0.25));',
     '    float surge = fbm(vec2(ax * 1.9 - s * 0.16, p.y * 1.2 + s * 0.05));',
-    '    col *= 1.0 + aw * glowing * (0.2 * (rays - 0.5) + 1.5 * (surge - 0.47));',
+    // it swells freely but fades by a third at most: darker than the clouds
+    // beside it, it would leave their edges as black outlines
+    '    float wave = aw * (0.2 * (rays - 0.5) + 1.5 * (surge - 0.47));',
+    '    if (wave < 0.0) wave = -0.33 * (1.0 - exp(wave / 0.33));',
+    '    col *= 1.0 + glowing * wave;',
     '  } else if (aw > 0.001) {',
     '    float h = clamp((p.y - uAurBox.y) / max(0.001, uAurBox.w - uAurBox.y), 0.0, 1.0);',
     '    float yb = 0.7 + 0.45 * (fbm(vec2(ax * 1.3 + s * 0.02, s * 0.01)) - 0.5);',

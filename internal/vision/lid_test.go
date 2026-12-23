@@ -70,3 +70,69 @@ func TestLidIsSkin(t *testing.T) {
 }
 
 func absDiff(a, b uint8) int { return max(int(a), int(b)) - min(int(a), int(b)) }
+
+// The skin on a shaded face is not one color: the lid must meet it on every
+// side without a step.
+func TestLidMeetsShadedSkin(t *testing.T) {
+	img, _ := drawnEye()
+	shade := func(x, y int) color.RGBA {
+		k := 1 - 0.35*float64(x)/600 - 0.1*float64(y)/400
+		return color.RGBA{uint8(230 * k), uint8(180 * k), uint8(160 * k), 255}
+	}
+	for y := 0; y < 400; y++ {
+		for x := 0; x < 600; x++ {
+			if img.RGBAAt(x, y) == (color.RGBA{230, 180, 160, 255}) {
+				img.SetRGBA(x, y, shade(x, y))
+			}
+		}
+	}
+	checkLid(t, img, shade, 9)
+}
+
+// A drawn blush right under the eye is not the color of the lid.
+func TestLidIsNotBlush(t *testing.T) {
+	img, skin := drawnEye()
+	for y := 0; y < 400; y++ {
+		for x := 0; x < 600; x++ {
+			u, v := float64(x-300)/60, float64(y-272)/22
+			if u*u+v*v < 1 && img.RGBAAt(x, y) == skin {
+				img.SetRGBA(x, y, color.RGBA{240, 130, 130, 255})
+			}
+		}
+	}
+	checkLid(t, img, func(x, y int) color.RGBA {
+		if y > 225 {
+			return color.RGBA{}
+		}
+		return skin
+	}, 14)
+}
+
+// checkLid closes the drawn eye and compares its lid with the skin that
+// should be there; a transparent color is not checked.
+func checkLid(t *testing.T, img *image.RGBA, want func(x, y int) color.RGBA, most int) {
+	t.Helper()
+	var line []Point
+	for i := 0; i < 24; i++ {
+		a := float64(i) * math.Pi / 12
+		line = append(line, Point{(300 + 80*math.Cos(a)) / 600, (200 + 45*math.Sin(a)) / 400})
+	}
+	l, err := (&Engine{}).Lid(img, line, false, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, h := l.Skin.Rect.Dx(), l.Skin.Rect.Dy()
+	for y := 0; y < h; y += 5 {
+		for x := 0; x < w; x += 5 {
+			if l.Mask.A[y*w+x] < 0.5 {
+				continue
+			}
+			px := int((l.Box[0] + (l.Box[2]-l.Box[0])*(float64(x)+0.5)/float64(w)) * 600)
+			py := int((l.Box[1] + (l.Box[3]-l.Box[1])*(float64(y)+0.5)/float64(h)) * 400)
+			p, q := l.Skin.RGBAAt(x, y), want(px, py)
+			if q.A > 0 && (int(absDiff(p.R, q.R)) > most || int(absDiff(p.G, q.G)) > most || int(absDiff(p.B, q.B)) > most) {
+				t.Fatalf("the lid is %v at %d, %d, the skin there %v", p, px, py, q)
+			}
+		}
+	}
+}
