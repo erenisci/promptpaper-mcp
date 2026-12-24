@@ -14,6 +14,9 @@ var closingSteps = []float64{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1}
 // how much of the opening the upper lid covers here instead.
 const downTo = 0.85
 
+// The upper lid's edge rises by this much a column at most.
+const steepest = 2
+
 // beside is how far the change goes on at the sides of an eye, in widths of
 // the eye: painted lashes and wings of eyeliner reach that far.
 const beside = 0.6
@@ -59,18 +62,34 @@ func closing(open, shut *image.RGBA, line []Point, guard func(x, y float64) bool
 		t := min(max((v-from)/(to-from), 0), 1)
 		return t * t * (3 - 2*t)
 	}
-	for x := max(0, int(left)); x < min(n, int(right)+1); x++ {
-		fx := float64(x)
-		u := (fx-xs[0])/w*2 - 1
+	// where the lash line is in the shut picture, where it comes to rest, and
+	// the upper edge of the open eye
+	from0, to0 := max(0, int(left)), min(n, int(right)+1)
+	wasAt, restAt, topAt := make([]float64, n), make([]float64, n), make([]float64, n)
+	for x := from0; x < to0; x++ {
+		u := (float64(x)-xs[0])/w*2 - 1
 		at := min(max((u+1)/2*(cols-1), 0), cols-1)
 		i := min(int(at), cols-2)
 		f := at - float64(i)
-		was := drawn(min(max(u, -1), 1)) // the lash line in the shut picture
-		line := was + lower(u)           // where it comes to rest
+		was := drawn(min(max(u, -1), 1))
+		line := was + lower(u)
 		t := min(top[i]*(1-f)+top[i+1]*f, line-0.02*H)
 		t = line - (line-t)*soften(math.Abs(u), 1.35, 0.9) // beside the eye nothing moves
+		wasAt[x], restAt[x], topAt[x] = was, line, t
+	}
+	// a drawn eye may end in a wall at its corner; pulled down that steeply,
+	// the lash line falls apart
+	for x := from0 + 1; x < to0; x++ {
+		topAt[x] = max(topAt[x], topAt[x-1]-steepest)
+	}
+	for x := to0 - 2; x >= from0; x-- {
+		topAt[x] = max(topAt[x], topAt[x+1]-steepest)
+	}
+	for x := from0; x < to0; x++ {
+		fx := float64(x)
+		was, line := wasAt[x], restAt[x]
 		// the skin above the line stretches with it
-		t = min(t, was-2*(line-was)-1)
+		t := min(topAt[x], was-2*(line-was)-1)
 		tall := was - t
 		side := soften(fx, left, left+0.2*w) * soften(fx, right, right-0.2*w)
 		skin := soft.pixel(fx, was+0.19*w)

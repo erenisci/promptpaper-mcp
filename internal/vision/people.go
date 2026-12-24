@@ -466,7 +466,62 @@ func (f *Face) Eye(e *Engine, img image.Image, ft *Features, n int) (*Eye, error
 	} else {
 		know.like = func(p Point) float32 { return ft.At(partEyes, p) }
 	}
+	eye, err := e.eye(img, f.Eyes[n], f.EyeHalf[n], know)
+	if err != nil || !f.knowsLids(n) {
+		return eye, err
+	}
+	over := f.overLid(img, n)
+	high := 0.0
+	for _, p := range eye.Outline {
+		high = max(high, over(p))
+	}
+	if high < maxOverLid {
+		return eye, nil
+	}
+	// the outline took the hollow between eye and brow along: look again,
+	// close to where the lid is
+	keep := know.keep
+	know.keep = func(p Point) bool { return over(p) > 0.12 || keep != nil && keep(p) }
+	if like := know.like; like != nil {
+		know.like = func(p Point) float32 {
+			if over(p) > 0.12 {
+				return 0
+			}
+			return like(p)
+		}
+	}
 	return e.eye(img, f.Eyes[n], f.EyeHalf[n], know)
+}
+
+// maxOverLid is how far above the highest lid point an outline may reach, in
+// widths of the eye. Good outlines of 23 eyes stayed under 0.22, the one that
+// went up to the brow measured 0.48.
+const maxOverLid = 0.3
+
+// knowsLids tells whether the face model is sure of the lid points of an eye.
+func (f *Face) knowsLids(n int) bool {
+	sum := 0.0
+	for _, v := range f.Sure[11+6*n : 17+6*n] {
+		sum += v / 6
+	}
+	return sum >= 0.75
+}
+
+// overLid measures how far a place lies above the highest lid point of an
+// eye, in widths of the eye and along the tilt of the face.
+func (f *Face) overLid(img image.Image, n int) func(p Point) float64 {
+	b := img.Bounds()
+	asp := float64(b.Dx()) / float64(b.Dy())
+	pts := f.Points[11+6*n : 17+6*n]
+	ax, ay := pts[0][0]*asp, pts[0][1]
+	dx, dy := pts[2][0]*asp-ax, pts[2][1]-ay
+	long := max(math.Hypot(dx, dy), 1e-6)
+	up := func(p Point) float64 { return (dy*(p[0]*asp-ax) - dx*(p[1]-ay)) / long / long }
+	top := math.Inf(-1)
+	for _, p := range pts {
+		top = max(top, up(p))
+	}
+	return func(p Point) float64 { return up(p) - top }
 }
 
 // Shut reports whether an eye is drawn closed: its lids meet.
@@ -489,11 +544,7 @@ func (f *Face) Shut(img image.Image, n int) bool {
 // Unclear reports whether neither model is sure there is an eye: a hand or a
 // wink confuses them, and a lid drawn there would cover the hand.
 func (f *Face) Unclear(ft *Features, n int) bool {
-	sum := 0.0
-	for _, v := range f.Sure[11+6*n : 17+6*n] {
-		sum += v / 6
-	}
-	return ft == nil && sum < 0.75
+	return ft == nil && !f.knowsLids(n)
 }
 
 // Covered tells why an eye cannot be seen: "hair", "glasses", or "" when it
