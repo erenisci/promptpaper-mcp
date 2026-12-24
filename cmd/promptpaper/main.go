@@ -36,6 +36,8 @@ func newServer() *mcp.Server {
 	registerMediaTools(server)
 	registerFXTools(server)
 	registerVisionTools(server)
+	registerSharpenTool(server)
+	registerSharpenTool(server)
 	registerSceneTools(server)
 	return server
 }

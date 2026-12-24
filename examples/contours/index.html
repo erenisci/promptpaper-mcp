@@ -231,7 +231,7 @@ resize();
 let last = 0, time = 0, prev = 0;
 renderer.setAnimationLoop((now) => {
   if (now - last < frameInterval - 1) return;
-  last = now;
+  last = Math.max(last + frameInterval, now - frameInterval); // carry what is left over
   const dt = prev ? Math.min(0.1, (now - prev) / 1000) : 0;
   prev = now;
   time = (time + dt * 0.3 * settings.speed) % PERIOD;

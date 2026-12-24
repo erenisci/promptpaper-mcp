@@ -27,11 +27,25 @@ type Lid struct {
 	Outline []Point
 	// Across means that a lock of hair hangs in front of the eye.
 	Across bool
+	// Steps are pictures of the closing eye, from open to shut, when a model
+	// drew it. Then Mask tells where they replace the picture, and the rest
+	// is empty.
+	Steps []*image.RGBA
 }
 
 // Image puts the skin and the masks side by side, as the engine reads them:
-// all of it in red, the lashes in green, the eye in blue.
+// all of it in red, the lashes in green, the eye in blue. Steps lie in a row,
+// the mask at the end.
 func (l *Lid) Image() image.Image {
+	if n := len(l.Steps); n > 0 {
+		w, h := l.Mask.W, l.Mask.H
+		out := image.NewRGBA(image.Rect(0, 0, (n+1)*w, h))
+		for i, s := range l.Steps {
+			draw.Draw(out, s.Rect.Add(image.Pt(i*w, 0)), s, image.Point{}, draw.Src)
+		}
+		draw.Draw(out, image.Rect(n*w, 0, (n+1)*w, h), l.Mask.Image(), image.Point{}, draw.Src)
+		return out
+	}
 	w, h := l.Skin.Rect.Dx(), l.Skin.Rect.Dy()
 	out := image.NewRGBA(image.Rect(0, 0, 2*w, h))
 	draw.Draw(out, l.Skin.Rect, l.Skin, image.Point{}, draw.Src)

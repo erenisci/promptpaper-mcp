@@ -33,6 +33,7 @@
     { "name": "create_web_wallpaper", "description": "Create a web wallpaper, with the user's files and libraries" },
     { "name": "create_video_wallpaper", "description": "Turn a video file or URL into a video wallpaper" },
     { "name": "analyze_picture", "description": "Find eyes, faces, hair, animals and outlines in a picture, so they move in the right place" },
+    { "name": "sharpen_drawing", "description": "Draw a soft or small drawing again in 4K, with clean lines" },
     { "name": "animate_image", "description": "Bring a picture to life: flowing clouds and waterfalls, swaying trees, reflecting water, stars, lights, weather, layers" },
     { "name": "create_scene_wallpaper", "description": "Build a scene wallpaper in Wallpaper Engine's own format: layers, built-in effects, particles, parallax" },
     { "name": "scene_catalog", "description": "List the scene effects and particle presets of the installed Wallpaper Engine" },

@@ -1402,7 +1402,7 @@
     'uniform float uT, uPix;',
     'uniform vec2 uFlow[4];',
     'uniform vec4 uFlowK;',
-    'uniform float uFlowP;',
+    'uniform vec4 uFlowP;',
     'uniform vec4 uSway;',      // strength and speed of sway 1 and 2
     'uniform vec4 uHaze;',      // strength, speed
     'uniform vec4 uStars;',     // density, size in px, twinkle, strength
@@ -1463,10 +1463,14 @@
     '  for (int i = 0; i < FX_NF; i++) {',
     '    float w = ma[i] * uFlowK[i];',
     '    if (w > 0.002) {',
-    '      float ph = fract(t / uFlowP + noise(p * 5.0 + float(i) * 3.0) * 0.5);',
-    '      vec2 v = uFlow[i] * uFlowP;',
+    '      float at = t / uFlowP[i] + noise(p * 5.0 + float(i) * 3.0) * 0.5, ph = fract(at);',
+    '      vec2 v = uFlow[i] * uFlowP[i];',
     '      float k = 1.0 - abs(2.0 * ph - 1.0);',
-    '      vec2 s1 = q - v * ph, s2 = q - v * fract(ph + 0.5);',
+    // every run starts a little elsewhere, while it cannot be seen: with
+    // the same two runs over and over, a waterfall repeats every 2 s. The
+    // number of the run wraps so that it fits into SHADER_PERIOD
+    '      float r1 = noise(vec2(mod(floor(at), 64.0) * 7.0 + 0.5, float(i) * 5.0 + 0.5)), r2 = noise(vec2(mod(floor(at + 0.5), 64.0) * 7.0 + 0.5, float(i) * 5.0 + 90.5));',
+    '      vec2 s1 = q - v * (ph - 0.5 + 0.7 * (r1 - 0.5)), s2 = q - v * (fract(ph + 0.5) - 0.5 + 0.7 * (r2 - 0.5));',
     '      vec3 c1 = mix(col, pic(s1), texture2D(uA, snap(s1))[i]), c2 = mix(col, pic(s2), texture2D(uA, snap(s2))[i]);',
     '      vec3 c = c1 * k + c2 * (1.0 - k);',
     '      col = mix(col, c, min(1.0, w));',
@@ -2096,7 +2100,7 @@
 
   // Shaders get time modulo this many seconds: float32 loses precision as
   // time grows (after days noise would step and lights jitter). 16384 s is a
-  // multiple of the 4 s flow period, so flows continue seamlessly; anything
+  // multiple of every flow period, so flows continue seamlessly; anything
   // else changes phase once every four and a half hours.
   var SHADER_PERIOD = 16384;
 
@@ -2253,7 +2257,7 @@
     }
 
     var lightsU = new Float32Array(128), lightsC = new Float32Array(96);
-    var flowU = new Float32Array(8), flowK = new Float32Array(4);
+    var flowU = new Float32Array(8), flowK = new Float32Array(4), flowP = new Float32Array([4, 4, 4, 4]);
     var flash = { next: 0, start: -10 }, strikes = mulberry32(E.seed + 7919);
     var glitch = { next: 0, until: -1, rnd: mulberry32(E.seed + 4099) };
 
@@ -2305,10 +2309,13 @@
         flowU[i * 2] = Math.cos(ang) * sp * ih / iw;
         flowU[i * 2 + 1] = Math.sin(ang) * sp;
         flowK[i] = o.amount;
+        // clouds that start over every 4 s only pulse: slow things get the
+        // time to go somewhere (powers of two, for SHADER_PERIOD)
+        flowP[i] = sp > 0.02 ? 4 : sp > 0.01 ? 8 : 16;
       });
       gl.uniform2fv(u.uFlow, flowU);
       gl.uniform4fv(u.uFlowK, flowK);
-      gl.uniform1f(u.uFlowP, 4);
+      gl.uniform4fv(u.uFlowP, flowP);
 
       var sw = byType.sway || [], s0 = live(sw[0]), s1 = live(sw[1]);
       gl.uniform4f(u.uSway, s0 ? s0.amount : 0, s0 ? s0.speed : 1, s1 ? s1.amount : 0, s1 ? s1.speed : 1);

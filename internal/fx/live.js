@@ -39,7 +39,7 @@
   // annoying, so these are floors a wallpaper cannot go under, in real
   // seconds whatever the speed setting: least pause, longest pause, length.
   var LIMITS = {
-    blink: [6, 14, 0.8],
+    blink: [6, 14, 1.05],
     slowblink: [14, 30, 1.7],
     flick: [9, 22, 0.7],
     tail: [7, 18, 1.4],
@@ -283,6 +283,22 @@
     '}',
   ].join('\n');
 
+  // An eye that a model closed: pictures of it on its way down, side by side,
+  // and a mask at the end. uLash.x is how many there are. Between two of them
+  // it changes over quickly: a slow fade would show both lash lines.
+  var SHUT = HEAD + [
+    'uniform sampler2D uLid; uniform vec4 uF, uBox, uLash;',
+    'void main() {',
+    '  vec3 c = pic(vP); vec2 q = clamp((vP - uBox.xy) * uBox.zw, 0.0, 1.0); float n = uLash.x, k = clamp(uF.z, 0.0, 1.0) * n;',
+    '  if (k > 0.001) {',
+    '    float i = min(floor(k), n - 1.0), f = smoothstep(0.25, 0.75, k - i); q.x = clamp(q.x, uLash.y, 1.0 - uLash.y);',
+    '    vec3 b = texture2D(uLid, vec2((i + q.x) / (n + 1.0), q.y)).rgb, a = i < 0.5 ? c : texture2D(uLid, vec2((i - 1.0 + q.x) / (n + 1.0), q.y)).rgb;',
+    '    c = mix(c, mix(a, b, f), texture2D(uLid, vec2((n + q.x) / (n + 1.0), q.y)).r);',
+    '  }',
+    '  gl_FragColor = cut(c);',
+    '}',
+  ].join('\n');
+
   // ---- the moving picture -----------------------------------------------------
   // Effects that live here, and how many one wallpaper may have. The server
   // checks the same limits.
@@ -305,9 +321,10 @@
     var NAMES = ['a', 'w0', 'w1', 'w2', 'ad'];
     var progs = { plain: H.compile(gl, VERTEX, PLAIN, NAMES) };
     if (defs) progs.surface = H.compile(gl, VERTEX, defs + SURFACE, NAMES);
-    var lidded = (cfg.lids || []).length > 0;
+    var lidded = (cfg.lids || []).some(function (l) { return !l.steps; }), stepped = (cfg.lids || []).some(function (l) { return l.steps; });
     if (fx.blink) progs.eye = H.compile(gl, VERTEX, EYE, NAMES);
     if (fx.blink && lidded) progs.lid = H.compile(gl, VERTEX, LID, NAMES);
+    if (fx.blink && stepped) progs.shut = H.compile(gl, VERTEX, SHUT, NAMES);
 
     var out = null, plate = null, regions = null, layers = [], eyes = [], asp = 1, crop = E.crop;
     var pics = {}, rest = {}; // loaded pictures: plate, depth, cut0...
@@ -568,11 +585,12 @@
         }
         var tex = H.texture(gl, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
         // the painted lid of this eye, if there is one
-        var lid = null, box = null, lash = null, x0, x1, by0, by1;
+        var lid = null, box = null, lash = null, steps = 0, x0, x1, by0, by1;
         (cfg.lids || []).forEach(function (l, i) {
           var b = l.box; if (lid || !pics['lid' + i] || cx / asp < b[0] || cx / asp > b[2] || cy < b[1] || cy > b[3]) return;
           box = [b[0], b[1], 1 / (b[2] - b[0]), 1 / (b[3] - b[1])]; lid = H.texture(gl, false);
           var n = parseInt(l.lash.slice(1), 16); lash = [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.parts ? 1 : 0];
+          if (l.steps) { steps = l.steps; lash = [steps, 0.5 * (steps + 1) / pics['lid' + i].naturalWidth, 0, 0]; }
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics['lid' + i]); x0 = b[0]; x1 = b[2]; by0 = b[1]; by1 = b[3];
         });
         var bx = rx * 1.05 / asp, by = open * 2.4 + Math.abs(ax[1]) * rx, nx = 32, ny = 24, idx = [];
@@ -581,7 +599,7 @@
         // the eye that shows is the one on the topmost cut-out
         var layer = home(H.maskOf([poly], mw, mh, 0.002));
         cuts.forEach(function (c) { if (sampler(c.mask, mw, mh)(cx / asp, cy) > 0.5) layer = c.layer; });
-        return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
+        return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, steps: steps, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
       }
     };
 
@@ -712,7 +730,7 @@
           eyes.forEach(function (e) {
             var shut = E.shut !== undefined ? E.shut : (self.shut || [])[e.who] || 0;
             if (e.layer !== l || shut < 0.002) return;
-            var u = use(e.lid ? progs.lid : progs.eye, l);
+            var u = use(e.steps ? progs.shut : e.lid ? progs.lid : progs.eye, l);
             if (e.lid) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, e.lid); gl.uniform1i(u.uLid, 3); gl.uniform4f(u.uBox, e.box[0], e.box[1], e.box[2], e.box[3]); gl.uniform4f(u.uLash, e.lash[0], e.lash[1], e.lash[2], e.lash[3]); }
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.uniform1i(u.uCurve, 2); gl.activeTexture(gl.TEXTURE0);
             gl.uniform4f(u.uE, e.E[0], e.E[1], e.E[2], e.E[3]); gl.uniform4f(u.uF, e.F[0], e.F[1], Math.min(1, shut), bl.o.lid === 'fur' || (bl.o.lid === 'auto' && slow) ? 1 : 0);

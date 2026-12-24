@@ -64,7 +64,7 @@ let nextDropIn = 0;
 let t = 0;                 // simulation time in seconds
 let flowX, flowY, cols, rows;
 let grain, veil;
-let frameInterval = 1000 / 30, lastFrame = 0, reseedTimer = 0;
+let frameInterval = 1000 / 30, lastFrame = 0, drawn = 0, reseedTimer = 0;
 
 // ---------- Wallpaper Engine properties ----------
 window.wallpaperPropertyListener = {
@@ -352,8 +352,9 @@ function buildVeil() {
 function draw() {
   const now = millis();
   if (now - lastFrame < frameInterval - 1) return;
-  const dt = min(0.1, (now - lastFrame) / 1000) * P.speed;
-  lastFrame = now;
+  const dt = min(0.1, (now - drawn) / 1000) * P.speed;
+  drawn = now;
+  lastFrame = Math.max(lastFrame + frameInterval, now - frameInterval); // carry what is left over
   t += dt;
 
   nextDropIn -= dt;

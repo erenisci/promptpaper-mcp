@@ -159,6 +159,9 @@ type Lid struct {
 	// Parts tells that the blue of the mask shows the eye without its lashes;
 	// before v1.2 the mask was grey.
 	Parts bool `json:"parts,omitempty"`
+	// Steps, if not 0, is how many pictures of the closing eye the image
+	// holds, side by side from open to shut, with the mask at the end.
+	Steps int `json:"steps,omitempty"`
 }
 
 // Limits of the pace.

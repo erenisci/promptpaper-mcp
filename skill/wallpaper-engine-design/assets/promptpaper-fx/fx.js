@@ -41,7 +41,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
   // annoying, so these are floors a wallpaper cannot go under, in real
   // seconds whatever the speed setting: least pause, longest pause, length.
   var LIMITS = {
-    blink: [6, 14, 0.8],
+    blink: [6, 14, 1.05],
     slowblink: [14, 30, 1.7],
     flick: [9, 22, 0.7],
     tail: [7, 18, 1.4],
@@ -285,6 +285,22 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     '}',
   ].join('\n');
 
+  // An eye that a model closed: pictures of it on its way down, side by side,
+  // and a mask at the end. uLash.x is how many there are. Between two of them
+  // it changes over quickly: a slow fade would show both lash lines.
+  var SHUT = HEAD + [
+    'uniform sampler2D uLid; uniform vec4 uF, uBox, uLash;',
+    'void main() {',
+    '  vec3 c = pic(vP); vec2 q = clamp((vP - uBox.xy) * uBox.zw, 0.0, 1.0); float n = uLash.x, k = clamp(uF.z, 0.0, 1.0) * n;',
+    '  if (k > 0.001) {',
+    '    float i = min(floor(k), n - 1.0), f = smoothstep(0.25, 0.75, k - i); q.x = clamp(q.x, uLash.y, 1.0 - uLash.y);',
+    '    vec3 b = texture2D(uLid, vec2((i + q.x) / (n + 1.0), q.y)).rgb, a = i < 0.5 ? c : texture2D(uLid, vec2((i - 1.0 + q.x) / (n + 1.0), q.y)).rgb;',
+    '    c = mix(c, mix(a, b, f), texture2D(uLid, vec2((n + q.x) / (n + 1.0), q.y)).r);',
+    '  }',
+    '  gl_FragColor = cut(c);',
+    '}',
+  ].join('\n');
+
   // ---- the moving picture -----------------------------------------------------
   // Effects that live here, and how many one wallpaper may have. The server
   // checks the same limits.
@@ -307,9 +323,10 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     var NAMES = ['a', 'w0', 'w1', 'w2', 'ad'];
     var progs = { plain: H.compile(gl, VERTEX, PLAIN, NAMES) };
     if (defs) progs.surface = H.compile(gl, VERTEX, defs + SURFACE, NAMES);
-    var lidded = (cfg.lids || []).length > 0;
+    var lidded = (cfg.lids || []).some(function (l) { return !l.steps; }), stepped = (cfg.lids || []).some(function (l) { return l.steps; });
     if (fx.blink) progs.eye = H.compile(gl, VERTEX, EYE, NAMES);
     if (fx.blink && lidded) progs.lid = H.compile(gl, VERTEX, LID, NAMES);
+    if (fx.blink && stepped) progs.shut = H.compile(gl, VERTEX, SHUT, NAMES);
 
     var out = null, plate = null, regions = null, layers = [], eyes = [], asp = 1, crop = E.crop;
     var pics = {}, rest = {}; // loaded pictures: plate, depth, cut0...
@@ -570,11 +587,12 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         }
         var tex = H.texture(gl, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
         // the painted lid of this eye, if there is one
-        var lid = null, box = null, lash = null, x0, x1, by0, by1;
+        var lid = null, box = null, lash = null, steps = 0, x0, x1, by0, by1;
         (cfg.lids || []).forEach(function (l, i) {
           var b = l.box; if (lid || !pics['lid' + i] || cx / asp < b[0] || cx / asp > b[2] || cy < b[1] || cy > b[3]) return;
           box = [b[0], b[1], 1 / (b[2] - b[0]), 1 / (b[3] - b[1])]; lid = H.texture(gl, false);
           var n = parseInt(l.lash.slice(1), 16); lash = [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.parts ? 1 : 0];
+          if (l.steps) { steps = l.steps; lash = [steps, 0.5 * (steps + 1) / pics['lid' + i].naturalWidth, 0, 0]; }
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics['lid' + i]); x0 = b[0]; x1 = b[2]; by0 = b[1]; by1 = b[3];
         });
         var bx = rx * 1.05 / asp, by = open * 2.4 + Math.abs(ax[1]) * rx, nx = 32, ny = 24, idx = [];
@@ -583,7 +601,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         // the eye that shows is the one on the topmost cut-out
         var layer = home(H.maskOf([poly], mw, mh, 0.002));
         cuts.forEach(function (c) { if (sampler(c.mask, mw, mh)(cx / asp, cy) > 0.5) layer = c.layer; });
-        return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
+        return { layer: layer, tex: tex, E: [cx, cy, ax[0] * rx, ax[1] * rx], F: [hgt, thick * open], lid: lid, steps: steps, box: box, lash: lash, buf: self.mesh(layer, Math.max(0, x0), Math.max(0, by0), Math.min(1, x1), Math.min(1, by1), nx, ny), idx: self.index(idx) };
       }
     };
 
@@ -714,7 +732,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
           eyes.forEach(function (e) {
             var shut = E.shut !== undefined ? E.shut : (self.shut || [])[e.who] || 0;
             if (e.layer !== l || shut < 0.002) return;
-            var u = use(e.lid ? progs.lid : progs.eye, l);
+            var u = use(e.steps ? progs.shut : e.lid ? progs.lid : progs.eye, l);
             if (e.lid) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, e.lid); gl.uniform1i(u.uLid, 3); gl.uniform4f(u.uBox, e.box[0], e.box[1], e.box[2], e.box[3]); gl.uniform4f(u.uLash, e.lash[0], e.lash[1], e.lash[2], e.lash[3]); }
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.uniform1i(u.uCurve, 2); gl.activeTexture(gl.TEXTURE0);
             gl.uniform4f(u.uE, e.E[0], e.E[1], e.E[2], e.E[3]); gl.uniform4f(u.uF, e.F[0], e.F[1], Math.min(1, shut), bl.o.lid === 'fur' || (bl.o.lid === 'auto' && slow) ? 1 : 0);
@@ -2136,7 +2154,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     'uniform float uT, uPix;',
     'uniform vec2 uFlow[4];',
     'uniform vec4 uFlowK;',
-    'uniform float uFlowP;',
+    'uniform vec4 uFlowP;',
     'uniform vec4 uSway;',      // strength and speed of sway 1 and 2
     'uniform vec4 uHaze;',      // strength, speed
     'uniform vec4 uStars;',     // density, size in px, twinkle, strength
@@ -2197,10 +2215,14 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     '  for (int i = 0; i < FX_NF; i++) {',
     '    float w = ma[i] * uFlowK[i];',
     '    if (w > 0.002) {',
-    '      float ph = fract(t / uFlowP + noise(p * 5.0 + float(i) * 3.0) * 0.5);',
-    '      vec2 v = uFlow[i] * uFlowP;',
+    '      float at = t / uFlowP[i] + noise(p * 5.0 + float(i) * 3.0) * 0.5, ph = fract(at);',
+    '      vec2 v = uFlow[i] * uFlowP[i];',
     '      float k = 1.0 - abs(2.0 * ph - 1.0);',
-    '      vec2 s1 = q - v * ph, s2 = q - v * fract(ph + 0.5);',
+    // every run starts a little elsewhere, while it cannot be seen: with
+    // the same two runs over and over, a waterfall repeats every 2 s. The
+    // number of the run wraps so that it fits into SHADER_PERIOD
+    '      float r1 = noise(vec2(mod(floor(at), 64.0) * 7.0 + 0.5, float(i) * 5.0 + 0.5)), r2 = noise(vec2(mod(floor(at + 0.5), 64.0) * 7.0 + 0.5, float(i) * 5.0 + 90.5));',
+    '      vec2 s1 = q - v * (ph - 0.5 + 0.7 * (r1 - 0.5)), s2 = q - v * (fract(ph + 0.5) - 0.5 + 0.7 * (r2 - 0.5));',
     '      vec3 c1 = mix(col, pic(s1), texture2D(uA, snap(s1))[i]), c2 = mix(col, pic(s2), texture2D(uA, snap(s2))[i]);',
     '      vec3 c = c1 * k + c2 * (1.0 - k);',
     '      col = mix(col, c, min(1.0, w));',
@@ -2830,7 +2852,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
 
   // Shaders get time modulo this many seconds: float32 loses precision as
   // time grows (after days noise would step and lights jitter). 16384 s is a
-  // multiple of the 4 s flow period, so flows continue seamlessly; anything
+  // multiple of every flow period, so flows continue seamlessly; anything
   // else changes phase once every four and a half hours.
   var SHADER_PERIOD = 16384;
 
@@ -2987,7 +3009,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     }
 
     var lightsU = new Float32Array(128), lightsC = new Float32Array(96);
-    var flowU = new Float32Array(8), flowK = new Float32Array(4);
+    var flowU = new Float32Array(8), flowK = new Float32Array(4), flowP = new Float32Array([4, 4, 4, 4]);
     var flash = { next: 0, start: -10 }, strikes = mulberry32(E.seed + 7919);
     var glitch = { next: 0, until: -1, rnd: mulberry32(E.seed + 4099) };
 
@@ -3039,10 +3061,13 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
         flowU[i * 2] = Math.cos(ang) * sp * ih / iw;
         flowU[i * 2 + 1] = Math.sin(ang) * sp;
         flowK[i] = o.amount;
+        // clouds that start over every 4 s only pulse: slow things get the
+        // time to go somewhere (powers of two, for SHADER_PERIOD)
+        flowP[i] = sp > 0.02 ? 4 : sp > 0.01 ? 8 : 16;
       });
       gl.uniform2fv(u.uFlow, flowU);
       gl.uniform4fv(u.uFlowK, flowK);
-      gl.uniform1f(u.uFlowP, 4);
+      gl.uniform4fv(u.uFlowP, flowP);
 
       var sw = byType.sway || [], s0 = live(sw[0]), s1 = live(sw[1]);
       gl.uniform4f(u.uSway, s0 ? s0.amount : 0, s0 ? s0.speed : 1, s1 ? s1.amount : 0, s1 ? s1.speed : 1);

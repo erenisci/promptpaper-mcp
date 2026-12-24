@@ -186,6 +186,15 @@ var (
 // limits how long a tool call may take does not cut it off. It waits up to
 // patience and then reports how far it is; call it again to go on waiting.
 func StartInstall(ctx context.Context, patience time.Duration) (Download, error) {
+	return startInstall(ctx, patience, Tools)
+}
+
+// StartInstallPainter does the same for the painter.
+func StartInstallPainter(ctx context.Context, patience time.Duration) (Download, error) {
+	return startInstall(ctx, patience, PainterTools)
+}
+
+func startInstall(ctx context.Context, patience time.Duration, tools []Tool) (Download, error) {
 	dir, err := Dir()
 	if err != nil {
 		return Download{}, err
@@ -193,14 +202,14 @@ func StartInstall(ctx context.Context, patience time.Duration) (Download, error)
 	installMu.Lock()
 	done := installing
 	if done == nil {
-		if m, _ := Missing(dir); len(m) == 0 {
+		if m, _ := missingOf(tools, dir); len(m) == 0 {
 			installMu.Unlock()
 			return Download{}, nil
 		}
 		done = make(chan struct{})
 		installing, installErr = done, nil
 		go func() {
-			err := Install(context.Background())
+			err := install(context.Background(), tools)
 			installMu.Lock()
 			installErr, installing = err, nil
 			installMu.Unlock()
@@ -215,7 +224,7 @@ func StartInstall(ctx context.Context, patience time.Duration) (Download, error)
 	}
 	installMu.Lock()
 	defer installMu.Unlock()
-	_, left := Missing(dir)
+	_, left := missingOf(tools, dir)
 	d := Download{Running: installing != nil, Bytes: left, Err: installErr}
 	if d.Running {
 		d.Bytes = max(0, left-bytesLoaded.Load())

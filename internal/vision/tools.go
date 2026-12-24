@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -37,6 +38,10 @@ type Tool struct {
 	License string
 	Job     string // what it is for, in plain words
 }
+
+// livePortrait is the revision of the LivePortrait files. They come without
+// the InsightFace models of that project, which are not free for every use.
+const livePortrait = "4f87a3fe97fb373993ba769cacefd7ec37e29b5a"
 
 // Tools lists everything Install fetches. Revisions are pinned in the URLs.
 var Tools = []Tool{
@@ -81,6 +86,36 @@ var Tools = []Tool{
 		Bytes: 99060839, SHA256: "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
 		License: "Apache-2.0", Job: "measures how far away everything is",
 	},
+	{
+		File: drawingModel, URL: hf("baker76/upscale-models", "51fff71c86057282534d1221074bbd06116ceb8f", "RealESRGAN_anime_x4.onnx"),
+		Bytes: 18688425, SHA256: "0aa233a2a6089db996ceabcfe217d728fdc14e021253f9480390893b28d493bc",
+		License: "BSD-3-Clause", Job: "draws a soft or small drawing again with clean lines (Real-ESRGAN)",
+	},
+	{
+		File: "eyes-look.onnx", URL: hf("irhamtri/liveportrait-onnx", livePortrait, "appearance-feature-extractor.onnx"),
+		Bytes: 3355896, SHA256: "d070afccca7f528ffb0ef5052b21588b42225a996661833f7bdede562d1ab921",
+		License: "MIT", Job: "closes the eyes of a face (LivePortrait)",
+	},
+	{
+		File: "eyes-motion.onnx", URL: hf("irhamtri/liveportrait-onnx", livePortrait, "motion-extractor-fp16.onnx"),
+		Bytes: 56475764, SHA256: "d7bbf8e35a5f783c92d0dedf2ba230e7b49b057c6ec0fdcf14f808b370527588",
+		License: "MIT", Job: "closes the eyes of a face (LivePortrait)",
+	},
+	{
+		File: "eyes-close.onnx", URL: hf("irhamtri/liveportrait-onnx", livePortrait, "stitching-eye.onnx"),
+		Bytes: 580926, SHA256: "b9a2086c4d757c9be71b9b290d020678406da6a33c6247252c4bb0aeeff48afc",
+		License: "MIT", Job: "closes the eyes of a face (LivePortrait)",
+	},
+	{
+		File: "eyes-stitch.onnx", URL: hf("irhamtri/liveportrait-onnx", livePortrait, "stitching.onnx"),
+		Bytes: 182363, SHA256: "8e33658425e3f1014dc35b28f60ca7459189e8f78f20540262a2fe5ac1dc6ec7",
+		License: "MIT", Job: "closes the eyes of a face (LivePortrait)",
+	},
+	{
+		File: "eyes-paint.onnx", URL: hf("irhamtri/liveportrait-onnx", livePortrait, "warping-spade-4d-mixed.onnx"),
+		Bytes: 219513806, SHA256: "a957bc30be939063e0cb65560a6f7e2a24e61696918e9c5100eb778440c0ccfb",
+		License: "MIT", Job: "closes the eyes of a face (LivePortrait)",
+	},
 }
 
 func hf(repo, revision, file string) string {
@@ -104,8 +139,10 @@ func Dir() (string, error) {
 }
 
 // Missing lists the tools not in dir yet, and how much there is to download.
-func Missing(dir string) (missing []Tool, bytes int64) {
-	for _, t := range Tools {
+func Missing(dir string) (missing []Tool, bytes int64) { return missingOf(Tools, dir) }
+
+func missingOf(tools []Tool, dir string) (missing []Tool, bytes int64) {
+	for _, t := range tools {
 		if info, err := os.Stat(filepath.Join(dir, t.File)); err != nil || info.Size() != t.Bytes {
 			missing = append(missing, t)
 			bytes += t.Bytes
@@ -129,7 +166,9 @@ var client = &http.Client{Timeout: 30 * time.Minute}
 // Install downloads the tools that are missing. A file is written under a
 // temporary name and gets its real one only when its checksum matches, so an
 // interrupted or altered download is never used.
-func Install(ctx context.Context) error {
+func Install(ctx context.Context) error { return install(ctx, Tools) }
+
+func install(ctx context.Context, tools []Tool) error {
 	dir, err := Dir()
 	if err != nil {
 		return err
@@ -137,7 +176,7 @@ func Install(ctx context.Context) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	missing, _ := Missing(dir)
+	missing, _ := missingOf(tools, dir)
 	for _, t := range missing {
 		bytesLoaded.Store(0)
 		if err := fetch(ctx, t, dir); err != nil {
@@ -148,6 +187,9 @@ func Install(ctx context.Context) error {
 }
 
 func fetch(ctx context.Context, t Tool, dir string) error {
+	if t.Bytes > manyParts {
+		return fetchInParts(ctx, t, dir)
+	}
 	var src io.ReadCloser
 	if t.Inside != "" {
 		r, err := openInZip(ctx, t.URL, t.Inside)
@@ -185,6 +227,95 @@ func fetch(ctx context.Context, t Tool, dir string) error {
 		return errors.New("the download does not match its checksum, so it was thrown away; try again later")
 	}
 	return os.Rename(tmp.Name(), filepath.Join(dir, t.File))
+}
+
+// Files above manyParts are fetched in several parts at once: a single
+// connection to the model servers slowed to a crawl in the middle of one.
+const (
+	manyParts  = 300 << 20
+	partBytes  = 32 << 20
+	partsAtOne = 6
+)
+
+func fetchInParts(ctx context.Context, t Tool, dir string) error {
+	tmp, err := os.CreateTemp(dir, "download-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // a no-op once renamed
+	defer tmp.Close()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	starts := make(chan int64)
+	var wg sync.WaitGroup
+	for range partsAtOne {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for at := range starts {
+				var err error
+				for try := range 5 {
+					if err = fetchPart(ctx, t.URL, tmp, at, min(partBytes, t.Bytes-at)); err == nil || ctx.Err() != nil {
+						break
+					}
+					time.Sleep(time.Duration(try+1) * time.Second)
+				}
+				if err != nil {
+					cancel(err)
+				}
+			}
+		}()
+	}
+	for at := int64(0); at < t.Bytes && ctx.Err() == nil; at += partBytes {
+		select {
+		case starts <- at:
+		case <-ctx.Done():
+		}
+	}
+	close(starts)
+	wg.Wait()
+	if ctx.Err() != nil {
+		return context.Cause(ctx)
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	sum := sha256.New()
+	if _, err := io.Copy(sum, tmp); err != nil {
+		return err
+	}
+	if hex.EncodeToString(sum.Sum(nil)) != t.SHA256 {
+		return errors.New("the download does not match its checksum, so it was thrown away; try again later")
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), filepath.Join(dir, t.File))
+}
+
+func fetchPart(ctx context.Context, url string, to io.WriterAt, at, size int64) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	resp, err := get(ctx, url, fmt.Sprintf("%d-%d", at, at+size-1))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("download failed: %s", resp.Status)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, size+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(data)) != size {
+		return errors.New("download failed: a part has the wrong size")
+	}
+	if _, err := to.WriteAt(data, at); err != nil {
+		return err
+	}
+	bytesLoaded.Add(size)
+	return nil
 }
 
 // counter counts the bytes of the file being downloaded.

@@ -1,0 +1,26 @@
+# version: 0.0.0
+
+var {
+    model_path = "m/klein.gguf"
+    vae_path = "m/vae.safetensors"
+    words_path = "words.npy"
+    reference_path = "in.png"
+    output_path = "out.png"
+    seed = 1
+}
+
+fn main() {
+    pixels = image::to_f32(image::load(reference_path), channels = 3)
+    size = tensor::shape(pixels)
+    model = load_dit(model_path, family = "flux2_klein", params_backend = "cpu")
+    vae = load_vae(vae_path, family = "flux2_klein", params_backend = "cpu")
+    reference = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = make_rng("cuda", seed = seed)))
+    condition = {crossattn = tensor::load(words_path)}
+    predict = predictor(model, condition, ref_latents = [reference], ref_index_mode = "increase")
+    base = tensor::zeros(latent_shape(vae, width = size[0], height = size[1]))
+    sigmas = make_sigmas(predict, latent = base, steps = 4, scheduler = "flux2")
+    rng = make_rng("cuda", seed = seed)
+    start = add_noise(predict, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
+    latent = sample(start, sigmas, predict = predict, method = "euler", rng = rng)
+    return {output_path = image::save(output_path, vae_decode(vae, dit_to_vae_latents(vae, latent)))}
+}

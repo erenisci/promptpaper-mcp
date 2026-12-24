@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,6 +28,30 @@ func TestToolAnnotations(t *testing.T) {
 	}
 	if len(tools.Tools) == 0 {
 		t.Fatal("no tools")
+	}
+	// the bundle announces exactly the tools the server has
+	var manifest struct {
+		Tools []struct{ Name string }
+	}
+	data, err := os.ReadFile("../../manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	announced := map[string]bool{}
+	for _, tool := range manifest.Tools {
+		announced[tool.Name] = true
+	}
+	for _, tool := range tools.Tools {
+		if !announced[tool.Name] {
+			t.Errorf("%s is missing in manifest.json", tool.Name)
+		}
+		delete(announced, tool.Name)
+	}
+	for name := range announced {
+		t.Errorf("manifest.json announces %s, which the server does not have", name)
 	}
 	for _, tool := range tools.Tools {
 		a := tool.Annotations

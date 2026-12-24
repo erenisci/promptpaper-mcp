@@ -374,7 +374,7 @@ let last = 0, start = 0, prev = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - last < frameInterval - 1) return;
-  last = now;
+  last = Math.max(last + frameInterval, now - frameInterval); // carry what is left over
   if (!start) { start = now; prev = now; }
   const dt = Math.min(0.1, (now - prev) / 1000);
   prev = now;

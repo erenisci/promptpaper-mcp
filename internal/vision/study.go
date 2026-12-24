@@ -23,6 +23,8 @@ type Part struct {
 	// Style changes how it moves.
 	Style string `json:"style,omitempty" jsonschema:"how it moves. face and head: idle (default), look (now and then turns), nod (to music), still. animal: standing (default), lying. hair and cloth: calm, breeze (default), wind"`
 	// Rate is breaths per minute.
+	// Lids says that a face is drawn, and how its shut eyes look.
+	Lids string  `json:"lids,omitempty" jsonschema:"only for a face that is drawn, painted or rendered, never for a photograph of a real person: how its shut eyes look when the painter closes them. lashes: with lashes. plain: one clean line, for men and simple drawings. Leave it out for photographs"`
 	Rate float64 `json:"rate,omitempty" jsonschema:"breaths per minute of a face or animal: 12 a resting person, elk or horse, 15 a tiger, 22 a cat or dog"`
 }
 
@@ -61,6 +63,9 @@ type LidFact struct {
 	Thick float64 `json:"thick"`
 	// Parts tells that the picture shows the eye apart from its lashes.
 	Parts bool `json:"parts,omitempty"`
+	// Steps is how many pictures of the closing eye there are, if a model
+	// drew it.
+	Steps int `json:"steps,omitempty"`
 }
 
 // Area is an outlined thing.
@@ -124,6 +129,9 @@ func Check(parts []Part) error {
 			}
 		}
 		styles := map[string]string{"face": "idle look nod still", "head": "idle look nod still", "animal": "standing lying", "hair": "calm breeze wind", "cloth": "calm breeze wind"}
+		if p.Lids != "" && (p.Kind != "face" || (p.Lids != "lashes" && p.Lids != "plain")) {
+			return fail("lids is for a drawn face: lashes or plain")
+		}
 		if p.Style != "" && !strings.Contains(" "+styles[p.Kind]+" ", " "+p.Style+" ") {
 			return fail("unknown style %q; one of: %s", p.Style, styles[p.Kind])
 		}
@@ -421,7 +429,9 @@ func (s *studier) face(p Part, at Point) error {
 		}
 	}
 	if known {
-		s.blinks(p, f, ft)
+		if err := s.blinks(p, f, ft); err != nil {
+			return err
+		}
 	}
 	is, all := s.hairOf(ft, on)
 	s.hairs = append(s.hairs, hair{on, is, all, ft})
@@ -598,7 +608,10 @@ func (s *studier) breath() map[string]any {
 }
 
 // blinks closes the eyes of a face that can be seen well enough.
-func (s *studier) blinks(p Part, f *Face, ft *Features) {
+func (s *studier) blinks(p Part, f *Face, ft *Features) error {
+	if done, err := s.shuts(p, f, ft); done || err != nil {
+		return err
+	}
 	before, failed := [4]int{len(s.eyes), len(s.out.Lids), len(s.out.Eyes), len(s.out.Closeups)}, false
 	defer func() {
 		if !failed || len(s.eyes) == before[0] {
@@ -610,32 +623,39 @@ func (s *studier) blinks(p Part, f *Face, ft *Features) {
 		s.out.Eyes, s.out.Closeups = s.out.Eyes[:before[2]], s.out.Closeups[:before[3]]
 	}()
 	for i := range f.Eyes {
-		name := [2]string{"the left eye", "the right eye"}[i]
-		if f.EyeHalf[i] < 0.3*f.EyeHalf[1-i] {
-			s.note("one eye is hidden or seen from the side, so it does not blink")
-			continue
-		}
-		if f.leftOut(i, p.Not) {
-			s.note("%s does not blink, as asked", name)
-			continue
-		}
-		if f.Shut(s.img, i) {
-			s.note("%s is closed, so it does not blink", name)
-			continue
-		}
-		if f.Unclear(ft, i) {
-			s.note("%s cannot be made out (closed, or partly covered), so it does not blink; if it is open, point at it as kind eye", name)
-			continue
-		}
-		if by := f.Covered(ft, i); by != "" {
-			s.note("%s is behind %s, so it does not blink; if it can be seen clearly, point at it as kind eye", name, by)
+		if why := s.stays(p, f, ft, i); why != "" {
+			s.note("%s", why)
 			continue
 		}
 		eye, err := f.Eye(s.e, s.img, ft, i)
-		if !s.lid(eye, err, f.Eyes[i], name, false, f.Keep(s.img, ft, i), f.skinned(s.img)) && (eye == nil || !eye.Closed) {
+		if !s.lid(eye, err, f.Eyes[i], eyeNames[i], false, f.Keep(s.img, ft, i), f.skinned(s.img)) && (eye == nil || !eye.Closed) {
 			failed = true
 		}
 	}
+	return nil
+}
+
+var eyeNames = [2]string{"the left eye", "the right eye"}
+
+// stays tells why an eye of a face does not blink, or "" if it may.
+func (s *studier) stays(p Part, f *Face, ft *Features, i int) string {
+	name := eyeNames[i]
+	if f.EyeHalf[i] < 0.3*f.EyeHalf[1-i] {
+		return "one eye is hidden or seen from the side, so it does not blink"
+	}
+	if f.leftOut(i, p.Not) {
+		return name + " does not blink, as asked"
+	}
+	if f.Shut(s.img, i) {
+		return name + " is closed, so it does not blink"
+	}
+	if f.Unclear(ft, i) {
+		return name + " cannot be made out (closed, or partly covered), so it does not blink; if it is open, point at it as kind eye"
+	}
+	if by := f.Covered(ft, i); by != "" {
+		return name + " is behind " + by + ", so it does not blink; if it can be seen clearly, point at it as kind eye"
+	}
+	return ""
 }
 
 func (s *studier) head(area []Point, pivot Point, style string, angle, width float64) {
@@ -705,16 +725,80 @@ func (s *studier) lid(eye *Eye, err error, c Point, name string, fur bool, keep 
 			s.note("a lock of hair hangs across %s, and a closing lid would cut it, so it does not blink", name)
 			return false
 		}
-		eye.Outline = lid.Outline
-		s.out.Lids, s.out.LidFacts = append(s.out.Lids, lid), append(s.out.LidFacts, LidFact{lid.Box, lid.Lash, lid.Thick, true})
-		s.eyes = append(s.eyes, polygon(eye.Outline))
-		s.out.Eyes = append(s.out.Eyes, eye.Outline)
-		x0, y0, x1, y1 := span(eye.Outline)
-		w := x1 - x0
-		s.out.Closeups = append(s.out.Closeups, Box{max(0, x0-0.6*w), max(0, (y0+y1)/2-0.8*w*s.asp), min(1, x1+0.6*w), min(1, (y0+y1)/2+0.8*w*s.asp)})
+		s.closes(lid)
 		return true
 	}
 	return false
+}
+
+// closes adds an eye with its lid.
+func (s *studier) closes(l *Lid) {
+	s.out.Lids = append(s.out.Lids, l)
+	s.out.LidFacts = append(s.out.LidFacts, LidFact{l.Box, l.Lash, l.Thick, len(l.Steps) == 0, len(l.Steps)})
+	s.eyes = append(s.eyes, polygon(l.Outline))
+	s.out.Eyes = append(s.out.Eyes, l.Outline)
+	x0, y0, x1, y1 := span(l.Outline)
+	w := x1 - x0
+	s.out.Closeups = append(s.out.Closeups, Box{max(0, x0-0.6*w), max(0, (y0+y1)/2-0.8*w*s.asp), min(1, x1+0.6*w), min(1, (y0+y1)/2+0.8*w*s.asp)})
+}
+
+// shuts lets a model close the eyes of a face, if it can do faces like this
+// one. Hair before an eye does not matter to it. The painter also closes a
+// single eye, when the other is under hair or a hat.
+func (s *studier) shuts(p Part, f *Face, ft *Features) (bool, error) {
+	if len(s.eyes)+2 > maxEyes {
+		return false, nil
+	}
+	var lines [][]Point
+	var keep []func(p Point) bool
+	var notes []string
+	paints := p.Lids != "" && PainterInstalled()
+	for i := range f.Eyes {
+		if why := s.stays(p, f, ft, i); why != "" {
+			if !paints {
+				return false, nil
+			}
+			notes = append(notes, why)
+			continue
+		}
+		eye, err := f.Eye(s.e, s.img, ft, i)
+		if err != nil || eye.Closed || eye.Quality < 0.6 {
+			return false, nil
+		}
+		lines, keep = append(lines, eye.Outline), append(keep, f.Keep(s.img, ft, i))
+	}
+	if len(lines) == 0 {
+		return false, nil
+	}
+	if paints {
+		lids, err := s.e.PaintShut(s.img, f, p.Lids, lines, keep)
+		if err == nil {
+			for _, l := range lids {
+				s.closes(l)
+			}
+			for _, why := range notes {
+				s.note("%s", why)
+			}
+			return true, nil
+		}
+		if !errors.Is(err, errDrawn) {
+			s.note("the painter could not be used (%v), so the lids are simpler ones", err)
+		}
+	}
+	if len(notes) > 0 {
+		return false, nil
+	}
+	lids, err := s.e.Shut(s.img, f, lines)
+	if err != nil {
+		if errors.Is(err, errDrawn) {
+			err = nil
+		}
+		return false, err
+	}
+	for _, l := range lids {
+		s.closes(l)
+	}
+	return true, nil
 }
 
 // body adds a chest or flank that swells with every breath.
