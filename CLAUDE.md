@@ -134,6 +134,18 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - `if (now - last < interval - 1) return; last = now;` loses the leftover of every frame: 18 fps of 20 on a 144 Hz screen, 25 of 30 at 75 Hz. The engine and the guide carry it over (`last = Math.max(last + interval, now - interval)`).
 - With `playbackmaximized: pause` a maximized window on a monitor stops its wallpaper, so measure in a preview window. A page can report its own numbers with `new Image().src = "http://127.0.0.1:<port>/..."`.
 
+## Verified on this machine (2026-12-24), for v1.1.2
+
+- Bodies by weight maps (`rig.go`): moving areas with a soft edge made the head nod while hair and headphones stayed, and the shoulder ripple with a lock. The study now solves Laplace's equation inside the character's mask, with the head held at 1 and the body at 0, and saves the weights as pictures (`cfg.maps`, option `map` of `turn`, `strands` and `breathe`). Headphones against the face drifted 15.5 px before, 2.4 px after.
+- Hair is found by color and streakiness learned from the head map's surest hair (`hair.go`); places too smooth or far too dark (headphones, a leather jacket) must not teach it.
+- Tested on 17 pictures from Openverse and Wikimedia that no rule had been written for (several people, hats, cartoons, horses, dogs, cats). That found more than weeks with our own pictures; do it for every rule about characters.
+- The face model always answers, also for cartoons it does not know: 32 known faces scored 0.68 and more, 7 unknown ones 0.53 and less with the chin above the brow. Under 0.6 the pointed-at head breathes and turns, but does not blink.
+- The color below an eye can be a scarf or the iris (outline missed the eye). It must be found elsewhere on the face: skin was off by 0.75 of its brightness at most (a cheek in shadow), wrong places by 1.09 and more. The first limit, 0.6, silently stopped the headphones girl from blinking: run all our pictures again after every new limit.
+- If one eye of a face cannot close, neither does the other (it would wink forever). Every creature blinks in its own time (`pairs` in `live.js`).
+- Two cut-outs with half covered edges on the same line let the background shine through: keep the rear one going under the front one, and take the front one out only where ears or tails swing far.
+- Fur lids: the fill model shows its grid when enlarged, so only its smooth color is used; the hairs are the picture's own, mirrored at a smoothed upper edge (a ragged edge gives the grain of wood). The dark rim of the eye must be masked too, or the lid turns gray.
+- Judge eyelids and bodies in 1920x1080 close-ups cut out of a 4K page, in motion, never from small stills.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).
@@ -164,7 +176,7 @@ End users in Claude Desktop do not have these skills, so design knowledge that m
 - `examples/`: hand-tuned wallpapers grouped by Workshop tag, each with `example.json`, `README.md` and `preview.jpg`. Pictures are at least 3840 wide and freely licensed. `.github/readme/` holds the README's hero, the example recordings (WebP) and the mask figures. Code examples have an `index.html` and are built with `create_web_wallpaper`; an `analyze` section (arguments of `analyze_picture`) gives an animated picture its living motion, and the e2e skips it where the picture tools are missing; animated pictures have an `animate` section in `example.json` (arguments of `animate_image`, paths relative to the example) plus their source pictures. The e2e `examples` subtest builds each one through the tools and fails on a blank frame.
 - `internal/capture`: window screenshot. Win32 calls in `capture_windows.go` (std `syscall`, no x/sys), stub in `capture_other.go`, pixel helpers testable anywhere (blank check, motion map, visible motion judged against the Workshop study).
 - `internal/guide`: embedded authoring guide returned by `wallpaper_guide`.
-- `internal/vision`: what `analyze_picture` measures: eyes, faces, cut-outs, outlines, filled background, depth. `tools.go` pins the models by URL and SHA-256, `study.go` turns the parts Claude points at into effects, `features.go` maps the parts of a head, `lid.go` paints closed eyelids, `store.go` keeps analyses in the user's cache.
+- `internal/vision`: what `analyze_picture` measures: eyes, faces, cut-outs, outlines, filled background, depth. `tools.go` pins the models by URL and SHA-256, `study.go` turns the parts Claude points at into effects, `features.go` maps the parts of a head, `lid.go` paints closed eyelids, `rig.go` solves how much every place moves with the head, the breath and a lock, `hair.go` follows the hair over the character, `store.go` keeps analyses in the user's cache.
 - `internal/fx/live.js`: the living layer of the engine (mesh bending, blinking, breathing, flyers, depth camera); its rhythm limits are at the top.
 - `internal/fx`: the effect engine behind `animate_image`. `catalog.json` is the single source of truth for effects and options (validated in Go, prepended to `fx.js` as `PromptpaperFXCatalog`); `fx.js` moves the picture's own pixels in WebGL (scene, glow and final passes, masks in picture space snapped to the picture's edges) and draws overlays (snow, rain, layers) on a Canvas 2D on top. A test checks that every catalog effect exists in the engine.
 - `tools/fxpreview`: builds an example with an `animate` section into `out/preview/<name>` for a browser.
