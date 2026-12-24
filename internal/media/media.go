@@ -4,8 +4,9 @@
 package media
 
 import (
+	"errors"
 	"fmt"
-	"image"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -80,13 +81,10 @@ func Inspect(path string) (Info, error) {
 	}
 	info := Info{Path: path, Name: filepath.Base(path), Kind: Kind(path), Bytes: st.Size(), Modified: st.ModTime()}
 	if info.Kind == KindImage && !strings.EqualFold(filepath.Ext(path), ".svg") {
-		f, err := os.Open(path)
-		if err != nil {
+		if w, h, _, err := sizeOf(path); err == nil {
+			info.Width, info.Height = w, h
+		} else if errors.Is(err, fs.ErrPermission) {
 			return info, err
-		}
-		defer f.Close()
-		if cfg, _, err := image.DecodeConfig(f); err == nil {
-			info.Width, info.Height = cfg.Width, cfg.Height
 		}
 	}
 	return info, nil

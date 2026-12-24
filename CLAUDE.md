@@ -146,6 +146,11 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - Fur lids: the fill model shows its grid when enlarged, so only its smooth color is used; the hairs are the picture's own, mirrored at a smoothed upper edge (a ragged edge gives the grain of wood). The dark rim of the eye must be masked too, or the lid turns gray.
 - Judge eyelids and bodies in 1920x1080 close-ups cut out of a 4K page, in motion, never from small stills.
 
+## Verified on this machine (2026-12-24), after v1.1.2
+
+- Fur ended as if cut with scissors: no outline follows single hairs, and `Fill` clears a strip around the outline, so the fringe was in neither layer. Cut-outs that stay in their place now take that strip along with a soft edge (`furry` in `study.go`, width `fringe`, always narrower than the hole). Where another cut-out lies beside it the outline stays hard. A color guided filter alone brought back only a quarter of the lost fur. Compare the still page with the picture itself: the share of visibly different pixels fell from 1.0-1.6% to 0.04-0.35% on five of them.
+- Go's decoders ignore ICC profiles and EXIF orientation, browsers follow both. An Adobe RGB photo got a filled background and lids in other colors than the picture (11 of 255 on red), and a phone photo lay on its side for `analyze_picture` and `inspect_media`. `internal/media` now converts to sRGB (`icc.go`, checked against Little CMS) and turns pictures upright (`exif.go`) whenever it reads one.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).

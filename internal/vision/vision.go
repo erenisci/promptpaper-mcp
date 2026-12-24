@@ -351,6 +351,13 @@ func bounds(m *Mask, over float32) (Box, bool) {
 	return Box{float64(x0) / w, float64(y0) / h, float64(x1+1) / w, float64(y1+1) / h}, x1 >= 0
 }
 
+// fillSide is the width of the grid Fill marks its hole on, fringe how wide
+// fur and loose hair stand out from an outline, in cells of it.
+const (
+	fillSide = 640
+	fringe   = 7
+)
+
 // Fill paints over what the mask covers with what may lie behind it and
 // returns a new picture.
 func (e *Engine) Fill(img image.Image, m *Mask) (*image.RGBA, error) {
@@ -360,7 +367,7 @@ func (e *Engine) Fill(img image.Image, m *Mask) (*image.RGBA, error) {
 	out := image.NewRGBA(image.Rect(0, 0, W, H))
 	draw.Draw(out, out.Rect, img, b.Min, draw.Src)
 	// a little more than the thing: its glow and soft edge must go too
-	hole := &Mask{W: 640, H: max(1, 640*H/W)}
+	hole := &Mask{W: fillSide, H: max(1, fillSide*H/W)}
 	hole.A = make([]float32, hole.W*hole.H)
 	for y := 0; y < hole.H; y++ {
 		for x := 0; x < hole.W; x++ {
@@ -369,7 +376,7 @@ func (e *Engine) Fill(img image.Image, m *Mask) (*image.RGBA, error) {
 			}
 		}
 	}
-	hole.grow(6)
+	hole.grow(fringe + 3)
 	bb, ok := bounds(hole, 0.5)
 	if !ok {
 		return out, nil

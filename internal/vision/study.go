@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -989,7 +990,52 @@ func (s *studier) finish() error {
 	}
 	plate, err := s.e.Fill(s.img, all)
 	st.Plate = plate
+	hard := append([]*Mask(nil), st.Cutouts...)
+	for i, m := range hard {
+		if !s.flies(m) {
+			st.Cutouts[i] = m.furry(slices.Concat(hard[:i], hard[i+1:]))
+		}
+	}
 	return err
+}
+
+// flies reports whether a cut-out leaves its place.
+func (s *studier) flies(m *Mask) bool {
+	for _, p := range s.parts {
+		if p.Kind == "flyer" && m.At(p.At[0], p.At[1]) > 0.5 {
+			return true
+		}
+	}
+	return false
+}
+
+// furry lets a cut-out take a soft strip of what surrounds it along. No
+// outline follows single hairs, and Fill clears a strip around it, so fur
+// and loose hair ended as if cut with scissors. A living thing moves by a
+// few pixels, which the strip hides. Where one of the others lies next to
+// it, the outline stays: that one brings its own pixels.
+func (m *Mask) furry(others []*Mask) *Mask {
+	w := 1280
+	soft := m.resized(w, max(1, w*m.H/m.W))
+	if soft == m {
+		soft = &Mask{W: m.W, H: m.H, A: slices.Clone(m.A)}
+	}
+	soft.grow(fringe * w / fillSide)
+	soft.blur(fringe * w / fillSide / 4)
+	soft.blur(fringe * w / fillSide / 4)
+	out := &Mask{W: m.W, H: m.H, A: slices.Clone(m.A)}
+	if out.W < w {
+		out = m.resized(w, soft.H)
+	}
+	for i, v := range out.A {
+		x, y := (float64(i%out.W)+0.5)/float64(out.W), (float64(i/out.W)+0.5)/float64(out.H)
+		a := soft.At(x, y)
+		for _, o := range others {
+			a = min(a, 1-o.At(x, y))
+		}
+		out.A[i] = max(v, a)
+	}
+	return out
 }
 
 // ---- shapes, in fractions of the picture

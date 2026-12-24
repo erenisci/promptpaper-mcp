@@ -21,39 +21,38 @@ const ShrinkSide = 3840
 
 // Shrink scales the JPEG or PNG at path down in place so that the part
 // given by crop ([left, top, right, bottom] fractions; nil for all of it)
-// is at most maxSide on its longest side. It reports whether it changed the
+// is at most maxSide on its longest side, and turns a photo that lies on
+// its side in the file. It reports whether it changed the
 // file. Other formats, and pictures already small enough, are left alone.
 func Shrink(path string, crop []float64, maxSide int) (bool, error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
 		return false, nil
 	}
-	f, err := os.Open(path)
-	if err != nil {
+	if _, err := os.Stat(path); err != nil {
 		return false, err
 	}
-	cfg, _, err := image.DecodeConfig(f)
-	f.Close()
+	fw, fh, turn, err := sizeOf(path)
 	if err != nil {
 		return false, nil // not ours to judge; the engine or checkImage will say
 	}
-	cw, ch := CroppedSize(cfg.Width, cfg.Height, crop)
-	k := float64(maxSide) / max(cw, ch)
-	if k >= 1 || cfg.Width*cfg.Height > maxDecodePixels {
+	cw, ch := CroppedSize(fw, fh, crop)
+	k := min(1, float64(maxSide)/max(cw, ch))
+	if k >= 1 && turn == 1 || fw*fh > maxDecodePixels {
 		return false, nil
 	}
 	src, err := decodeLimited(path)
 	if err != nil {
 		return false, err
 	}
-	w, h := max(1, int(float64(cfg.Width)*k+0.5)), max(1, int(float64(cfg.Height)*k+0.5))
+	w, h := max(1, int(float64(fw)*k+0.5)), max(1, int(float64(fh)*k+0.5))
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
 	var buf bytes.Buffer
 	if ext == ".png" {
 		err = png.Encode(&buf, dst)
 	} else {
-		err = jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 90})
+		err = jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 92})
 	}
 	if err != nil {
 		return false, err

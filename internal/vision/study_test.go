@@ -169,3 +169,37 @@ func TestHeadTurnsAtTheNeck(t *testing.T) {
 		t.Error("both must hold the two of them")
 	}
 }
+
+// A cut-out takes the fur around its outline along, but nothing of the
+// thing beside it.
+func TestFurStaysOn(t *testing.T) {
+	const w, h = 1280, 720
+	block := func(x0, x1 int) *Mask {
+		m := &Mask{W: w, H: h, A: make([]float32, w*h)}
+		for y := 200; y < 500; y++ {
+			for x := x0; x < x1; x++ {
+				m.A[y*w+x] = 1
+			}
+		}
+		return m
+	}
+	cat, dog := block(400, 700), block(700, 900)
+	got := cat.furry([]*Mask{dog})
+	at := func(x int) float32 { return got.A[350*w+x] }
+	if at(550) != 1 || cat.A[350*w+390] != 0 {
+		t.Error("the cut-out itself changed")
+	}
+	if at(394) < 0.9 {
+		t.Errorf("fur just outside the outline is lost: %.2f", at(394))
+	}
+	if v := at(386); v < 0.2 || v > 0.8 {
+		t.Errorf("the strip has no soft edge: %.2f", v)
+	}
+	// it must end inside the hole Fill makes, or fur would show twice
+	if at(374) != 0 {
+		t.Errorf("the strip is wider than what Fill clears: %.2f", at(374))
+	}
+	if at(705) != 0 {
+		t.Errorf("it took %.2f of its neighbour", at(705))
+	}
+}

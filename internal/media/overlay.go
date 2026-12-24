@@ -36,26 +36,26 @@ var shapeColors = []color.RGBA{
 	{230, 120, 255, 255}, {255, 150, 60, 255}, {90, 255, 230, 255}, {255, 255, 255, 255},
 }
 
-// decodeLimited opens and decodes an image, refusing huge ones.
+// decodeLimited opens and decodes an image, refusing huge ones. Its colors
+// are sRGB and it stands upright, as a browser shows it.
 func decodeLimited(path string) (image.Image, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	cfg, _, err := image.DecodeConfig(f)
+	w, h, turn, err := sizeOf(path)
 	if err != nil {
 		return nil, fmt.Errorf("not a supported image (png, jpeg, gif, webp, bmp): %w", err)
 	}
-	if cfg.Width*cfg.Height > maxDecodePixels {
+	if w*h > maxDecodePixels {
 		return nil, fmt.Errorf("image is too large to open (%dx%d, %d megapixels; the limit is %d): use a smaller copy, 7680 pixels wide is plenty for a 4K screen",
-			cfg.Width, cfg.Height, cfg.Width*cfg.Height/1_000_000, maxDecodePixels/1_000_000)
+			w, h, w*h/1_000_000, maxDecodePixels/1_000_000)
 	}
-	if _, err := f.Seek(0, 0); err != nil {
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return nil, err
 	}
-	src, _, err := image.Decode(f)
-	return src, err
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	return upright(toSRGB(src, profileOf(data)), turn), nil
 }
 
 // scaled returns the part of src inside crop (fractions; nil = all),
