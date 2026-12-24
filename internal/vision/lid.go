@@ -31,17 +31,21 @@ type Lid struct {
 	// drew it. Then Mask tells where they replace the picture, and the rest
 	// is empty.
 	Steps []*image.RGBA
+	// Ways leads from each picture to the next: from the picture itself to
+	// the first step, from there to the second, and so on.
+	Ways []*flow
 }
 
 // Image puts the skin and the masks side by side, as the engine reads them:
 // all of it in red, the lashes in green, the eye in blue. Steps lie in a row,
-// the mask at the end.
+// the mask at the end, and below each the way that leads to it.
 func (l *Lid) Image() image.Image {
 	if n := len(l.Steps); n > 0 {
 		w, h := l.Mask.W, l.Mask.H
-		out := image.NewRGBA(image.Rect(0, 0, (n+1)*w, h))
+		out := image.NewRGBA(image.Rect(0, 0, (n+1)*w, 2*h))
 		for i, s := range l.Steps {
 			draw.Draw(out, s.Rect.Add(image.Pt(i*w, 0)), s, image.Point{}, draw.Src)
+			draw.Draw(out, s.Rect.Add(image.Pt(i*w, h)), l.Ways[i].picture(w, h), image.Point{}, draw.Src)
 		}
 		draw.Draw(out, image.Rect(n*w, 0, (n+1)*w, h), l.Mask.Image(), image.Point{}, draw.Src)
 		return out
@@ -82,6 +86,11 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 			free.A[i] = 1
 		}
 	}
+	// the map of the head is coarse, and its steps would show at the lid
+	free.blur(3)
+	for i, v := range free.A {
+		free.A[i] = float32(math.Round(float64(v)))
+	}
 	c := newCloseEye(scaled(img, r, side, side), ring, free)
 	l := &Lid{Outline: outline}
 	if !fur && !sure {
@@ -96,7 +105,7 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 	if skinned != nil && !skinned(c.skin) {
 		return nil, errNoSkin
 	}
-	mask := c.whole()
+	mask := c.whole(fur)
 	lash, hex, thick := c.lashes(mask)
 	l.Lash, l.Thick = hex, thick
 	skin := c.mix(mask)
@@ -114,6 +123,9 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 	if !fur && c.halo(mask, skin) {
 		skin = c.mix(mask)
 	}
+	if !fur && c.shaded(mask) {
+		skin = c.mix(mask)
+	}
 	eye, still := c.parts(mask, skin, lash)
 	l.Eye = eye
 	if c.wide != nil && !fur {
@@ -128,9 +140,29 @@ func (e *Engine) Lid(img *image.RGBA, outline []Point, fur, sure bool, keep func
 	}
 	if !fur {
 		still.grow(3)
-		for i, v := range eye.A {
-			mask.A[i] = max(min(mask.A[i], 1-still.A[i]), v*c.free.A[i])
+		for i := range eye.A {
+			mask.A[i] = min(mask.A[i], 1-still.A[i])
 		}
+		// round corners instead of steps
+		mask.blur(4)
+		for i, v := range eye.A {
+			on := v
+			if mask.A[i] > 0.5 {
+				on = 1
+			}
+			mask.A[i] = on * c.free.A[i]
+		}
+		// what does not hang together with the eye stays in its place
+		c.pieces(func(i int) bool { return mask.A[i] > 0 }, func(part []int) {
+			for _, i := range part {
+				if eye.A[i] > 0 {
+					return
+				}
+			}
+			for _, i := range part {
+				mask.A[i] = 0
+			}
+		})
 		skin = c.mix(mask)
 	}
 	mask.blur(3)
@@ -182,6 +214,7 @@ type closeEye struct {
 	skin [3]float64
 	far  float64 // from here on a color is not skin
 	dark float64 // brightness of the lashes
+	band *Mask   // the thick part of the lash line, if there is one
 	wide []Point // the outline with what lies beside it, if that is much
 }
 
@@ -341,6 +374,17 @@ func (c *closeEye) complete() []Point {
 	})
 	n := max(3, int(0.09*c.hw))
 	m.shrink(n)
+	// what only a thin bridge joined to the eye is a shadow beside it
+	c.pieces(func(i int) bool { return m.A[i] > 0 }, func(part []int) {
+		for _, i := range part {
+			if c.base.A[i] > 0 {
+				return
+			}
+		}
+		for _, i := range part {
+			m.A[i] = 0
+		}
+	})
 	m.grow(n)
 	for i, v := range c.base.A {
 		m.A[i] = max(m.A[i], v)
@@ -355,8 +399,12 @@ func (c *closeEye) complete() []Point {
 
 // whole is everything that belongs to the open eye, lashes too, but not the
 // brow or the hair that may touch them.
-func (c *closeEye) whole() *Mask {
+func (c *closeEye) whole(fur bool) *Mask {
 	m := c.reach(0.18, 0.34, 0.18, 0.12, func(q [3]float64) bool { return c.distance(q) > c.far })
+	var fold *Mask
+	if !fur {
+		fold = c.tails(m)
+	}
 	// a bay between the eye and its lashes belongs to the eye
 	bay := int(0.12 * c.hw)
 	m.grow(max(3, int(0.06*c.hw)) + bay)
@@ -367,12 +415,78 @@ func (c *closeEye) whole() *Mask {
 	for i, v := range free.A {
 		if c.base.A[i] == 0 {
 			m.A[i] = min(m.A[i], v)
+			if fold != nil {
+				m.A[i] = min(m.A[i], 1-fold.A[i])
+			}
 		}
 	}
 	return m
 }
 
-// lashes measures the dark line over the opening.
+// tails adds the ends of the lash line. A drawn one goes on past the corners
+// of the eye, and left behind they would hang in the air above a shut lid.
+// What goes on farther is the outline of a lock or the fold above the eye;
+// there only the thick band is added. It returns those lines, which have to
+// stay whole: a lid that takes a piece of one along breaks it.
+func (c *closeEye) tails(m *Mask) *Mask {
+	w, h := m.W, m.H
+	limit := c.dark + 0.35*max(luma(c.skin)-c.dark, 10)
+	dark := func(i int) bool { return c.free.A[i] > 0 && luma(c.at(i%w, i/w)) < limit }
+	straight := c.spread(func(i int) bool { return c.base.A[i] > 0 }, func(int) bool { return true })
+	joined := c.spread(func(i int) bool { return m.A[i] > 0 && dark(i) }, dark)
+	more := func(i int) bool { return m.A[i] == 0 && !math.IsInf(joined[i], 1) }
+	thick, out := &Mask{W: w, H: h, A: make([]float32, w*h)}, &Mask{W: w, H: h, A: make([]float32, w*h)}
+	for i := range thick.A {
+		if !math.IsInf(joined[i], 1) {
+			thick.A[i] = 1
+		}
+	}
+	thin := max(2, int(0.06*c.hw))
+	thick.shrink(thin)
+	thick.grow(thin)
+	c.band = thick
+	c.pieces(more, func(part []int) {
+		far := 0.0
+		for _, i := range part {
+			far = max(far, straight[i])
+		}
+		for _, i := range part {
+			if far < 0.8*c.hw && float64(len(part)) < 0.4*c.hw*c.hw {
+				m.A[i] = 1
+			} else {
+				out.A[i] = 1
+			}
+		}
+	})
+	// of a longer one the thick part comes along, and what is too small to be
+	// a line of its own
+	for _, kind := range []struct {
+		thick     float32
+		far, size float64
+	}{{1, 0.8, 9}, {0, 1.4, 0.03}} {
+		c.pieces(func(i int) bool { return out.A[i] > 0 && thick.A[i] == kind.thick }, func(part []int) {
+			far := 0.0
+			for _, i := range part {
+				far = max(far, straight[i])
+			}
+			if far < kind.far*c.hw && float64(len(part)) < kind.size*c.hw*c.hw {
+				for _, i := range part {
+					m.A[i], out.A[i] = 1, 0
+				}
+			}
+		})
+	}
+	// they may have begun inside the mask
+	line := func(i int) bool { return thick.A[i] == 0 && straight[i] > 0.12*c.hw && !math.IsInf(joined[i], 1) }
+	for i, d := range c.spread(func(i int) bool { return out.A[i] > 0 }, line) {
+		if !math.IsInf(d, 1) {
+			out.A[i] = 1
+		}
+	}
+	out.grow(max(2, thin/2))
+	return out
+}
+
 func (c *closeEye) lashes(m *Mask) (col [3]float64, hex string, thick float64) {
 	var list [3][]float64
 	limit := c.dark + 0.35*max(luma(c.skin)-c.dark, 10)
@@ -433,6 +547,36 @@ func (c *closeEye) halo(m *Mask, skin *image.RGBA) bool {
 	m.grow(3)
 	m.shrink(3)
 	return added
+}
+
+// shaded takes the shadow of a hat or of hair out of m. It is as dark as the
+// lashes and touches them, but no lash line is that tall. The line itself, the
+// thick dark band along the eye, stays.
+func (c *closeEye) shaded(m *Mask) bool {
+	x0, _, x1, _ := span(c.ring)
+	var tall []float64
+	for x := int(x0 + 0.2*(x1-x0)); x < int(x1-0.2*(x1-x0)); x++ {
+		n, top := 0.0, 0
+		for top < m.H && c.base.A[top*m.W+x] == 0 {
+			top++
+		}
+		for y := top - 1; y >= 0 && m.A[y*m.W+x] > 0; y-- {
+			n++
+		}
+		tall = append(tall, n)
+	}
+	if middleOf(tall, 0.5) < 0.35*c.hw {
+		return false
+	}
+	band := &Mask{W: m.W, H: m.H, A: append([]float32(nil), c.band.A...)}
+	band.grow(max(2, int(0.05*c.hw)))
+	for i, d := range c.spread(func(i int) bool { return c.base.A[i] > 0 }, func(int) bool { return true }) {
+		over := float64(i%m.W) > x0 && float64(i%m.W) < x1
+		if d > 0.16*c.hw && (band.A[i] == 0 || over && d > 0.42*c.hw) {
+			m.A[i] = 0
+		}
+	}
+	return true
 }
 
 // crumbs adds the small leftovers around m that hang on nothing: a piece of
@@ -535,7 +679,7 @@ func (c *closeEye) parts(m *Mask, skin *image.RGBA, lash [3]float64) (eye, still
 	inside := func(i int) bool { return c.base.A[i] > 0 }
 	straight := c.spread(inside, func(int) bool { return true })
 	// a drawn iris has a line around it, and the white goes on behind that
-	for i, d := range c.spread(inside, func(i int) bool { return likeEye[i] || dark[i] && straight[i] < 0.12*c.hw }) {
+	for i, d := range c.spread(inside, func(i int) bool { return likeEye[i] || dark[i] && straight[i] < 0.2*c.hw }) {
 		if likeEye[i] && d < 0.3*c.hw && d <= 1.4*straight[i]+3 {
 			eye.A[i] = 1
 		}
@@ -557,7 +701,9 @@ func (c *closeEye) parts(m *Mask, skin *image.RGBA, lash [3]float64) (eye, still
 	}
 	// lines beyond the lash line
 	rim := 0.1 * c.hw
-	c.pieces(func(i int) bool { return c.base.A[i] == 0 && dark[i] && straight[i] > rim && straight[i] < 0.9*c.hw }, func(part []int) {
+	c.pieces(func(i int) bool {
+		return c.base.A[i] == 0 && dark[i] && straight[i] > rim && straight[i] < 0.9*c.hw && (c.band == nil || c.band.A[i] == 0)
+	}, func(part []int) {
 		// for every column its length there and whether it stands on the lashes
 		var tall, foot [1024]int
 		wide, on := 0, 0

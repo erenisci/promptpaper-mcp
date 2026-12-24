@@ -255,7 +255,7 @@ func fetch(ctx context.Context, t Tool, dir string) error {
 // Finished parts are noted in a list beside the file, so a download that was
 // cut off goes on where it stopped.
 var (
-	manyParts  int64 = 300 << 20
+	manyParts  int64 = 100 << 20
 	partBytes  int64 = 32 << 20
 	partsAtOne       = 6
 )

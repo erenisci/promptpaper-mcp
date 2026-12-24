@@ -84,7 +84,7 @@ func TestCutLid(t *testing.T) {
 		}
 	}
 	line := []Point{{160. / 512, 200. / 512}, {190. / 512, 190. / 512}, {220. / 512, 200. / 512}, {190. / 512, 210. / 512}}
-	l := cutLid(line, []*image.RGBA{open, shut}, difference(open, shut), true, shutPlace{1, 0, 0, 0, 1, 0}, shutSide, shutSide)
+	l := cutLid(line, open, []*image.RGBA{open, shut}, difference(open, shut), shutPlace{1, 0, 0, 0, 1, 0}, shutSide, shutSide)
 	if v := l.Mask.At(0.5, 0.5); v < 0.95 {
 		t.Errorf("the eye is covered by %v", v)
 	}
@@ -94,7 +94,26 @@ func TestCutLid(t *testing.T) {
 		}
 	}
 	b := l.Image().Bounds()
-	if b.Dx() != 3*l.Mask.W || b.Dy() != l.Mask.H {
+	if b.Dx() != 3*l.Mask.W || b.Dy() != 2*l.Mask.H {
 		t.Errorf("two steps and a mask make %v, one is %dx%d", b, l.Mask.W, l.Mask.H)
+	}
+}
+
+func TestLeftOpen(t *testing.T) {
+	open, shut := image.NewRGBA(image.Rect(0, 0, shutSide, shutSide)), image.NewRGBA(image.Rect(0, 0, shutSide, shutSide))
+	for i := range open.Pix {
+		open.Pix[i], shut.Pix[i] = 60, 200
+	}
+	line := []Point{{0.25, 0.25}, {0.75, 0.25}, {0.75, 0.75}, {0.25, 0.75}}
+	back := shutPlace{1, 0, 0, 0, 1, 0}
+	if v := leftOpen(open, shut, line, back, shutSide, shutSide); v != 0 {
+		t.Errorf("a shut eye is %.2f open", v)
+	}
+	// the lid stops halfway
+	for i := range shut.Pix[:len(shut.Pix)/2] {
+		shut.Pix[len(shut.Pix)/2+i] = 60
+	}
+	if v := leftOpen(open, shut, line, back, shutSide, shutSide); v < 0.45 || v > 0.55 {
+		t.Errorf("a half shut eye is %.2f open", v)
 	}
 }

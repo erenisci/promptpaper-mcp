@@ -26,7 +26,6 @@ type analyzeIn struct {
 	Crop    []float64     `json:"crop,omitempty" jsonschema:"[left, top, right, bottom] part of the picture to use, as fractions; the same crop animate_image gets"`
 	Parts   []vision.Part `json:"parts,omitempty" jsonschema:"what is alive or should move, each with its place in fractions of the (cropped) picture; read the places from inspect_media with grid: true, and zoom in for small things such as eyes"`
 	Install bool          `json:"install,omitempty" jsonschema:"download the picture tools (once, free, about 900 MB, they run on this computer). Ask the user first"`
-	Painter string        `json:"painter,omitempty" jsonschema:"install: download the painter (once, free, 3 GB, wants a graphics card with 4 GB); it closes the eyes of drawn or painted characters as an artist would, for faces whose lids is set. Offer it when a drawn picture shows a face, and ask the user first. remove: delete it again to free the space; finished wallpapers keep their eyes"`
 }
 
 type areaInfo struct {
@@ -59,7 +58,7 @@ func registerVisionTools(s *mcp.Server) {
 			`cuts out people and animals so they move over a filled-in background, and outlines any other thing so effects can use it by name. ` +
 			`Use it for every picture with a person, animal, creature or anything that hangs, flies or flutters; and for precise outlines of water, sky or trees. ` +
 			`Look at the picture with inspect_media and grid: true first (zoom in on faces), then point at the parts. Example for a portrait: ` +
-			`{"image": "C:\\...\\girl.png", "parts": [{"kind": "face", "at": [0.48, 0.22], "size": 0.16, "lids": "lashes"}, {"kind": "hair", "at": [0.42, 0.15], "tip": [0.33, 0.55], "size": 0.09}, {"kind": "cloth", "at": [0.6, 0.6], "tip": [0.85, 0.7], "size": 0.1}, {"kind": "thing", "name": "sea", "at": [0.8, 0.5]}]}. ` +
+			`{"image": "C:\\...\\girl.png", "parts": [{"kind": "face", "at": [0.48, 0.22], "size": 0.16}, {"kind": "hair", "at": [0.42, 0.15], "tip": [0.33, 0.55], "size": 0.09}, {"kind": "cloth", "at": [0.6, 0.6], "tip": [0.85, 0.7], "size": 0.1}, {"kind": "thing", "name": "sea", "at": [0.8, 0.5]}]}. ` +
 			`For an animal: animal (the flank or chest), head, eye for each open eye, ear for each ear, tail, nose. ` +
 			`One face entry gives blinking, breathing and a gently moving head; add one hair entry per lock that can swing, on both sides. ` +
 			`It returns a map and close-ups of the eyes: check them, and call again with better points if an outline is off. ` +
@@ -88,30 +87,6 @@ func toolsMissing() (string, bool) {
 }
 
 func analyzePicture(ctx context.Context, cat *fx.Catalog, in analyzeIn) (*mcp.CallToolResult, analyzeOut, error) {
-	switch in.Painter {
-	case "":
-	case "remove":
-		freed, err := vision.RemovePainter()
-		if err != nil {
-			return nil, analyzeOut{}, err
-		}
-		if in.Image == "" {
-			return nil, analyzeOut{Next: fmt.Sprintf("The painter is removed, %d MB are free again. Finished wallpapers keep their eyes; new ones get simpler lids.", freed>>20)}, nil
-		}
-	case "install":
-		d, err := vision.StartInstallPainter(ctx, 45*time.Second)
-		if err != nil {
-			return nil, analyzeOut{}, fmt.Errorf("the download stopped: %w. What is finished is kept; call again with painter: install to go on", err)
-		}
-		if d.Running {
-			return nil, analyzeOut{Next: fmt.Sprintf("Downloading in the background, %d MB to go. Call analyze_picture with painter: install again to go on waiting.", d.Bytes>>20)}, nil
-		}
-		if in.Image == "" {
-			return nil, analyzeOut{Next: "The painter is ready: analyze_picture uses it for every drawn face that has lids set (lashes or plain), about half a minute each. painter: remove deletes it again."}, nil
-		}
-	default:
-		return nil, analyzeOut{}, fmt.Errorf("painter must be install or remove, not %q", in.Painter)
-	}
 	if in.Install {
 		d, err := vision.StartInstall(ctx, 45*time.Second)
 		if err != nil {

@@ -319,3 +319,21 @@ func TestFurOnTheLidIsReal(t *testing.T) {
 		t.Errorf("steps between rows %.0f, hairs %.1f", rows, hairs/40)
 	}
 }
+
+// A hat throws a shadow over the brow, as dark as the lashes and right on
+// them. The lid must not carry it down.
+func TestShadowOfAHatStays(t *testing.T) {
+	img, _ := drawnEye()
+	for y := 60; y < 150; y++ {
+		for x := 200; x < 400; x++ {
+			img.SetRGBA(x, y, color.RGBA{95, 70, 75, 255})
+		}
+	}
+	l, at := closed(t, img)
+	if v := at(l.Mask, 300, 100); v > 0.2 {
+		t.Errorf("the shadow goes down with the lid (%.2f)", v)
+	}
+	if v := at(l.Mask, 300, 152); v < 0.6 {
+		t.Errorf("the lashes stay (%.2f)", v)
+	}
+}

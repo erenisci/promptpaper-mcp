@@ -24,7 +24,6 @@ type Part struct {
 	Style string `json:"style,omitempty" jsonschema:"how it moves. face and head: idle (default), look (now and then turns), nod (to music), still. animal: standing (default), lying. hair and cloth: calm, breeze (default), wind"`
 	// Rate is breaths per minute.
 	// Lids says that a face is drawn, and how its shut eyes look.
-	Lids string  `json:"lids,omitempty" jsonschema:"only for a face that is drawn, painted or rendered, never for a photograph of a real person: how its shut eyes look when the painter closes them. lashes: with lashes. plain: one clean line, for men and simple drawings. Leave it out for photographs"`
 	Rate float64 `json:"rate,omitempty" jsonschema:"breaths per minute of a face or animal: 12 a resting person, elk or horse, 15 a tiger, 22 a cat or dog"`
 }
 
@@ -129,9 +128,6 @@ func Check(parts []Part) error {
 			}
 		}
 		styles := map[string]string{"face": "idle look nod still", "head": "idle look nod still", "animal": "standing lying", "hair": "calm breeze wind", "cloth": "calm breeze wind"}
-		if p.Lids != "" && (p.Kind != "face" || (p.Lids != "lashes" && p.Lids != "plain")) {
-			return fail("lids is for a drawn face: lashes or plain")
-		}
 		if p.Style != "" && !strings.Contains(" "+styles[p.Kind]+" ", " "+p.Style+" ") {
 			return fail("unknown style %q; one of: %s", p.Style, styles[p.Kind])
 		}
@@ -743,50 +739,21 @@ func (s *studier) closes(l *Lid) {
 }
 
 // shuts lets a model close the eyes of a face, if it can do faces like this
-// one. Hair before an eye does not matter to it. The painter also closes a
-// single eye, when the other is under hair or a hat.
+// one. Hair before an eye does not matter to it.
 func (s *studier) shuts(p Part, f *Face, ft *Features) (bool, error) {
 	if len(s.eyes)+2 > maxEyes {
 		return false, nil
 	}
 	var lines [][]Point
-	var keep []func(p Point) bool
-	var notes []string
-	paints := p.Lids != "" && PainterInstalled()
 	for i := range f.Eyes {
-		if why := s.stays(p, f, ft, i); why != "" {
-			if !paints {
-				return false, nil
-			}
-			notes = append(notes, why)
-			continue
+		if s.stays(p, f, ft, i) != "" {
+			return false, nil
 		}
 		eye, err := f.Eye(s.e, s.img, ft, i)
 		if err != nil || eye.Closed || eye.Quality < 0.6 {
 			return false, nil
 		}
-		lines, keep = append(lines, eye.Outline), append(keep, f.Keep(s.img, ft, i))
-	}
-	if len(lines) == 0 {
-		return false, nil
-	}
-	if paints {
-		lids, err := s.e.PaintShut(s.img, f, p.Lids, lines, keep)
-		if err == nil {
-			for _, l := range lids {
-				s.closes(l)
-			}
-			for _, why := range notes {
-				s.note("%s", why)
-			}
-			return true, nil
-		}
-		if !errors.Is(err, errDrawn) {
-			s.note("the painter could not be used (%v), so the lids are simpler ones", err)
-		}
-	}
-	if len(notes) > 0 {
-		return false, nil
+		lines = append(lines, eye.Outline)
 	}
 	lids, err := s.e.Shut(s.img, f, lines)
 	if err != nil {

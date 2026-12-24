@@ -26,6 +26,8 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     };
   }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  // whether the eyes of a blink effect lie in fur
+  function inFur(o) { return o.lid === 'fur' || o.lid === 'auto' && o.style === 'animal'; }
   function ease(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
   // smooth noise from -1 to 1 that never repeats
   function drift(t, seed) {
@@ -248,16 +250,18 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     '  float u = dot(r, ax) / rx, y = dot(r, ay), k = uF.z; vec3 c = pic(vP);',
     '  if (k > 0.001) {',
     '    vec3 f, was; vec4 cv = texture2D(uCurve, vec2(clamp(u, -1.0, 1.0) * 0.5 + 0.5, 0.25)); float H = uF.x, in1 = step(abs(u), 1.0), top = -cv.r * H * in1, bot = cv.g * H * in1, h = bot - top, aa = max(uPix, 0.012 * H);',
-    // both lids meet on one smooth curve through the corners, low on the eye;
-    // tall drawn eyes close to a flatter one. The upper lid ends a little
-    // past it, so its lashes lie over the lower line.
-    '    float low = min(0.92 * texture2D(uCurve, vec2(0.5, 0.25)).g * H, 0.5 * rx), shut = clamp(low * (1.0 - u * u), top, bot), past = 0.09 * H * k * k * smoothstep(0.0, 0.5 * H, h);',
+    // Both lids meet on one smooth line low on the eye. It hangs through as
+    // little as a real one, so on a tall drawn eye its ends lie below the
+    // corners, and the lashes go down there with it: drop is how far each part
+    // of them has to go. The upper lid ends a little past the line, so its
+    // lashes lie over the lower one.
+    '    vec2 wide = vec2(clamp(u / 1.6, -1.0, 1.0) * 0.5 + 0.5, 0.25); float line0 = (texture2D(uCurve, wide + vec2(0.0, 0.5)).a * 2.0 - 0.5) * H, shut = clamp(line0, top, bot);',
+    '    float drop = (texture2D(uCurve, wide).b * 2.0 - 0.5) * H, hang = line0 - drop, past = 0.09 * H * k * k * smoothstep(0.0, 0.5 * H, drop), fall = mix(hang, line0, k) + past;',
     '    float edge = mix(top, shut, k) + past, lo = mix(bot, shut, k * k), mid = (top + bot) * 0.5;',
     '    float open = smoothstep(top - aa, top + aa, y) * smoothstep(bot + aa, bot - aa, y) * step(0.02 * H, h);',
     // the outline may miss a corner of the eye, which goes as it starts to close
     '    float gone = mix(smoothstep(0.0, 0.4, k), 1.0, open), over = smoothstep(edge + aa, edge - aa, y) * gone, under = smoothstep(lo - aa, lo + aa, y) * gone;',
-    // at the corners the lashes are fixed
-    '    float ease = smoothstep(1.0, 0.94, abs(u)), went = smoothstep(0.0, 0.08 * H, (edge - top) * ease);',
+    '    float went = smoothstep(0.0, 0.08 * H, abs(drop) * k);',
     // Where the lashes stood is skin; they are laid back on it below. Where
     // they have not moved both together give the picture itself. The eye stays
     // until a lid covers it.
@@ -265,11 +269,12 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     '    c = mix(c, f, mix(g * (1.02 - a) / (1.02 - g * a), was.r, max(over, under) * off));',
     // The upright outline at the sides of a drawn eye does not hang from the
     // lid: only the line itself goes along, the rest the lid covers.
-    '    float deepest = mix(H, 0.14 * H, k);',
-    // lower lashes come up with the lower lid; the upper one goes over them,
+    '    float drawn = 1.0 - uF.w, pinned = mix(smoothstep(1.0, 0.94, abs(u)), 1.0, drawn), deepest = mix(H, 0.14 * H, k), rim = mix(deepest, mix(H, 0.03 * H, k), drawn);',
+    // lower lashes come up with the lower lid, and the line under a drawn iris
+    // goes behind the shut one; the upper one goes over them,
     // and its lashes get shorter as they are seen from above
-    '    float d = y - mix(top, edge, ease), s = mix(1.0, 0.6, k * smoothstep(0.0, 0.6 * H, h)), yu = top + d / s, yl = y + (bot - lo) * ease;',
-    '    c = carry(c, vP + ay * (yl - y) / vec2(uAsp, 1.0), smoothstep(-aa, aa, yl - max(mid, bot - deepest)));',
+    '    float s = mix(1.0, 0.6, k * smoothstep(0.0, 0.6 * H, h)), yu = hang + (y - fall) / s, yl = y + (bot - lo) * pinned + 0.12 * H * k * k * k * drawn;',
+    '    c = carry(c, vP + ay * (yl - y) / vec2(uAsp, 1.0), smoothstep(-aa, aa, yl - max(mid, bot - rim)));',
     '    c = mix(c, f, was.r * over * off * smoothstep(0.0, 0.1, k));',
     // the lid is a ball under skin: lit in its middle, shaded by the lashes.
     // Skin in shadow is a deeper tone of itself, not a gray one.
@@ -277,25 +282,35 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
     '    c = mix(c, deep, on * (0.34 * exp((y - edge) / (0.12 * H)) + 0.1 * u * u) * (1.0 - 0.5 * uF.w)); c += (1.0 - c) * c * 0.12 * on * (1.0 - u * u) * exp(-pow((v - 0.45) / 0.3, 2.0));',
     // where the lash line has gaps, behind a lock or a glint, a shut lid still
     // ends in one line
-    '    float line = min(uF.y * 0.55, 0.07 * rx) * (1.0 - u * u) + 0.6 * aa, dl = abs(y - edge + line * 0.5) - line * 0.5;',
+    '    float line = min(uF.y * 0.55, 0.07 * rx) * (1.0 - u * u) + 0.6 * aa, dl = abs(y - fall + line * 0.5) - line * 0.5;',
     '    c = mix(c, uLash.rgb, smoothstep(aa, -aa, dl) * smoothstep(0.55, 0.95, k) * smoothstep(1.0, 0.85, abs(u)) * 0.85 * (1.0 - 0.5 * uF.w));',
-    '    c = carry(c, vP + ay * (yu - y) / vec2(uAsp, 1.0), smoothstep(aa, -aa, yu - min(mid, top + deepest)));',
+    // The band of the lashes ends a little above the eye, so skin would show
+    // between it and the shut line: what lies close under a dark place of the
+    // band is dark too, and so is what is left of the eye below the line.
+    '    float full = was.b * smoothstep(fall - aa, fall + aa, y); if (y < fall && y > fall - 0.4 * H && abs(u) < 1.0) for (int j = 1; j < 7; j++) { vec2 at = vP + ay * (hang + (y - 0.03 * H * float(j) - fall) / s - y) / vec2(uAsp, 1.0); vec3 f2, w2; look(at, 0.0, f2, w2); full = max(full, smoothstep(0.35, 0.75, lashes(pic(at), f2) * w2.g) * smoothstep(1.0, 0.85, abs(u))); }',
+    '    c = mix(c, uLash.rgb, full * smoothstep(0.7, 1.0, k) * (1.0 - uF.w));',
+    '    c = carry(c, vP + ay * (yu - y) / vec2(uAsp, 1.0), smoothstep(aa, -aa, yu - min(mid, hang + deepest)));',
     '  }',
     '  gl_FragColor = cut(c);',
     '}',
   ].join('\n');
 
   // An eye that a model closed: pictures of it on its way down, side by side,
-  // and a mask at the end. uLash.x is how many there are. Between two of them
-  // it changes over quickly: a slow fade would show both lash lines.
+  // and a mask at the end; below each is the way that leads to it from the one
+  // before (red right, green down). uLash.x is how many there are. Both slide
+  // along that way while one fades into the other, so the lid moves at every
+  // moment, and an open eye is the picture itself.
   var SHUT = HEAD + [
     'uniform sampler2D uLid; uniform vec4 uF, uBox, uLash;',
+    // place q of picture i, or with row 1 of the way to it
+    'vec3 tile(float i, vec2 q, float row) { q = clamp(q, uLash.yz, 1.0 - uLash.yz); return texture2D(uLid, vec2((i + q.x) / (uLash.x + 1.0), 0.5 * (row + q.y))).rgb; }',
     'void main() {',
-    '  vec3 c = pic(vP); vec2 q = clamp((vP - uBox.xy) * uBox.zw, 0.0, 1.0); float n = uLash.x, k = clamp(uF.z, 0.0, 1.0) * n;',
+    '  vec3 c = pic(vP); vec2 q = clamp((vP - uBox.xy) * uBox.zw, 0.0, 1.0); float n = uLash.x, m = 0.0, k = clamp(uF.z, 0.0, 1.0) * n;',
     '  if (k > 0.001) {',
-    '    float i = min(floor(k), n - 1.0), f = smoothstep(0.25, 0.75, k - i); q.x = clamp(q.x, uLash.y, 1.0 - uLash.y);',
-    '    vec3 b = texture2D(uLid, vec2((i + q.x) / (n + 1.0), q.y)).rgb, a = i < 0.5 ? c : texture2D(uLid, vec2((i - 1.0 + q.x) / (n + 1.0), q.y)).rgb;',
-    '    c = mix(c, mix(a, b, f), texture2D(uLid, vec2((n + q.x) / (n + 1.0), q.y)).r);',
+    '    float i = min(floor(k), n - 1.0), f = k - i; m = tile(n, q, 0.0).r;',
+    '    vec2 way = (tile(i, q, 1.0).rg * 255.0 - 128.0) / 127.0 * 0.1 * m;',
+    '    vec3 b = tile(i, q + way * (1.0 - f), 0.0), a = i < 0.5 ? pic(vP - way * f / uBox.zw) : tile(i - 1.0, q - way * f, 0.0);',
+    '    c = mix(c, mix(a, b, f), m);',
     '  }',
     '  gl_FragColor = cut(c);',
     '}',
@@ -585,16 +600,61 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
           data[i * 4] = Math.round(-top[i] / hgt * 255); data[i * 4 + 1] = Math.round(bot[i] / hgt * 255); data[i * 4 + 3] = data[(N + i) * 4 + 3] = 255;
           for (j = 0; j < 3; j++) data[(N + i) * 4 + j] = Math.round(clamp(tone[j][i] * 0.97, 0, 1.99) * 127.5);
         }
-        var tex = H.texture(gl, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        // How far each part of the upper lashes goes down until the eye is shut,
+        // from 1.6 half widths left of its middle to 1.6 right of it. Over the
+        // eye they hang on the lid's edge; past the corners the line of them is
+        // followed outward from there. The second list is where they end up.
+        // The rim of an animal's eye is part of its fur: it stays fixed at the
+        // corners, and the lids meet on a curve through them.
+        function furDrops() {
+          var low = Math.min(0.92 * bot[N >> 1], 0.5 * rx), drop = [], line = [], i, u, a, v;
+          for (i = 0; i < N; i++) {
+            u = ((i + 0.5) / N * 2 - 1) * 1.6; a = Math.abs(u); drop[i] = line[i] = 0; if (a >= 1) continue;
+            v = clamp(Math.round((u * 0.5 + 0.5) * N - 0.5), 0, N - 1); line[i] = clamp(low * (1 - u * u), top[v], bot[v]);
+            drop[i] = (line[i] - top[v]) * (1 - ease(0.94, 1, a));
+          }
+          return [drop, line];
+        }
+        function drops(pic, box) {
+          var w = pic.naturalWidth / 2, h = pic.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          var g2 = cv.getContext('2d'); g2.drawImage(pic, -w, 0); var m = g2.getImageData(0, 0, w, h).data, n = hgt / 24, over = [], hang = [], i, z;
+          function on(u, v) { var x = Math.floor(((cx + ax[0] * u + ay[0] * v) / asp - box[0]) * box[2] * w), y = Math.floor((cy + ax[1] * u + ay[1] * v - box[1]) * box[3] * h); return x >= 0 && y >= 0 && x < w && y < h && m[(y * w + x) * 4 + 1] > 110; }
+          function at(i) { return ((i + 0.5) / N * 2 - 1) * 1.6; }
+          function topOf(u) { return top[clamp(Math.round((u * 0.5 + 0.5) * N - 0.5), 0, N - 1)]; }
+          var thick = [];
+          for (i = 0; i < N; i++) if (Math.abs(at(i)) < 0.7) { for (z = topOf(at(i)) - n; on(at(i) * rx, z - n) && z > -3 * hgt; ) z -= n; over[i] = z; hang[i] = topOf(at(i)); thick.push(hang[i] - z); }
+          var th = median(thick);
+          [1, -1].forEach(function (way) {
+            var i = way > 0 ? 0 : N - 1, last, v, best; while (at(i) * way < 0.69 && hang[i + way] !== undefined || hang[i] === undefined) i += way;
+            for (last = over[i], i += way; i >= 0 && i < N; i += way) {
+              best = null;
+              for (v = last - 0.35 * hgt; v < last + 0.5 * hgt; v += n) if (on(at(i) * rx, v)) { best = v; break; }
+              if (best === null) break;
+              last = best; over[i] = last; hang[i] = last + th;
+            }
+            for (v = hang[i - way]; i >= 0 && i < N; i += way) hang[i] = v;
+          });
+          // the line of the shut eye: a shallow bow, as slanted as the lower lid
+          // and nowhere above it but near the corners
+          var dip = Math.min(bot[N >> 1], 0.24 * rx), su = 0, sg = 0, suu = 0, sug = 0, n2 = 0, rise = 0;
+          function under(i) { var u = (i + 0.5) / N * 2 - 1; return [u, bot[i] + dip * u * u]; }
+          for (i = N >> 3; i < N - (N >> 3); i++) { var q = under(i); n2++; su += q[0]; sg += q[1]; suu += q[0] * q[0]; sug += q[0] * q[1]; }
+          var slant = clamp(sug / suu, -0.3 * hgt, 0.3 * hgt), low = sg / n2;
+          for (i = N / 5 | 0; i < N - (N / 5 | 0); i++) { var r = under(i); rise = Math.max(rise, r[1] - low - slant * r[0]); }
+          var line = hang.map(function (v, i) { var u = at(i), a = Math.abs(u); return low + rise + slant * clamp(u, -1, 1) - dip * Math.min(u * u, 1 + 0.6 * Math.abs(a - 1)); });
+          return [calm(hang.map(function (v, i) { return line[i] - v; })), line];
+        }
         // the painted lid of this eye, if there is one
-        var lid = null, box = null, lash = null, steps = 0, x0, x1, by0, by1;
+        var lid = null, own = 0, box = null, lash = null, steps = 0, x0, x1, by0, by1;
         (cfg.lids || []).forEach(function (l, i) {
           var b = l.box; if (lid || !pics['lid' + i] || cx / asp < b[0] || cx / asp > b[2] || cy < b[1] || cy > b[3]) return;
-          box = [b[0], b[1], 1 / (b[2] - b[0]), 1 / (b[3] - b[1])]; lid = H.texture(gl, false);
+          box = [b[0], b[1], 1 / (b[2] - b[0]), 1 / (b[3] - b[1])]; lid = H.texture(gl, false); own = i;
           var n = parseInt(l.lash.slice(1), 16); lash = [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.parts ? 1 : 0];
-          if (l.steps) { steps = l.steps; lash = [steps, 0.5 * (steps + 1) / pics['lid' + i].naturalWidth, 0, 0]; }
+          if (l.steps) { steps = l.steps; lash = [steps, 0.5 * (steps + 1) / pics['lid' + i].naturalWidth, 1 / pics['lid' + i].naturalHeight, 0]; }
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics['lid' + i]); x0 = b[0]; x1 = b[2]; by0 = b[1]; by1 = b[3];
         });
+        if (lid && !steps) (inFur(fx.blink[0].o) ? furDrops() : drops(pics['lid' + own], box)).forEach(function (l, row) { l.forEach(function (v, i) { data[row ? (N + i) * 4 + 3 : i * 4 + 2] = Math.round(clamp((v / hgt + 0.5) / 2, 0, 1) * 255); }); });
+        var tex = H.texture(gl, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
         var bx = rx * 1.05 / asp, by = open * 2.4 + Math.abs(ax[1]) * rx, nx = 32, ny = 24, idx = [];
         for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) { var w = j * (nx + 1) + i; idx.push(w, w + 1, w + nx + 1, w + 1, w + nx + 2, w + nx + 1); }
         if (!lid) { x0 = cx / asp - bx - by / asp * 0.1; x1 = cx / asp + bx + by / asp * 0.1; by0 = cy - by; by1 = cy + by; }
@@ -735,7 +795,7 @@ window.PromptpaperFXCatalog = {"effects":{"drift":{"title":"Slow zoom","summary"
             var u = use(e.steps ? progs.shut : e.lid ? progs.lid : progs.eye, l);
             if (e.lid) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, e.lid); gl.uniform1i(u.uLid, 3); gl.uniform4f(u.uBox, e.box[0], e.box[1], e.box[2], e.box[3]); gl.uniform4f(u.uLash, e.lash[0], e.lash[1], e.lash[2], e.lash[3]); }
             gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.uniform1i(u.uCurve, 2); gl.activeTexture(gl.TEXTURE0);
-            gl.uniform4f(u.uE, e.E[0], e.E[1], e.E[2], e.E[3]); gl.uniform4f(u.uF, e.F[0], e.F[1], Math.min(1, shut), bl.o.lid === 'fur' || (bl.o.lid === 'auto' && slow) ? 1 : 0);
+            gl.uniform4f(u.uE, e.E[0], e.E[1], e.E[2], e.E[3]); gl.uniform4f(u.uF, e.F[0], e.F[1], Math.min(1, shut), inFur(bl.o) ? 1 : 0);
             gl.uniform1f(u.uPix, 0.75 / out.h);
             mesh(e.buf, e.idx);
           });

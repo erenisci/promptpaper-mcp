@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -110,5 +111,41 @@ func TestInstallTriesAgain(t *testing.T) {
 	calls, broken = 0, 100
 	if err := install(context.Background(), []Tool{tool}); err == nil || calls < tries {
 		t.Errorf("gave up after %d calls with %v", calls, err)
+	}
+}
+
+// A large file comes in parts; a part that fails is asked for again, and a
+// file that is not the pinned one is thrown away.
+func TestFetchInParts(t *testing.T) {
+	data := make([]byte, partBytes+12345)
+	for i := range data {
+		data[i] = byte(i * 7)
+	}
+	failed := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.Header.Get("Range"), "bytes=0-") && !failed {
+			failed = true
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		http.ServeContent(w, r, "", time.Time{}, strings.NewReader(string(data)))
+	}))
+	defer srv.Close()
+	sum := sha256.Sum256(data)
+	tool := Tool{File: "big", URL: srv.URL, Bytes: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+	dir := t.TempDir()
+	if err := fetchInParts(t.Context(), tool, dir); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "big"))
+	if err != nil || string(got) != string(data) {
+		t.Fatalf("got %d bytes, %v", len(got), err)
+	}
+	tool.File, tool.SHA256 = "other", strings.Repeat("0", 64)
+	if err := fetchInParts(t.Context(), tool, dir); err == nil {
+		t.Error("a file that does not match must be refused")
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 1 {
+		t.Errorf("%d files are left", len(left))
 	}
 }

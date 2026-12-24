@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image"
+	"image/draw"
+	"image/png"
 	"os"
 	"path/filepath"
 )
@@ -158,5 +160,20 @@ func fromPlanes(data []float32, w, h int) (*image.RGBA, error) {
 		}
 		out.Pix[i*4+3] = 255
 	}
+	return out, nil
+}
+
+func readPNG(path string) (*image.RGBA, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		return nil, err
+	}
+	out := image.NewRGBA(image.Rect(0, 0, img.Bounds().Dx(), img.Bounds().Dy()))
+	draw.Draw(out, out.Rect, img, img.Bounds().Min, draw.Src)
 	return out, nil
 }
