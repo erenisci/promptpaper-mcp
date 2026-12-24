@@ -163,6 +163,12 @@ func Installed() bool {
 
 var client = &http.Client{Timeout: 30 * time.Minute}
 
+// How often a file is tried, and the first pause before the next try.
+var (
+	tries = 3
+	pause = time.Second
+)
+
 // Install downloads the tools that are missing. A file is written under a
 // temporary name and gets its real one only when its checksum matches, so an
 // interrupted or altered download is never used.
@@ -176,11 +182,26 @@ func install(ctx context.Context, tools []Tool) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
+	// what a server that was closed in the middle left behind
+	old, _ := filepath.Glob(filepath.Join(dir, "download-*"))
+	for _, f := range old {
+		if info, err := os.Stat(f); err == nil && time.Since(info.ModTime()) > 24*time.Hour {
+			os.Remove(f)
+		}
+	}
 	missing, _ := missingOf(tools, dir)
 	for _, t := range missing {
-		bytesLoaded.Store(0)
-		if err := fetch(ctx, t, dir); err != nil {
-			return fmt.Errorf("%s: %w", t.File, err)
+		// connections break now and then; that is no reason to stop
+		for try := 1; ; try++ {
+			bytesLoaded.Store(0)
+			err := fetch(ctx, t, dir)
+			if err == nil {
+				break
+			}
+			if try == tries || ctx.Err() != nil {
+				return fmt.Errorf("%s: %w", t.File, err)
+			}
+			time.Sleep(time.Duration(try) * pause)
 		}
 	}
 	return nil
@@ -231,19 +252,43 @@ func fetch(ctx context.Context, t Tool, dir string) error {
 
 // Files above manyParts are fetched in several parts at once: a single
 // connection to the model servers slowed to a crawl in the middle of one.
-const (
-	manyParts  = 300 << 20
-	partBytes  = 32 << 20
-	partsAtOne = 6
+// Finished parts are noted in a list beside the file, so a download that was
+// cut off goes on where it stopped.
+var (
+	manyParts  int64 = 300 << 20
+	partBytes  int64 = 32 << 20
+	partsAtOne       = 6
 )
 
 func fetchInParts(ctx context.Context, t Tool, dir string) error {
-	tmp, err := os.CreateTemp(dir, "download-*")
+	name := filepath.Join(dir, "unfinished-"+t.SHA256[:16])
+	tmp, err := os.OpenFile(name, os.O_RDWR|os.O_CREATE, 0o644)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name()) // a no-op once renamed
 	defer tmp.Close()
+	list, err := os.OpenFile(name+".parts", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	defer list.Close()
+	have, err := finishedParts(list, tmp)
+	if err != nil {
+		return err
+	}
+	throwAway := func() {
+		tmp.Close()
+		list.Close()
+		os.Remove(name)
+		os.Remove(name + ".parts")
+	}
+	var noting sync.Mutex
+	note := func(at int64) error {
+		noting.Lock()
+		defer noting.Unlock()
+		_, err := fmt.Fprintln(list, at)
+		return err
+	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	starts := make(chan int64)
@@ -255,7 +300,10 @@ func fetchInParts(ctx context.Context, t Tool, dir string) error {
 			for at := range starts {
 				var err error
 				for try := range 5 {
-					if err = fetchPart(ctx, t.URL, tmp, at, min(partBytes, t.Bytes-at)); err == nil || ctx.Err() != nil {
+					if err = fetchPart(ctx, t.URL, tmp, at, min(partBytes, t.Bytes-at)); err == nil {
+						err = note(at)
+						break
+					} else if ctx.Err() != nil {
 						break
 					}
 					time.Sleep(time.Duration(try+1) * time.Second)
@@ -267,6 +315,10 @@ func fetchInParts(ctx context.Context, t Tool, dir string) error {
 		}()
 	}
 	for at := int64(0); at < t.Bytes && ctx.Err() == nil; at += partBytes {
+		if have[at] {
+			bytesLoaded.Add(min(partBytes, t.Bytes-at))
+			continue
+		}
 		select {
 		case starts <- at:
 		case <-ctx.Done():
@@ -285,12 +337,38 @@ func fetchInParts(ctx context.Context, t Tool, dir string) error {
 		return err
 	}
 	if hex.EncodeToString(sum.Sum(nil)) != t.SHA256 {
+		throwAway()
 		return errors.New("the download does not match its checksum, so it was thrown away; try again later")
 	}
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), filepath.Join(dir, t.File))
+	if err := os.Rename(name, filepath.Join(dir, t.File)); err != nil {
+		return err
+	}
+	throwAway()
+	return nil
+}
+
+// finishedParts reads which parts of a file an earlier download finished.
+func finishedParts(list, data *os.File) (map[int64]bool, error) {
+	info, err := data.Stat()
+	if err != nil {
+		return nil, err
+	}
+	text, err := io.ReadAll(list)
+	if err != nil {
+		return nil, err
+	}
+	have := map[int64]bool{}
+	for _, line := range strings.Split(string(text), "\n") {
+		// a line cut off in the middle has no part of its own, or one the
+		// checksum catches
+		if at, err := strconv.ParseInt(strings.TrimSpace(line), 10, 64); err == nil && at%partBytes == 0 && at < info.Size() {
+			have[at] = true
+		}
+	}
+	return have, nil
 }
 
 func fetchPart(ctx context.Context, url string, to io.WriterAt, at, size int64) error {

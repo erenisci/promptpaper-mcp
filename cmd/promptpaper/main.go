@@ -19,7 +19,7 @@ import (
 	"github.com/erenisci/promptpaper-mcp/internal/we"
 )
 
-var version = "1.1.2"
+var version = "1.2.0"
 
 func main() {
 	// stdout carries the MCP protocol, so logs must go to stderr

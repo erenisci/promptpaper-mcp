@@ -166,6 +166,8 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - The painter beside a running game (Path of Exile 2, 12 GB of memory) timed out after 5 minutes; without it, it takes 20 to 45 s per picture with the analysis. The limit is 10 minutes now, and leftovers of killed runs are swept.
 - A face with one eye under hair or a hat got the simple lid, because `shuts` wanted both eyes. The painter now closes the one that can be seen; LivePortrait still wants both.
 - An eye's outline can climb to the brow (The Detective, after sharpening). `Face.Eye` measures it against the lid points: good outlines stayed under 0.22 eye widths above them, that one measured 0.48. Above 0.3 it looks again close to the lid. After any change of a picture, look at the blink frame by frame again.
+- Installing the painter through the server showed that a server closed in the middle (Claude quit, computer off) began its 2.6 GB file again. Files above 300 MB now keep their finished 32 MB parts (`unfinished-*` and a `.parts` list) and go on from there; other leftovers go after a day.
+- A `pulse` over a whole sky turns night into day (Kirkjufell scene): limit it to the aurora's bands, bounds about 0.72 to 1.16.
 
 ## Testing
 

@@ -98,8 +98,10 @@
 
   // ---- living things: close-ups; opening one shows the whole wallpaper ----
   var LIVING = [
-    ['headphones', 'Blinks and nods to the music'],
+    ['neon-rain', 'Blinks slowly while the rain falls'],
     ['tiger-at-dusk', 'Breathes, turns its ears, slowly closes its eyes'],
+    ['headphones', 'Blinks and nods to the music'],
+    ['crimson-moon-blade', 'Blinks, her hair and the flames move'],
     ['maple-blade', 'Blinks, her hair lifts in the wind'],
     ['elk-in-the-first-snow', 'Breath steams in the cold']
   ].filter(function (l) { return entry[l[0]]; });

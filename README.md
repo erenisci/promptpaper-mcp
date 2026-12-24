@@ -113,7 +113,7 @@ A person or an animal in a picture should not stand frozen in moving weather. Cl
 
 | Effect | Moves |
 | --- | --- |
-| `blink` | eyes close with a shaded lid in the skin or fur around them, on their exact outline, every 6 to 14 seconds; animals now and then close theirs slowly |
+| `blink` | the upper lid comes down onto the lower one, in the skin or fur around the eye, every 6 to 14 seconds; animals now and then close theirs slowly |
 | `breathe`, `vapour` | the chest rises and falls; breath shows in cold air, in the same rhythm |
 | `turn`, `muzzle` | a head that idles, looks around or nods to music; ears that flick, a tail, nose and jaw |
 | `strands`, `wings` | hair, scarves and capes swing from their root; wings beat and glide |
@@ -125,7 +125,7 @@ Everything alive shares one tempo, taken from the rest of the picture, and every
 
 The measuring is done by open models running on your own processor through [ONNX Runtime](https://github.com/microsoft/onnxruntime), called from Go without cgo. They are optional: Claude asks once, then downloads 900 MB from their authors' pages, and every file must match a pinned SHA-256. Pictures never leave the computer. An analysis takes 5 to 45 seconds. Two models look at every face, so a closing lid stays off the brow, a third one draws the blink of realistic faces step by step (large drawn eyes get painted lids), and eyes that are closed, hidden by hair or behind dark glasses do not blink. The parts of a face (hair, brows, ears, nose, lips, glasses) can be used as areas by name. It works best on drawn and painted faces.
 
-For the best eyes there is a second download, the painter: [FLUX.2 klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), an open image editing model (Apache-2.0) that runs on your own graphics card. It paints the shut eyes of a character in the style of the picture, from flat anime to soft paintings, and Promptpaper works out every step of the blink in between. It works on drawn and painted faces only, not on photographs of people. It is 3 GB, wants a card with about 4 GB of memory, and takes about half a minute for each face, once: a finished wallpaper only carries small pictures and costs nothing extra to run. Tell Claude to install it, or to remove it when you need the space back.
+For the best eyes there is a second download, the painter: [FLUX.2 klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), an open image editing model (Apache-2.0) that runs on your own graphics card. It paints the shut eyes of a character in the style of the picture, from flat anime to soft paintings, and Promptpaper works out every step of the blink in between. It works on drawn and painted faces only, not on photographs of people. It is 3 GB, wants a card with about 4 GB of memory, and takes about half a minute for each face, once: a finished wallpaper only carries small pictures and costs nothing extra to run. Tell Claude to install it, or to remove it when you need the space back. A download that is cut off goes on where it stopped.
 
 ## Gallery
 
