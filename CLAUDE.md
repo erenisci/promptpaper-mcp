@@ -167,6 +167,12 @@ Goal: learning, fun and a portfolio piece. Free to use; runs with the user's own
 - A server closed in the middle of a download (Claude quit, computer off) began a large file again. Files above 100 MB now keep their finished 32 MB parts (`unfinished-*` and a `.parts` list) and go on from there; other leftovers go after a day.
 - A `pulse` over a whole sky turns night into day (Kirkjufell scene): limit it to the aurora's bands, bounds about 0.72 to 1.16.
 
+## Verified on this machine (2026-12-25), for v1.2.0
+
+- Side B (a record player at a rainy window) was path traced in a WebGL 2 shader: 1,740 rays per pixel at 3840x2160 in 15 minutes on the RTX 3050 Ti (`--force_high_performance_gpu` in headless Edge), drawn in 240 px tiles so that Windows does not reset the driver. The first draw compiles for about 25 s. The page itself takes 12.6 ms per frame at 1080p on the Intel UHD and 1.0 MB of pictures.
+- `out/up/site.js` crossfades the last second into the first and starts one second in, so a blink forced at 3.2 s is at 2.2 s in the clip.
+- The owner may start a game at any moment: look for one right before every e2e run, capture or render, not only once per session.
+
 ## Testing
 
 - Unit: `go test ./...` (any OS; also run `GOOS=linux go vet ./...`).

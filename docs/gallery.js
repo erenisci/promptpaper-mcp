@@ -147,6 +147,23 @@ window.GALLERY = [
   "by": "Drawn from scratch by Claude"
  },
  {
+  "id": "side-b",
+  "title": "Side B",
+  "description": "A record turns on a rainy night, high above the city: the needles of the amplifier follow your music, drops run down the window and steam rises from the tea.",
+  "tags": [
+   "Music",
+   "Relaxing",
+   "Retro"
+  ],
+  "video": "media/gallery/side-b.mp4",
+  "poster": "media/gallery/side-b.jpg",
+  "credit": {
+   "text": "Original, drawn in code"
+  },
+  "drawn": true,
+  "by": "Drawn from scratch by Claude"
+ },
+ {
   "id": "neon-sprawl",
   "title": "Neon Sprawl",
   "description": "An endless city at night: skyline layers drift past, neon signs buzz, a hologram turns on a tower, an elevated train and flying traffic cross, an airship shows its ads and rain falls.",
@@ -1941,22 +1958,6 @@ window.GALLERY = [
   ],
   "video": "media/gallery/mirror-studio.mp4",
   "poster": "media/gallery/mirror-studio.jpg",
-  "credit": {
-   "text": "Original, drawn in code"
-  },
-  "drawn": true,
-  "by": "Drawn from scratch by Claude"
- },
- {
-  "id": "rooftop-night",
-  "title": "Rooftop Night",
-  "description": "An original dancer with a swinging ponytail dances house on a city rooftop after dark, under string lights that pulse with the beat. With music playing she follows its tempo.",
-  "tags": [
-   "MMD",
-   "Music"
-  ],
-  "video": "media/gallery/rooftop-night.mp4",
-  "poster": "media/gallery/rooftop-night.jpg",
   "credit": {
    "text": "Original, drawn in code"
   },
