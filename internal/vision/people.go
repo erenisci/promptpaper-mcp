@@ -240,6 +240,9 @@ type Face struct {
 // errNoSkin: what lies under the eye is not the face.
 var errNoSkin = errors.New("what is below it is not the skin of the face: it is partly covered, or its outline missed it")
 
+// errAcross: a closing lid would cut the lock.
+var errAcross = errors.New("a lock of hair hangs across it, and a closing lid would cut it")
+
 // skinned tells whether a color can be the skin of this face: it must be
 // found on the cheeks, the nose or the brow, and be no patterned cloth that
 // hides them while plain skin shows between the eyes.

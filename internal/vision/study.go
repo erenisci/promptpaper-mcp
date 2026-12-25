@@ -608,27 +608,60 @@ func (s *studier) blinks(p Part, f *Face, ft *Features) error {
 	if done, err := s.shuts(p, f, ft); done || err != nil {
 		return err
 	}
-	before, failed := [4]int{len(s.eyes), len(s.out.Lids), len(s.out.Eyes), len(s.out.Closeups)}, false
-	defer func() {
-		if !failed || len(s.eyes) == before[0] {
-			return
-		}
-		// one eye closing beside one that stays wide open is a wink, every time
-		s.note("the other eye of this face stays open too, or it would wink all the time")
-		s.eyes, s.out.Lids, s.out.LidFacts = s.eyes[:before[0]], s.out.Lids[:before[1]], s.out.LidFacts[:before[1]]
-		s.out.Eyes, s.out.Closeups = s.out.Eyes[:before[2]], s.out.Closeups[:before[3]]
-	}()
+	type side struct {
+		n    int // 0 the left eye, 1 the right one
+		ring []Point
+	}
+	var sides []side // the eyes that close
+	failed := false
 	for i := range f.Eyes {
 		if why := s.stays(p, f, ft, i); why != "" {
 			s.note("%s", why)
 			continue
 		}
 		eye, err := f.Eye(s.e, s.img, ft, i)
-		if !s.lid(eye, err, f.Eyes[i], eyeNames[i], false, f.Keep(s.img, ft, i), f.skinned(s.img)) && (eye == nil || !eye.Closed) {
+		switch {
+		case !s.open(eye, err, f.Eyes[i], eyeNames[i], len(sides)):
+			failed = failed || eye == nil || !eye.Closed
+		case !s.free(eye, eyeNames[i], f.Keep(s.img, ft, i), f.skinned(s.img)):
 			failed = true
+		default:
+			sides = append(sides, side{i, eye.Outline})
 		}
 	}
+	if failed {
+		if len(sides) > 0 {
+			// one eye closing beside one that stays wide open is a wink, every time
+			s.note("the other eye of this face stays open too, or it would wink all the time")
+		}
+		return nil
+	}
+	var hair func(p Point) float32
+	if ft != nil {
+		hair = func(p Point) float32 { return ft.At(append(partHair[:1:1], partHat...), p) }
+	}
+	var eyes []*inked
+	for _, v := range sides {
+		eyes = append(eyes, s.e.inked(s.img, v.ring, s.tilt(f), v.n == 1, f.Keep(s.img, ft, v.n), hair))
+	}
+	s.draws(eyes)
 	return nil
+}
+
+// tilt is the angle of a face in the picture.
+func (s *studier) tilt(f *Face) float64 {
+	return math.Atan2(f.Eyes[1][1]-f.Eyes[0][1], (f.Eyes[1][0]-f.Eyes[0][0])*s.asp)
+}
+
+// draws adds the drawn blinks of the eyes of one face.
+func (s *studier) draws(eyes []*inked) {
+	runs := 0
+	for _, d := range eyes {
+		runs += d.runs
+	}
+	for _, d := range eyes {
+		s.closes(d.lid(runs >= 2*len(eyes), float64(s.img.Rect.Dx()), float64(s.img.Rect.Dy())))
+	}
 }
 
 var eyeNames = [2]string{"the left eye", "the right eye"}
@@ -664,15 +697,29 @@ func (s *studier) head(area []Point, pivot Point, style string, angle, width flo
 	s.add("turn", map[string]any{"style": style, "area": polygon(area), "pivot": points(pivot), "angle": angle, "period": period, "feather": feather(0.22 * width)})
 }
 
+// eye closes an eye that was pointed at.
 func (s *studier) eye(p Part, at Point) bool {
 	eye, err := s.e.eye(s.img, at, p.Size/2, hint{at: pts(p.Also...), not: pts(p.Not...)})
-	fur := true
+	if !s.open(eye, err, at, "the eye", 0) {
+		return false
+	}
 	for _, f := range s.faces {
-		if s.length(at, f.Nose) < f.Width*s.asp {
-			fur = false // on the face of a person
+		if s.length(at, f.Nose) < 0.6*f.Width*s.asp { // on the face of a person, not beside it
+			if !s.free(eye, "the eye", nil, nil) {
+				return false
+			}
+			right := s.length(at, f.Eyes[1]) < s.length(at, f.Eyes[0])
+			s.draws([]*inked{s.e.inked(s.img, eye.Outline, s.tilt(f), right, nil, nil)})
+			return true
 		}
 	}
-	return s.lid(eye, err, at, "the eye", fur, nil, nil)
+	lid, err := s.e.Lid(s.img, eye.Outline)
+	if err != nil {
+		s.note("the eye does not blink: %v", err)
+		return false
+	}
+	s.closes(lid)
+	return true
 }
 
 // nameParts lets effects use the parts of a face by name: "hair", "lips",
@@ -700,8 +747,9 @@ func (s *studier) nameParts(f *Face, ft *Features) error {
 	return nil
 }
 
-// lid closes an eye, or says why it stays open.
-func (s *studier) lid(eye *Eye, err error, c Point, name string, fur bool, keep func(p Point) bool, skinned func(c [3]float64) bool) bool {
+// open tells whether an eye was found, is open and clear enough to close, or
+// says why not. more counts eyes that will close but were not added yet.
+func (s *studier) open(eye *Eye, err error, c Point, name string, more int) bool {
 	switch {
 	case err != nil:
 		s.note("%s does not blink: %v", name, err)
@@ -709,22 +757,21 @@ func (s *studier) lid(eye *Eye, err error, c Point, name string, fur bool, keep 
 		s.note("%s is closed or nearly so, so it does not blink", name)
 	case eye.Quality < 0.6:
 		s.note("%s does not blink: no clear outline at [%.3f, %.3f]. If it is open, point at it as kind eye", name, c[0], c[1])
-	case len(s.eyes) == maxEyes:
+	case len(s.eyes)+more == maxEyes:
 		s.note("only %d eyes blink", maxEyes)
 	default:
-		lid, err := s.e.Lid(s.img, eye.Outline, fur, eye.Sure, keep, skinned)
-		if err != nil {
-			s.note("%s does not blink: %v", name, err)
-			return false
-		}
-		if lid.Across {
-			s.note("a lock of hair hangs across %s, and a closing lid would cut it, so it does not blink", name)
-			return false
-		}
-		s.closes(lid)
 		return true
 	}
 	return false
+}
+
+// free tells whether nothing hangs before the eye of a person, or says so.
+func (s *studier) free(eye *Eye, name string, keep func(p Point) bool, skinned func(c [3]float64) bool) bool {
+	err := closable(s.img, eye.Outline, eye.Sure, keep, skinned)
+	if err != nil {
+		s.note("%s does not blink: %v", name, err)
+	}
+	return err == nil
 }
 
 // closes adds an eye with its lid.

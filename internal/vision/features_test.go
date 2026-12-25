@@ -129,27 +129,3 @@ func TestPartsGetNamesAndStayStill(t *testing.T) {
 		t.Error("hair must keep off the lips, and only off them")
 	}
 }
-
-func TestLidKeepsOffTheBrow(t *testing.T) {
-	img, _ := drawnEye()
-	var line []Point
-	for i := 0; i < 24; i++ {
-		a := float64(i) * math.Pi / 12
-		line = append(line, Point{(300 + 80*math.Cos(a)) / 600, (200 + 45*math.Sin(a)) / 400})
-	}
-	// the brow sits right on the lashes
-	keep := func(p Point) bool { return p[1] < 152.0/400 }
-	l, err := (&Engine{}).Lid(img, line, false, true, keep, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i, v := range l.Mask.A {
-		y := l.Box[1] + (l.Box[3]-l.Box[1])*(float64(i/l.Mask.W)+0.5)/float64(l.Mask.H)
-		if v > 0.01 && y < 151.0/400 {
-			t.Fatalf("the lid covers the brow (%.2f at %.0f)", v, y*400)
-		}
-	}
-	if len(l.Outline) != len(line) {
-		t.Error("a sure outline was changed")
-	}
-}
