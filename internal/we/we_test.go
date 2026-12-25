@@ -28,14 +28,6 @@ func TestParseLibraryFolders(t *testing.T) {
 	}
 }
 
-func TestParseRegValue(t *testing.T) {
-	out := "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n"
-	got := parseRegValue(out, "SteamPath")
-	if !strings.Contains(strings.ToLower(filepath.ToSlash(got)), "program files (x86)/steam") {
-		t.Fatalf("unexpected value %q", got)
-	}
-}
-
 func TestSlugify(t *testing.T) {
 	cases := map[string]string{
 		"Neon City Rain!": "neon-city-rain",

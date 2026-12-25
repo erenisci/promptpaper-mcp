@@ -4,14 +4,11 @@
 package we
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 )
 
@@ -108,35 +105,6 @@ func candidateRoots() []string {
 		add(p)
 	}
 	return out
-}
-
-// steamRoot reads Steam's install folder from the registry on Windows.
-// It shells out to reg.exe so the package needs no Windows-only imports.
-func steamRoot() string {
-	if runtime.GOOS != "windows" {
-		return ""
-	}
-	out, err := exec.Command("reg", "query", `HKCU\Software\Valve\Steam`, "/v", "SteamPath").Output()
-	if err != nil {
-		return ""
-	}
-	return parseRegValue(string(out), "SteamPath")
-}
-
-// parseRegValue extracts a REG_SZ value from `reg query` output.
-func parseRegValue(out, name string) string {
-	sc := bufio.NewScanner(strings.NewReader(out))
-	for sc.Scan() {
-		fields := strings.Fields(sc.Text())
-		if len(fields) >= 3 && strings.EqualFold(fields[0], name) && strings.HasPrefix(fields[1], "REG_") {
-			// value may contain spaces, so take everything after the type column
-			line := sc.Text()
-			idx := strings.Index(line, fields[1])
-			val := strings.TrimSpace(line[idx+len(fields[1]):])
-			return filepath.FromSlash(val)
-		}
-	}
-	return ""
 }
 
 var vdfPath = regexp.MustCompile(`"path"\s+"((?:[^"\\]|\\.)*)"`)

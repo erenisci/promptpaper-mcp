@@ -45,7 +45,7 @@ const outDir = "../../out/e2e"
 var expectedTools = []string{
 	"add_library", "analyze_picture", "animate_image", "apply_wallpaper", "capture_wallpaper", "create_scene_wallpaper",
 	"create_video_wallpaper", "create_web_wallpaper", "find_media", "import_asset", "inspect_media",
-	"list_wallpapers", "scene_catalog", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
+	"list_wallpapers", "scene_catalog", "sharpen_drawing", "update_project", "wallpaper_guide", "we_status", "write_wallpaper_file",
 }
 
 type e2e struct {

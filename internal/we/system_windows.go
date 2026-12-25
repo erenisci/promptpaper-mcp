@@ -1,6 +1,7 @@
 package we
 
 import (
+	"path/filepath"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -54,4 +55,35 @@ func Monitors() int {
 func isEngineExe(name string) bool {
 	name = strings.ToLower(name)
 	return name == "wallpaper64.exe" || name == "wallpaper32.exe"
+}
+
+// steamRoot returns Steam's install folder, "" if unknown.
+func steamRoot() string {
+	return filepath.FromSlash(userRegistry(`Software\Valve\Steam`, "SteamPath"))
+}
+
+// userRegistry returns a text value below HKEY_CURRENT_USER, "" if there is
+// none. It asks Windows itself: almost every tool call needs one, and starting
+// reg.exe each time is slower and depends on another process.
+func userRegistry(key, value string) string {
+	k, err := syscall.UTF16PtrFromString(key)
+	if err != nil {
+		return ""
+	}
+	v, err := syscall.UTF16PtrFromString(value)
+	if err != nil {
+		return ""
+	}
+	var h syscall.Handle
+	if syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, k, 0, syscall.KEY_READ, &h) != nil {
+		return ""
+	}
+	defer syscall.RegCloseKey(h)
+	var kind uint32
+	buf := make([]uint16, 1024)
+	size := uint32(len(buf) * 2)
+	if syscall.RegQueryValueEx(h, v, nil, &kind, (*byte)(unsafe.Pointer(&buf[0])), &size) != nil || kind != syscall.REG_SZ {
+		return ""
+	}
+	return syscall.UTF16ToString(buf[:size/2])
 }
